@@ -7,8 +7,8 @@ the app, and the app does not depend on it.
 - `facts.json` — the schema, read from a database. Regenerated, so don't hand-edit it except to
   re-add links the database does not enforce (`"enforced": false`): today that is the four
   `reports.target_id` links, which are polymorphic and have no foreign key.
-- `guide.json` — the words people read: areas, table purposes, column notes, the tour, reference
-  topics. Hand-written; the generator never touches it.
+- `guide.json` — the words people read: areas, table purposes, column notes, the per-table
+  Examples tab, the tour, reference topics. Hand-written; the generator never touches it.
 - `facts.prev.json` — the previous `facts.json`, written by `read` so changes can be diffed. Ignored
   by git.
 
