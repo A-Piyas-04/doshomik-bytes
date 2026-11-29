@@ -45,6 +45,7 @@ export { ImageIcon as ImageGlyph } from 'phosphor-react-native/src/icons/Image';
 export { LinkIcon as LinkGlyph } from 'phosphor-react-native/src/icons/Link';
 export { LockIcon as Lock } from 'phosphor-react-native/src/icons/Lock';
 export { MagnifyingGlassIcon as MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
+export { MinusIcon as Minus } from 'phosphor-react-native/src/icons/Minus';
 export { MapTrifoldIcon as MapTrifold } from 'phosphor-react-native/src/icons/MapTrifold';
 export { NotebookIcon as Notebook } from 'phosphor-react-native/src/icons/Notebook';
 export { PaperPlaneTiltIcon as PaperPlaneTilt } from 'phosphor-react-native/src/icons/PaperPlaneTilt';

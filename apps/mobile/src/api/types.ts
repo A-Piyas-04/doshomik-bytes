@@ -47,6 +47,88 @@ export interface Account extends UserSummary {
   created_at: string;
   email_verified: boolean;
   two_factor_enabled: boolean;
+  /** Total XP, level and the alias shown (migration 008). */
+  xp?: XpSummary;
+}
+
+// ---------- XP, levels and aliases ----------
+
+/** An alias (title), in English and Bangla. */
+export interface TitleRef {
+  slug: string;
+  name: string;
+  name_bn: string;
+}
+
+export interface TitleDetail extends TitleRef {
+  description: string | null;
+  description_bn: string | null;
+}
+
+/** What an action paid, on every response that can pay XP. */
+export interface XpGain {
+  awarded: number;
+  total: number;
+  level: number;
+  /** The highest level this action reached, with its alias; null when no level was reached. */
+  level_up: { level: number; title: TitleRef } | null;
+}
+
+/** The XP line on `/me` and profiles. */
+export interface XpSummary {
+  total: number;
+  level: number;
+  title: TitleRef;
+}
+
+export interface Level {
+  level: number;
+  min_xp: number;
+  title: TitleDetail;
+}
+
+/** `GET /me/xp`. */
+export interface MyXp {
+  total: number;
+  today: number;
+  level: Level;
+  next_level: (Level & { xp_to_go: number }) | null;
+  /** 0–1 of the way from this level to the next; 1 at the top. */
+  progress: number;
+  title: TitleRef;
+  title_is_automatic: boolean;
+}
+
+export interface XpEvent {
+  id: string;
+  rule: string;
+  name: string;
+  name_bn: string;
+  amount: number;
+  note: string | null;
+  target: { type: 'learn_item' | 'course' | 'question' | 'quiz'; id: string; title: string } | null;
+  created_at: string;
+}
+
+export interface XpRule {
+  code: string;
+  name: string;
+  name_bn: string;
+  xp: number;
+  daily_cap: number | null;
+}
+
+export interface HeldTitle extends TitleDetail {
+  level: number | null;
+  source: 'level' | 'staff';
+  unlocked_at: string;
+}
+
+/** `GET /me/titles`. */
+export interface MyTitles {
+  items: HeldTitle[];
+  displayed: string;
+  automatic: boolean;
 }
 
 export interface Profile extends UserSummary {
@@ -58,6 +140,7 @@ export interface Profile extends UserSummary {
   followers_count: number;
   following_count: number;
   follow_status: 'none' | 'pending' | 'accepted';
+  xp?: XpSummary;
 }
 
 export interface Suggestion extends UserSummary {
@@ -114,6 +197,8 @@ export interface Notification {
   is_read: boolean;
   created_at: string;
   actor: UserSummary;
+  /** For title_unlocked: the alias, and its level when a level brought it (null for a staff grant). */
+  title?: (TitleRef & { level: number | null }) | null;
 }
 
 export interface FollowRequest extends UserSummary {
@@ -344,6 +429,26 @@ export interface AnswerResult {
   correct: boolean;
   correct_answer: string;
   explanation: string | null;
+  xp?: XpGain;
+}
+
+/** A quiz run, scored on the server. Counts are null until it is finished. */
+export interface QuizRun {
+  id: string;
+  quiz_id: string;
+  started_at: string;
+  question_count: number | null;
+}
+
+export interface QuizRunResult {
+  id: string;
+  quiz_id: string;
+  started_at: string;
+  finished_at: string;
+  question_count: number;
+  answered_count: number;
+  correct_count: number;
+  xp: XpGain;
 }
 
 export interface PracticeStats {
@@ -373,6 +478,8 @@ export interface Quiz {
 
 export interface QuizDetail extends Quiz {
   questions: Question[];
+  /** The viewer's best finished run. */
+  my_best: { correct: number; total: number; finished_at: string } | null;
 }
 
 // ---------- Search ----------

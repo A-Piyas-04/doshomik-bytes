@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { useUserReading, useUserTrails } from '@/api/research';
 import { useBlock, useFollow, useUser, useUserPosts } from '@/api/social';
-import type { Post, Profile } from '@/api/types';
-import { compactNumber, useT } from '@/i18n';
+import type { Post, Profile, XpSummary } from '@/api/types';
+import { compactNumber, useLang, useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -17,14 +17,16 @@ import { Avatar } from '@/ui/Avatar';
 import { Divider, ListFooter, SectionLabel } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { CaretLeft, DotsThree, Flag, Gear, ImageGlyph, Lock, Prohibit } from '@/ui/icons';
+import { CaretLeft, CaretRight, DotsThree, Flag, Gear, ImageGlyph, Lock, Prohibit } from '@/ui/icons';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { Tap } from '@/ui/Tap';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { PostTile } from '../explore/PostTile';
 import { STEP_LABEL } from '../research/ReadingDots';
 import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
+import { localName } from '../xp/xp-text';
 
 type Tab = 'posts' | 'research';
 const GAP = 2;
@@ -170,10 +172,30 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       </View>
       <View style={styles.bio}>
         <AppText variant="bodyStrong">{name}</AppText>
+        {profile.xp ? <LevelLine xp={profile.xp} mine={profile.is_me} /> : null}
         {profile.bio ? <AppText variant="body">{profile.bio}</AppText> : null}
       </View>
       {action}
     </View>
+  );
+}
+
+/** "Level 3 · Explorer": the level and the alias the person shows. Yours opens Progress. */
+function LevelLine({ xp, mine }: { xp: XpSummary; mine: boolean }) {
+  const t = useT();
+  const lang = useLang();
+  const colors = useColors();
+  const line = (
+    <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
+      {t('xp.levelLine', { n: xp.level, alias: localName(xp.title, lang) })}
+    </AppText>
+  );
+  if (!mine) return line;
+  return (
+    <Tap onPress={go.progress} hitSlop={8} style={styles.levelLine} accessibilityLabel={t('xp.openProgress', { n: xp.level, xp: xp.total })}>
+      {line}
+      <CaretRight size={12} weight="bold" color={colors.highlightText} />
+    </Tap>
   );
 }
 
@@ -265,6 +287,7 @@ const styles = StyleSheet.create({
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center' },
   bio: { gap: 2 },
+  levelLine: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
   cell: { paddingHorizontal: GAP / 2 },
   research: { paddingBottom: space.x4 },
   statsRow: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space.lg },

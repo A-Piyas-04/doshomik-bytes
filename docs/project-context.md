@@ -75,7 +75,7 @@ Also not in v1: AI-generated content of any kind (summaries, chat with a paper, 
 
 Do not build these, and do not leave half-built scaffolding for them. When v1 expands, course progress and practice history are the most likely first additions.
 
-> **Since added at the owner's request:** gamification as XP, named levels and aliases (backend, 29 Nov 2026; migration `…008`, [implementation notes §2.11](prototype-2-implementation-notes.md#211-xp-levels-and-aliases-migration-008-29-nov-2026)). Aliases are never real roles or credentials ("Researcher", "Expert"…), because real researchers use the app. The app screens for it are not built yet.
+> **Since added at the owner's request:** gamification as XP, named levels and aliases (backend, 29 Nov 2026; migration `…008`, [implementation notes §2.11](prototype-2-implementation-notes.md#211-xp-levels-and-aliases-migration-008-29-nov-2026)). Aliases are never real roles or credentials ("Researcher", "Expert"…), because real researchers use the app. The app screens came on the same day (Learn header, Progress, level-up sheet, profile line): [frontend notes §8](frontend-implementation-notes.md#8-learn-and-xp-redesign-29-nov-2026).
 
 ---
 
@@ -110,7 +110,7 @@ So layout, navigation, gestures, affordance placement and information density sh
 
 - **Home › Feed** — posts (text, image, reel) from people you follow, newest first. Reels show a poster that opens the full-screen viewer. With few follows, "Suggested for you" and a way into Research.
 - **Home › Research** — the main attraction: your desk (one contextual row: Up next, this month, pick your fields, or start a roadmap), reading paths (Roadmaps, Trails), then papers by area with search. Pushes Paper, Learn first, Roadmaps, Trails, Trail, Library.
-- **Learn** — area chips (ML fundamentals, Deep learning, Computer vision, Transformers, LLMs), Continue, courses (ours and free outside ones), lessons by concept. A **Practice** button in the header opens practice (by area or Random, named quizzes, history).
+- **Learn** — the level and XP in the header (opens Progress), then `Study · Practice` and a text strip of areas (ML fundamentals, Deep learning, Computer vision, Transformers, LLMs). Study: the next step (one ink block), our courses, free courses elsewhere, concepts. Practice: accuracy and streak, a set of 10 questions (by area or Random), named quizzes (scored on the server), history. Redesigned 29 Nov 2026: [frontend notes §8](frontend-implementation-notes.md#8-learn-and-xp-redesign-29-nov-2026).
 - **Explore** — one search box for people, papers, lessons, courses, topics and posts (results in Top · Papers · Learn · People · Posts); while not searching, a grid of posts filtered by area.
 - **Reels** — reel posts only, full-height vertical paging; the tab bar stays.
 - **Profile** — avatar, name, bio, counts, Edit profile or Follow, then `Posts · Research` (reading counts and published trails). Settings from the gear.
@@ -118,7 +118,7 @@ So layout, navigation, gestures, affordance placement and information density sh
 
 The tab bar has labels; the active tab gets a filled icon, full-strength label and a small amber dot. Tapping the active tab returns its stack to the top. It is hidden only under full-screen screens (create flows, trail editor, edit profile, the single-reel viewer, the image viewer).
 
-**Pushed screens**, shared by every tab's stack: Paper, Learn first, Roadmaps, Trails, Trail, Library, Paper search, Course, Lesson, Topic, Practice, Practice session, Practice history, Post, Comments, Profile, Notifications, Settings.
+**Pushed screens**, shared by every tab's stack: Paper, Learn first, Roadmaps, Trails, Trail, Library, Paper search, Course (ours, or a free outside course), Lesson, Topic, Practice, Practice session, Practice history, Progress, XP history, Post, Comments, Profile, Notifications, Settings.
 
 ### 2.3 Visual language
 

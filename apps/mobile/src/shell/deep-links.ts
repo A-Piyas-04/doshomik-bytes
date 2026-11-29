@@ -38,6 +38,7 @@ const HOME_TAB: Record<string, Tab> = {
   lesson: '(learn)',
   practice: '(learn)',
   topic: '(learn)',
+  progress: '(learn)',
   settings: '(profile)',
 };
 

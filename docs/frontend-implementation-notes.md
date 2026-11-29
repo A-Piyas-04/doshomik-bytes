@@ -11,6 +11,7 @@ The record of how the Expo app (`apps/mobile`) was built from the owner's brief 
 5. [Verification](#5-verification)
 6. [Deferred and follow-up work](#6-deferred-and-follow-up-work)
 7. [Known limitations](#7-known-limitations)
+8. [Learn and XP redesign (29 Nov 2026)](#8-learn-and-xp-redesign-29-nov-2026)
 
 ---
 
@@ -196,3 +197,32 @@ Every list has its loading (a skeleton of the real layout), empty (icon, one lin
 - **Bangla names for areas** are kept on the device for the five launch slugs; an area added later shows its English name until `fieldName` learns it, or until fields get a Bangla name column.
 - **Signed media URLs** expire after about a day. Persisted feed pages are capped at 24 hours, and refetch on open replaces them.
 - **Web is for QA only:** form sheets, haptics and native video caching differ there. The product is the Android app.
+
+## 8. Learn and XP redesign (29 Nov 2026)
+
+The owner asked for Learn, and everything about XP, to be redesigned from scratch. The brief:
+
+- user friendly;
+- the app's existing palette, with no new colour variations;
+- none of the 20 anti-patterns in [`frontend_anti_patterns.pdf`](frontend_anti_patterns.pdf), on top of the standing no-slop rules.
+
+It replaces the Learn part of the energy pass (§2), and puts the XP backend (`…008`, [implementation notes §2.11](prototype-2-implementation-notes.md#211-xp-levels-and-aliases-migration-008-29-nov-2026)) on screen.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Each colour has one job, from the existing tokens.** Teal is actions, progress and "done". Amber (`highlight`, `highlightText`) is reward only: XP amounts, levels and aliases. One ink block per screen marks the next step. Green and red are right and wrong answers. An area's colour shows only as its name in `area.ink` and the 2 dp underline of the selected area | "Don't add too many colour variations". Amber now always means XP, so it reads at a glance | No area washes, course covers, faded glyphs or icon tiles in Learn any more (anti-patterns #04, #10, #12). Area colour stays strong in the feed, Explore tiles and Research |
+| **Learn = Study \| Practice.** Practice moved from a pushed screen into the tab, using the same `SegmentedTabs` grammar as Home. The header shows the level ("LEVEL 2 · 151 XP" over a short bar), which opens Progress | Practice is half of learning; one tap less, and the level is always in view | `/practice` still works (the same pane under a back header) for `go.practice` and deep links |
+| **Areas are a text strip, not chips** (`AreaStrip`): words, with the chosen one in ink and underlined in its area colour | "Everything becomes a chip" (#11). It is navigation, not tags | Explore and Research keep `FieldChips` |
+| **Lists are rows on one surface; there are no cards in Learn.** Courses, outside courses, concepts, quizzes, steps, levels and the XP ledger are all hairline rows (`Section.tsx`: `Heading`, `Rows`) | #02, #08, #09, #20: the carousels of identical cards and the boxed lesson groups are gone | `CourseCard`, `LearnHome` and `PracticeScreens` were deleted. Explore's "Learn something new" uses the same `CourseRow` (up to 4) |
+| **Study** has the Up next ink block (the course you're in and its next step by name, or the first course to start), then Courses, then "Free elsewhere" with each site and its +40, then Concepts. Each concept row shows its kinds of lessons; the lessons themselves are on the Topic screen | One clear next action, and a home you can scan. Course rows show `3/8` and a thin bar once started, and what the course can pay ("up to 120 XP") | The XP figures come from `/xp/rules`, so retuning shows at once |
+| **Course** steps carry mono step numbers, a bare check when done and "Next" on the current one. **Halfway +20 XP** and **Finish +50 XP** are marked where they happen. The bottom bar names the next step ("Continue: 3. Softmax, step by step") | The rewards are information, not ornament | `go.course` serves outside courses too |
+| **Outside courses get their own page**: the site, Open on the site, and "Finished it? I finished this course (+40 XP)". Undo is "Not finished yet" | The backend now tracks outside courses (`PUT /courses/:id/complete`) | Explore opens these pages instead of the link directly |
+| **Quizzes are server runs** (`useStartQuizRun`, then answers with `quiz_attempt`, then `useFinishQuizRun`). The score on Results is the server's | `…008` scores quizzes on the server and pays the quiz bonuses | Practice sets still score on the device and have no run. The session header shows the XP earned so far; segments under it turn teal or red per answer; feedback is a plain section under a rule, not a bordered box |
+| **XP feedback in one place.** `onXpGain` (`api/xp.ts`) handles any `xp` in a response: a short "+10 XP" toast, or on a level-up the Level up sheet, with the cached totals updated. Answers show their XP inside the session instead of a toast | The same reaction everywhere, and no toast storm during a quiz | Profile caches are refreshed on a level-up, so the header line updates |
+| **The level-up sheet depends on the alias setting.** If the alias is automatic (the default), the new alias already shows, so the sheet says so (Done, or See your progress). If the user picked an alias, it offers "Show on my profile" (back to automatic) | Found in QA: "Show on my profile" would have pinned the alias and stopped it following later levels | |
+| **Progress** (`/progress`) shows the level and alias, total and today's XP, a bar with both ends labelled, "149 XP to level 3 · Explorer", the alias shown (Change opens the alias sheet), Recent XP (See all goes to `/progress/history`, grouped by day), Ways to earn and the ladder | One place that explains the whole system | Locked levels are grey with no lock icons; reached ones get a check, the current one "You" |
+| **Profile** shows "Level 2 · Learner" under the name (amber); your own opens Progress. **Notifications** render `title_unlocked` ("You reached level 1: Curious", or an alias from the team) and open Progress | XP has to show where people look at each other | |
+| **Copy** uses plain verbs, no em dashes and no slogans. Singular forms come from `countKey` (`learn.noteOne`…), since English needs them and Bangla doesn't | #03, #18 | 12 Learn and Practice strings that are no longer used were removed |
+| **QA tooling:** no browser tool was available in that session, so QA used a small CDP script (headless Chrome at 390 × 844) against a second API on port 3001 and a web build on 8096 | The running dev servers (3000, 8081) were left alone. CORS allows only 8081 and 5173, so the QA API set `CORS_ORIGINS` for 8096 | Every Learn and XP screen was checked in light, dark and Bangla, and the flows were walked: lesson done, outside course done and undone, a quiz with two level-ups, a wrong answer, the alias sheet, both histories and the notification |
+
+Verification: mobile typecheck, `expo lint` and `expo export --platform android` pass, and the API's 77 tests pass. QA added activity to the dev admin account (151 XP, some lessons done, a quiz run). That is ordinary dev data; `pnpm db:reset` clears it.

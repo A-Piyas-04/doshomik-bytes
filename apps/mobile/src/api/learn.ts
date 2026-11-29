@@ -5,7 +5,26 @@ import { toast } from '@/ui/Toast';
 import { api } from './client';
 import { useCursorList } from './paging';
 import { keys, queryClient } from './query';
-import type { AnswerResult, Course, CourseDetail, HistoryEntry, LearnItem, LearnItemDetail, PracticeStats, Question, Quiz, QuizDetail, SearchResults, Suggestion2, Topic, TopicDetail } from './types';
+import type {
+  AnswerResult,
+  Course,
+  CourseDetail,
+  HistoryEntry,
+  LearnItem,
+  LearnItemDetail,
+  PracticeStats,
+  Question,
+  Quiz,
+  QuizDetail,
+  QuizRun,
+  QuizRunResult,
+  SearchResults,
+  Suggestion2,
+  Topic,
+  TopicDetail,
+  XpGain,
+} from './types';
+import { onXpGain } from './xp';
 
 const failed = () => toast(translate('common.actionFailed'), { tone: 'error' });
 
@@ -37,11 +56,16 @@ export function useLearnItem(id: string) {
   return useQuery({ queryKey: keys.learnItem(id), queryFn: ({ signal }) => api.get<LearnItemDetail>(`/learn-items/${id}`, undefined, signal) });
 }
 
-/** Records the step reached in one of our courses. The server marks the steps' lessons as done. */
+/**
+ * Records the step reached in one of our courses. The server marks the steps' lessons as done and
+ * pays their XP (plus halfway and finishing).
+ */
 export function useSaveProgress(courseId: string) {
   return useMutation({
-    mutationFn: (lastPosition: number) => api.put<{ last_position: number; completed_at: string | null }>(`/courses/${courseId}/progress`, { last_position: lastPosition }),
+    mutationFn: (lastPosition: number) =>
+      api.put<{ last_position: number; completed_at: string | null; xp: XpGain }>(`/courses/${courseId}/progress`, { last_position: lastPosition }),
     onSuccess: (progress) => {
+      onXpGain(progress.xp);
       queryClient.setQueryData<CourseDetail>(keys.course(courseId), (course) =>
         course ? { ...course, my_progress: { last_position: progress.last_position, completed_at: progress.completed_at } } : course,
       );
@@ -60,7 +84,9 @@ export function useSaveProgress(courseId: string) {
  */
 export function useCompleteLearnItem() {
   return useMutation({
-    mutationFn: ({ id, done }: { id: string; done: boolean }) => (done ? api.put(`/learn-items/${id}/complete`) : api.delete(`/learn-items/${id}/complete`)),
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      done ? api.put<{ xp: XpGain }>(`/learn-items/${id}/complete`) : api.delete(`/learn-items/${id}/complete`).then(() => null),
+    onSuccess: (result) => onXpGain(result?.xp),
     onMutate: async ({ id, done }) => {
       if (done) success();
       await queryClient.cancelQueries({ queryKey: keys.learnItem(id) });
@@ -73,6 +99,28 @@ export function useCompleteLearnItem() {
       failed();
     },
     onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'paper' && q.queryKey[2] === 'learn-first' }),
+  });
+}
+
+/**
+ * "I finished this" on a free outside course (it has no steps): pays XP once. Undoing removes it
+ * from My courses and keeps the XP.
+ */
+export function useOutsideCourseDone(courseId: string) {
+  return useMutation({
+    mutationFn: (done: boolean) =>
+      done
+        ? api.put<{ completed_at: string; xp: XpGain }>(`/courses/${courseId}/complete`)
+        : api.delete(`/courses/${courseId}/complete`).then(() => null),
+    onSuccess: (result) => {
+      onXpGain(result?.xp);
+      queryClient.setQueryData<CourseDetail>(keys.course(courseId), (course) =>
+        course ? { ...course, my_progress: result ? { last_position: 0, completed_at: result.completed_at } : null } : course,
+      );
+      void queryClient.invalidateQueries({ queryKey: keys.myCourses });
+      void queryClient.invalidateQueries({ queryKey: ['courses'] });
+    },
+    onError: failed,
   });
 }
 
@@ -95,14 +143,36 @@ export function usePracticeSet(filter: { field?: string; topic?: string }, sessi
   });
 }
 
+/** Checks an answer. With `quizRun` it counts in that quiz run (once per question). */
 export function useAnswer() {
   return useMutation({
-    mutationFn: ({ questionId, answer }: { questionId: string; answer: string }) => api.post<AnswerResult>(`/practice/questions/${questionId}/answer`, { answer }),
+    mutationFn: ({ questionId, answer, quizRun }: { questionId: string; answer: string; quizRun?: string }) =>
+      api.post<AnswerResult>(`/practice/questions/${questionId}/answer`, quizRun ? { answer, quiz_attempt: quizRun } : { answer }),
     onSuccess: (result) => {
       if (result.correct) success();
       else warning();
+      // Answer XP shows in the session itself; only a level-up needs the global reaction.
+      if (result.xp?.level_up) onXpGain(result.xp);
+      else if (result.xp?.awarded) void queryClient.invalidateQueries({ queryKey: keys.myXp });
       void queryClient.invalidateQueries({ queryKey: ['me', 'practice'] });
       void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'paper' && q.queryKey[2] === 'learn-first' });
+    },
+    onError: failed,
+  });
+}
+
+/** Starts a quiz run; answers then carry its id, and finishing scores it on the server. */
+export function useStartQuizRun() {
+  return useMutation({ mutationFn: (quizId: string) => api.post<QuizRun>(`/quizzes/${quizId}/attempts`) });
+}
+
+export function useFinishQuizRun() {
+  return useMutation({
+    mutationFn: (runId: string) => api.post<QuizRunResult>(`/quiz-attempts/${runId}/finish`),
+    onSuccess: (result) => {
+      if (result.xp.level_up) onXpGain(result.xp);
+      else void queryClient.invalidateQueries({ queryKey: keys.myXp });
+      void queryClient.invalidateQueries({ queryKey: keys.quiz(result.quiz_id) });
     },
     onError: failed,
   });

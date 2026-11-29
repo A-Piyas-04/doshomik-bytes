@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { persistOptions, queryClient, wireQueryManagers } from '@/api/query';
 import { wireConnectionPhase } from '@/lib/connection';
 import { loadPrefs, usePrefs } from '@/lib/prefs';
+import { LevelUpSheet } from '@/features/xp/LevelUpSheet';
 import { AppLoader } from '@/shell/AppLoader';
 import { fontAssets } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/theme';
@@ -43,6 +44,7 @@ function RootStack() {
       </Stack>
       <ToastHost />
       <ActionSheetHost />
+      <LevelUpSheet />
     </NavigationTheme>
   );
 }

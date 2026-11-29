@@ -1,3 +1,3 @@
-import { LearnHome } from '@/features/learn/LearnHome';
+import { LearnScreen } from '@/features/learn/LearnScreen';
 
-export default LearnHome;
+export default LearnScreen;

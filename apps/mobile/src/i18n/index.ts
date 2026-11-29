@@ -29,6 +29,11 @@ export function useLang(): Lang {
   return usePrefs((s) => s.lang);
 }
 
+/** The singular key for exactly one, the other key (with {n}) for any other count: English needs it; Bangla says the same both ways. */
+export function countKey(n: number, one: MessageKey, many: MessageKey): MessageKey {
+  return n === 1 ? one : many;
+}
+
 // ---------- Numbers and times: always Western digits ----------
 
 /** 999 → "999", 1234 → "1.2k", 1_250_000 → "1.3M". */

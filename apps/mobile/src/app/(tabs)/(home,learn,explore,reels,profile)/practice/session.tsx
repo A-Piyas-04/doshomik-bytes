@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { PracticeSessionScreen } from '@/features/learn/PracticeScreens';
+import { PracticeSessionScreen } from '@/features/learn/PracticeSession';
 
 export default function PracticeSessionRoute() {
   const { field, topic, quiz } = useLocalSearchParams<{ field?: string; topic?: string; quiz?: string }>();

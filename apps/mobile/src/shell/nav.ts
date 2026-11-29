@@ -25,6 +25,9 @@ export const go = {
   practiceSession: (params: { field?: string; topic?: string; quiz?: string }) =>
     router.push({ pathname: '/practice/session', params: Object.fromEntries(Object.entries(params).filter(([, v]) => !!v)) as Record<string, string> }),
   practiceHistory: () => router.push('/practice/history'),
+  /** Level, XP, the ladder and aliases. */
+  progress: () => router.push('/progress'),
+  xpHistory: () => router.push('/progress/history'),
   post: (id: string) => router.push({ pathname: '/post/[id]', params: { id } }),
   comments: (kind: 'posts' | 'papers', id: string, focus?: boolean) =>
     router.push({ pathname: '/comments/[kind]/[id]', params: focus ? { kind, id, focus: '1' } : { kind, id } }),

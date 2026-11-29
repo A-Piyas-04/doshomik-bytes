@@ -17,6 +17,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { localName } from '../xp/xp-text';
 
 const TEXT: Record<string, MessageKey> = {
   follow: 'notif.follow',
@@ -43,7 +44,8 @@ export function NotificationsScreen() {
   const open = useCallback(
     (n: Notification) => {
       if (!n.is_read) markRead.mutate(n.id);
-      if (n.paper_id) go.comments('papers', n.paper_id);
+      if (n.type === 'title_unlocked') go.progress();
+      else if (n.paper_id) go.comments('papers', n.paper_id);
       else if (n.post_id && (n.type === 'comment' || n.type === 'reply')) go.comments('posts', n.post_id);
       else if (n.post_id) go.post(n.post_id);
       else if (n.type === 'follow_request') setRequestsOpen(true);
@@ -103,7 +105,13 @@ const NotificationRow = memo(function NotificationRow({ n, onOpen }: { n: Notifi
   const colors = useColors();
   const name = n.actor.display_name ?? n.actor.username;
   const key = n.type === 'comment' && n.paper_id ? 'notif.commentPaper' : (TEXT[n.type] ?? 'notif.like');
-  const text = t(key, { name: n.actor.username });
+  const alias = n.title ? localName(n.title, lang) : '';
+  const text =
+    n.type === 'title_unlocked'
+      ? n.title?.level != null
+        ? t('notif.levelUp', { n: n.title.level, alias })
+        : t('notif.aliasGranted', { alias })
+      : t(key, { name: n.actor.username });
   return (
     <Tap feedback="fill" onPress={() => onOpen(n)} style={[styles.row, { backgroundColor: n.is_read ? colors.surface : colors.accentWash }]} accessibilityLabel={text}>
       <Avatar url={n.actor.avatar_url} name={name} size={48} />

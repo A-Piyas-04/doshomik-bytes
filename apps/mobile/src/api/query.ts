@@ -135,6 +135,12 @@ export const keys = {
   quiz: (id: string) => ['quiz', id] as const,
   practiceStats: ['me', 'practice', 'stats'] as const,
   practiceHistory: ['me', 'practice', 'history'] as const,
+  // XP
+  myXp: ['me', 'xp'] as const,
+  xpEvents: ['me', 'xp', 'events'] as const,
+  myTitles: ['me', 'titles'] as const,
+  levels: ['levels'] as const,
+  xpRules: ['xp', 'rules'] as const,
   // Search
   search: (q: string, type?: string) => ['search', q, type ?? 'top'] as const,
   suggest: (q: string) => ['search', 'suggest', q] as const,

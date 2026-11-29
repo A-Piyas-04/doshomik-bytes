@@ -11,7 +11,6 @@ import type { Post, SearchResults, SearchType } from '@/api/types';
 import { useLang, useT } from '@/i18n';
 import { usePrefs } from '@/lib/prefs';
 import { hasBengali } from '@/lib/script';
-import { openExternal } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useArea, useWash } from '@/theme/area';
 import { fontFamily } from '@/theme/fonts';
@@ -27,8 +26,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ALL, AreaGlyph, FieldChips, fieldName } from '../fields';
-import { CourseCard } from '../learn/CourseCard';
-import { LessonRow } from '../learn/LearnHome';
+import { CourseRow, LessonRow } from '../learn/rows';
 import { PaperRow } from '../research/PaperRow';
 import { PostTile } from './PostTile';
 
@@ -321,11 +319,14 @@ function CourseRail({ field }: { field?: string }) {
   return (
     <View>
       <SectionTitle icon={GraduationCap} color={colors.accent} title={t('explore.learnSomething')} onPress={() => router.navigate('/learn')} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
-        {courses.items.slice(0, 10).map((course) => (
-          <CourseCard key={course.id} course={course} width={200} />
+      <View style={[styles.courseRows, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        {courses.items.slice(0, 4).map((course, index) => (
+          <View key={course.id}>
+            {index > 0 ? <Divider /> : null}
+            <CourseRow course={course} />
+          </View>
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -431,7 +432,7 @@ function ResultSections({ results, limit, onSeeAll }: { results: SearchResults; 
           <View style={group}>
             {cut(results.learn_items).map((item, i) => (
               <View key={item.id}>
-                {i > 0 ? <Divider inset={layout.screenPadding + 50} /> : null}
+                {i > 0 ? <Divider inset={layout.screenPadding + 32} /> : null}
                 <LessonRow item={{ ...item, duration_seconds: null }} />
               </View>
             ))}
@@ -449,7 +450,7 @@ function ResultSections({ results, limit, onSeeAll }: { results: SearchResults; 
                   icon={GraduationCap}
                   title={course.title}
                   subtitle={course.description}
-                  onPress={() => (course.external_url ? void openExternal(course.external_url) : go.course(course.id))}
+                  onPress={() => go.course(course.id)}
                 />
               </View>
             ))}
@@ -525,6 +526,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 const styles = StyleSheet.create({
+  courseRows: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   root: { flex: 1 },
   flex: { flex: 1 },
   searchBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
