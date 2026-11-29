@@ -1,6 +1,6 @@
 # Database architecture
 
-Status as of Nov 26, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…006`, the database refactoring: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
+Status as of Nov 29, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…008`, XP, levels and aliases; the database refactoring was `…006`: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
 
 Related: [Backend architecture](backend-architecture.md) · [Implementation notes and decisions](../prototype-2-implementation-notes.md) · [API reference](../../apps/api/README.md)
 
@@ -26,8 +26,8 @@ Related: [Backend architecture](backend-architecture.md) · [Implementation note
 | --- | --- |
 | Engine | PostgreSQL 16+ (tested on 18; works on 13+, `gen_random_uuid()` is built in) |
 | Extensions and configurations | `pg_trgm` (fuzzy search on usernames and topic names); text search configuration `bangla` (a copy of `simple`) |
-| Tables | 42, in 8 domains |
-| Foreign keys | 79: 54 cascade, 22 set null, 3 restrict |
+| Tables | 49, in 9 domains |
+| Foreign keys | 100: 61 cascade, 34 set null, 5 restrict |
 | Functions | `refresh_paper_search(paper_id)`: the one definition of a paper's search document |
 | Query layer | Kysely (typed SQL builder), `pg` driver, one connection pool per process |
 | Migrations | node-pg-migrate, plain SQL files, each run in its own transaction |
@@ -47,15 +47,16 @@ The app never calls a scholarly API. OpenAlex, Semantic Scholar and Hugging Face
 | Convention | Detail |
 | --- | --- |
 | Internal keys | `id bigint GENERATED ALWAYS AS IDENTITY`. Used for joins only and **never sent to clients**. |
-| Public keys | `public_id uuid DEFAULT gen_random_uuid() UNIQUE` on every row a client can name: users, posts, comments, notifications, papers, courses, learn items, questions, quizzes, media assets, sessions, trails and research outputs. |
-| Slugs | `topics.slug` and `fields.slug` (`NOT NULL UNIQUE`) name those rows in URLs. |
+| Public keys | `public_id uuid DEFAULT gen_random_uuid() UNIQUE` on every row a client can name: users, posts, comments, notifications, papers, courses, learn items, questions, quizzes, quiz runs **(008)**, XP history rows **(008)**, media assets, sessions, trails and research outputs. |
+| Slugs | `topics.slug`, `fields.slug` and `titles.slug` **(008)** (`NOT NULL UNIQUE`) name those rows in URLs. XP rules are named by `xp_rules.code` and levels by their number. |
 | Enums | `text` columns with `CHECK (... IN (...))`, not Postgres enum types. They are easier to change in a migration. The same lists are in [`packages/shared/src/index.ts`](../../packages/shared/src/index.ts), so change both together. |
 | Timestamps | `timestamptz`. `created_at DEFAULT now()` everywhere; `updated_at` on mutable rows, set by the application, not by triggers. |
 | Soft delete | `deleted_at` on `users`, `posts` and `comments`. Rows are hidden at once and purged later (§9). |
 | Toggle rows | A relationship whose creation has side effects (a notification, a counter) keeps **one row per pair** and flips a state instead of being deleted and re-inserted: `post_likes.is_active`, `follows.status = 'inactive'` and `blocks.is_active` **(006)**. Only the first activation ever notifies (§5). |
 | Stored counters | `posts.like_count`, `posts.comment_count`, `users.follower_count`, `users.following_count`. Moved **±1** by the worker, exactly once per outbox event, and recounted hourly by the repair job (§5). |
+| Ledger with a stored total **(008)** | `xp_events` is append-only, one row per award, and `UNIQUE (user_id, rule_id, dedupe_key)` makes each award happen once. `user_xp.total_xp` is updated **in the same transaction** as the ledger row, by one function (`awardXp`), so it can't drift and needs no repair job. A level is derived from the total, never stored (§4.9). |
 | Ingested fields | Paper data from outside sources (`paper_metadata`: ids, TLDR, topics; `paper_metrics`: counts and rank) is written only by the worker. Descriptive fields it fills only when empty, so staff edits win (§6.1). |
-| Languages | Content that exists per language has a `lang` column, `en` or `bn` (`paper_cards`, `trails`). |
+| Languages | Content that exists per language has a `lang` column, `en` or `bn` (`paper_cards`, `trails`). Small catalogs shown in both languages at once carry `name` and `name_bn` instead (`titles`, `xp_rules` **(008)**). |
 | Publishing workflow | Team content (`papers`, `courses`, `learn_items`, `questions`, `quizzes`) has `status` `draft` → `published` → `archived`. Most also have `published_at`, `created_by` and `updated_by`. User-made trails have `draft` → `published`, and `removed` by a moderator. |
 | Storage keys, not URLs | `media_assets` stores `raw_key`, `playback_key` and `thumbnail_key`. URLs are built at read time, so changing storage provider changes no data. |
 | One-to-one companions **(006)** | `paper_metadata`, `paper_metrics` and `paper_sync` have `paper_id` as primary key **and** foreign key (`ON DELETE CASCADE`). The API creates all three with the paper, so reads use inner joins. Each holds data with its own writer and schedule. |
@@ -65,7 +66,7 @@ The app never calls a scholarly API. OpenAlex, Semantic Scholar and Hugging Face
 
 ## 3. Entity–relationship diagram
 
-Keys and relationships only; columns are listed in §4. `||--o{` means one-to-many. `users` is the hub: 37 foreign keys from 29 tables point at it; `papers` is the second hub of the Research tab. `||--||` is one-to-one.
+Keys and relationships only; columns are listed in §4. `||--o{` means one-to-many. `users` is the hub: 45 foreign keys from 35 tables point at it; `papers` is the second hub of the Research tab. `||--||` is one-to-one.
 
 ```mermaid
 erDiagram
@@ -91,6 +92,10 @@ erDiagram
     users ||--o{ learn_item_completions : completes
     users ||--o{ user_known_topics : "already knows"
     users ||--o{ question_attempts : answers
+    users ||--o{ quiz_attempts : "takes quizzes"
+    users ||--o| user_xp : "total, alias shown"
+    users ||--o{ xp_events : earns
+    users ||--o{ user_titles : "holds aliases"
     users ||--o{ audit_log : "acts in"
 
     media_assets ||--o{ posts : "media of"
@@ -139,6 +144,18 @@ erDiagram
     quizzes ||--o{ quiz_questions : ""
     quizzes ||--o{ paper_prerequisites : "quiz for"
     questions ||--o{ question_attempts : ""
+    quizzes ||--o{ quiz_attempts : "runs"
+    quiz_attempts ||--o{ question_attempts : "answers in a run"
+
+    xp_rules ||--o{ xp_events : "pays"
+    learn_items ||--o{ xp_events : "earned by"
+    courses ||--o{ xp_events : "earned by"
+    questions ||--o{ xp_events : "earned by"
+    quizzes ||--o{ xp_events : "earned by"
+    titles ||--|| levels : "unlocked at"
+    titles ||--o{ user_titles : ""
+    titles ||--o{ user_xp : "shown as"
+    titles ||--o{ notifications : "unlocked"
 
     outbox_events {
         bigint id PK
@@ -152,7 +169,7 @@ Not shown: `created_by` and `updated_by` on team content, `paper_cards.updated_b
 
 ## 4. Tables by domain
 
-Columns are listed as they are **after all six migrations**. PK = primary key, FK = foreign key, U = unique. Columns added by migration `…004` or `…005` are marked **(004)** or **(005)**.
+Columns are listed as they are **after all nine migrations**. PK = primary key, FK = foreign key, U = unique. Columns added by a later migration are marked with its number, such as **(005)** or **(008)**.
 
 ### 4.1 Accounts and authentication
 
@@ -258,7 +275,7 @@ The API reports `inactive` as `follow_status: "none"`. Every privacy check tests
 | --- | --- | --- |
 | `saved_posts` | PK (user_id, post_id) | Plain delete + insert on purpose: no side effects, and a re-save must move the post to the top of the list (§5) |
 | `comments` | id PK, public_id U | Attached to **exactly one** of `post_id` or `paper_id` (CHECK), both cascade. `paper_id` is the paper's discussion thread (A9), which shares reports, blocks, rate limits and moderation with post comments. `parent_id` → comments (cascade) for replies. `user_id` is nullable with `ON DELETE SET NULL`, so threads survive a purged account. `deleted_at` leaves a `[deleted]` placeholder. No `updated_at` |
-| `notifications` | id PK, public_id U | `user_id` receives it, `actor_id` caused it (both cascade). Types: `follow`, `follow_request`, `like`, `comment`, `reply`, `post_ready`. Optional `post_id` and `comment_id` (cascade). `is_read`. Written only by the worker |
+| `notifications` | id PK, public_id U | `user_id` receives it, `actor_id` caused it (both cascade). Types: `follow`, `follow_request`, `like`, `comment`, `reply`, `post_ready`, `title_unlocked` **(008)** (a level reached or an alias granted; the user is their own actor, as for `post_ready`). Optional `post_id` and `comment_id` (cascade); `title_id` **(008)** (cascade), required for `title_unlocked`. `is_read`. Written only by the worker |
 
 ### 4.5 Learn
 
@@ -268,7 +285,7 @@ The API reports `inactive` as `follow_status: "none"`. Every privacy check tests
 | `learn_items` | id PK, public_id U | `topic_id` (set null), `title`, `kind` `video` · `image` · `text`, `body`, `duration_seconds`, `media_url` (outside link) **or** `media_id` (uploaded media, restrict) unless `kind = 'text'`, plus the publishing columns. A video is a *lesson*; text and image items are *notes* |
 | `courses` | id PK, public_id U | `title`, `description`, `thumbnail_url`, `external_url` (a free outside course has no items), plus the publishing columns |
 | `course_items` | PK (course_id, position) deferrable; U (course_id, item_id) | Ordered steps of a course; both FKs cascade |
-| `course_progress` | PK (user_id, course_id) | `last_position`, `completed_at` (first completion kept), `updated_at`. Written with one upsert; it also marks the steps reached in `learn_item_completions` |
+| `course_progress` | PK (user_id, course_id) | `last_position`, `completed_at` (first completion kept), `updated_at`. Written with one upsert; it also marks the steps reached in `learn_item_completions`. **(008)** A free outside course gets a row when the user marks it finished (`last_position` 0, `completed_at` set) |
 | `learn_item_completions` **(005)** | PK (user_id, learn_item_id), both cascade | `completed_at`. The user's completed lessons and notes, wherever they were opened. Feeds "done" in Learn before reading |
 | `user_known_topics` **(005)** | PK (user_id, topic_id), both cascade | "I already know this" (the spec's `user_known_concepts`) |
 
@@ -277,9 +294,29 @@ The API reports `inactive` as `follow_status: "none"`. Every privacy check tests
 | Table | Key | Columns / notes |
 | --- | --- | --- |
 | `questions` | id PK, public_id U | `topic_id` (cascade), `kind` `mcq` · `short`, `prompt`, `options text[]` (≥ 2 for MCQ), `answer`, `explanation`, plus the publishing columns. No `created_at` (inherited from Prototype 1) |
-| `question_attempts` | id PK | `user_id`, `question_id`, `answer`, `is_correct`, `created_at`. Append-only history; powers accuracy per topic, streak days (`APP_TIMEZONE`), and "quiz done" in Learn before reading |
+| `question_attempts` | id PK | `user_id`, `question_id`, `answer`, `is_correct`, `created_at`. Append-only history; powers accuracy per topic, streak days (`APP_TIMEZONE`), and "quiz done" in Learn before reading. **(008)** `quiz_attempt_id` (set null): the quiz run it was given in; `question_attempts_quiz_once` makes it once per question per run |
 | `quizzes` | id PK, public_id U | `title`, `topic_id` (set null), `status`, `created_by` (no `published_at` or `updated_by`) |
 | `quiz_questions` | PK (quiz_id, position) deferrable; U (quiz_id, question_id) | |
+| `quiz_attempts` **(008)** | id PK, public_id U; user and quiz cascade | One run of a quiz: `created_at` (started), `finished_at`, and at finish `question_count` (the quiz's published questions then), `answered_count`, `correct_count`, all set together (`quiz_attempts_result_set`) with right ≤ answered ≤ questions. Scored on the server; unanswered questions count as wrong. Open runs older than 7 days are deleted (§9) |
+
+### 4.9 XP and aliases (008)
+
+What earns XP, every award, each user's total, and the levels and aliases it unlocks. Asked for by the owner on 29 Nov 2026; decisions in the [implementation notes §2.11](../prototype-2-implementation-notes.md#211-xp-levels-and-aliases-migration-008-29-nov-2026).
+
+| Table | Key | Columns / notes |
+| --- | --- | --- |
+| `xp_rules` | id PK, code U | One row per way to earn XP: `code` (`thing.event`, mirrored by `XP_RULE_CODES` in `packages/shared`), `name`, `name_bn`, `xp` (≥ 0; 0 for `staff.grant`, whose amount is set per grant), `daily_cap` (NULL = none; per `APP_TIMEZONE` day), `is_active`, `updated_by` (set null). Seeded by the migration; staff tune them (audited). A new source is a new row plus the code that awards it |
+| `xp_events` | id PK, public_id U; U (user_id, rule_id, dedupe_key) | The ledger, append-only. `user_id` (cascade), `rule_id` (restrict), `amount` (≠ 0; negative only for a staff deduction), `dedupe_key` (what was rewarded, e.g. `learn_item:12`, `course:7`, `question:30`, `question_attempt:901`, `quiz:4`), at most one typed target `learn_item_id` · `course_id` · `question_id` · `quiz_id` (each set null), `granted_by` (set null) and `note` (≤ 280) for staff grants. Each row keeps what it paid, so retuning a rule rewrites nothing |
+| `user_xp` | user_id PK/FK cascade | `total_xp` (≥ 0), the sum of the user's ledger, written in the same transaction as each award; `title_id` (set null): the alias they chose to show, NULL = their current level's. Created with the first award, so no row means 0 XP, level 0 |
+| `levels` | level PK | `min_xp` U (`levels_start_at_zero`: level 0, and only it, starts at 0), `title_id` U (restrict). The starting ladder is 13 levels at `25·n·(n+1)` XP. Thresholds change only by migration |
+| `titles` | id PK, slug U | The alias catalog: `name`, `name_bn`, `description`, `description_bn`, `updated_by` (set null). Level aliases are seeded; staff add others to grant by hand. Aliases are journey or character words, never real roles or credentials |
+| `user_titles` | PK (user_id, title_id), both cascade | The aliases a user holds: `source` `level` · `staff` (later e.g. `achievement`), `granted_by` (set null), `unlocked_at`. Never removed when XP drops; only staff grants can be revoked. Level 0's alias is everyone's and has no row |
+
+How an award is written (`awardXp` in [`xp.service.ts`](../../apps/api/src/modules/xp/xp.service.ts)), inside the action's own transaction:
+
+1. Create the `user_xp` row if needed, then lock it (`FOR UPDATE`), so one user's awards add up one at a time.
+2. For each award, use its active rule's `xp` (capped rules: only what is left of today's cap), and insert the ledger row with `ON CONFLICT ON CONSTRAINT xp_events_once DO NOTHING`. Only inserted rows count.
+3. Add the sum to `user_xp.total_xp`, grant the aliases of every level now reached (`INSERT … SELECT FROM levels … ON CONFLICT DO NOTHING`), and when any is new, emit `xp.level_up` for the highest. The worker writes one `title_unlocked` notification.
 
 ### 4.7 Research
 
@@ -496,6 +533,10 @@ Besides primary keys and unique constraints:
 | Saved AI outputs **(005)** | `research_outputs_user_idx (user_id, created_at DESC)` |
 | Trails: a creator's list, the public list, trails containing a paper **(005)** | `trails_creator_idx (creator_id, created_at DESC)`, `trails_published_idx (created_at DESC, id DESC) WHERE status = 'published'`, `trail_items_paper_idx (paper_id)` |
 | Practice history and stats | `question_attempts (user_id, created_at DESC)` |
+| One answer per question per quiz run; a run's score **(008)** | `question_attempts_quiz_once` unique `(quiz_attempt_id, question_id) WHERE quiz_attempt_id IS NOT NULL` |
+| A user's quiz runs **(008)** | `quiz_attempts_user_idx (user_id, created_at DESC)` |
+| XP history and today's XP for daily caps **(008)** | `xp_events_user_idx (user_id, created_at DESC)`; each award is checked by the unique `xp_events_once (user_id, rule_id, dedupe_key)` |
+| Deleting content clears its awards' target **(008)** | `xp_events_learn_item_idx`, `xp_events_course_idx`, `xp_events_question_idx`, `xp_events_quiz_idx`, each partial `WHERE … IS NOT NULL` |
 | Live sessions | `sessions (user_id) WHERE revoked_at IS NULL` |
 | Lookups and cascades by user | `auth_identities (user_id)`, `auth_tokens (user_id)` |
 | Media queue | `media_assets (status) WHERE status IN ('uploading', 'processing')`, `media_assets (owner_id)` |
@@ -522,6 +563,9 @@ Besides primary keys and unique constraints:
 - **Edges.** No self-citation; intent and source from fixed lists.
 - **Counts** (`paper_metrics`). `citation_count >= 0`, `hf_upvotes >= 0`, `trend_rank > 0`.
 - **No self-follow or self-block** (CHECKs).
+- **XP (008).** Awards are never 0 and point at one thing at most (`xp_events_one_target`); staff notes ≤ 280 characters; rules never pay negative XP and daily caps are positive; totals never go below 0; level 0, and only it, starts at 0 XP.
+- **Quiz runs (008).** The score is set all at once, at finish (`quiz_attempts_result_set`), with right ≤ answered ≤ questions.
+- **Alias notifications (008).** A `title_unlocked` notification names its alias (`notifications_title_check`).
 
 **Polymorphic report targets.** `reports.target_id` has no FK on purpose (four possible tables, and the report must outlive its target). Before filing, the API (`src/modules/reports/reports.service.ts`) looks the public id up in the table `target_type` names: an active user other than the reporter, a post the reporter can see, a live comment in a visible thread by someone not blocked either way, or a trail the reporter can see. Anything else is `404` (`400 SELF_REPORT` for oneself). `audit_log` and `outbox_events` keep their own unchecked references.
 
@@ -529,9 +573,9 @@ Besides primary keys and unique constraints:
 
 | Rule | Foreign keys |
 | --- | --- |
-| **cascade** (54): the child row goes with the parent | User-owned rows (`sessions`, `auth_identities`, `auth_tokens`, `follows` ×2, `blocks` ×2, `posts`, `post_likes`, `saved_posts`, `notifications` ×2, `user_papers`, `user_fields`, `course_progress`, `question_attempts`, `paper_saves`, `reading_passes`, `research_outputs`, `trails`, `user_known_topics`, `learn_item_completions`); post children (`post_likes`, `saved_posts`, `comments`, `notifications`); paper children (`paper_metadata`, `paper_metrics`, `paper_sync`, `paper_cards`, `paper_edges` ×2, `paper_saves`, `reading_passes`, `trail_items`, `user_papers`, `paper_prerequisites`, `roadmap_steps`, `comments`); ordered children (`course_items` ×2, `quiz_questions` ×2, `roadmap_steps.field_id`, `trail_items.trail_id`, `paper_prerequisites.topic_id`); `comments.parent_id`, `notifications.comment_id`, `questions.topic_id`, `question_attempts.question_id`, `course_progress.course_id`, `user_fields.field_id`, `user_known_topics.topic_id`, `learn_item_completions.learn_item_id` |
-| **set null** (22): the row survives, the link is forgotten | `comments.user_id`, `media_assets.owner_id`, `reports.reporter_id`/`reviewed_by`, `audit_log.actor_id`, `created_by`/`updated_by` on papers, courses, learn items and questions, `quizzes.created_by`, `paper_cards.updated_by`, `learn_items.topic_id`, `quizzes.topic_id`, `posts.topic_id`, `trails.field_id`, `paper_prerequisites.learn_item_id`/`quiz_id`/`reel_post_id` |
-| **restrict** (3, `NO ACTION`): delete refused while referenced → `409 IN_USE` | `posts.media_id`, `learn_items.media_id` → `media_assets`; `papers.field_id` → `fields` |
+| **cascade** (61): the child row goes with the parent | User-owned rows (`sessions`, `auth_identities`, `auth_tokens`, `follows` ×2, `blocks` ×2, `posts`, `post_likes`, `saved_posts`, `notifications` ×2, `user_papers`, `user_fields`, `course_progress`, `question_attempts`, `paper_saves`, `reading_passes`, `research_outputs`, `trails`, `user_known_topics`, `learn_item_completions`, and **(008)** `user_xp`, `xp_events`, `user_titles`, `quiz_attempts`); **(008)** `quiz_attempts.quiz_id`, `user_titles.title_id`, `notifications.title_id`; post children (`post_likes`, `saved_posts`, `comments`, `notifications`); paper children (`paper_metadata`, `paper_metrics`, `paper_sync`, `paper_cards`, `paper_edges` ×2, `paper_saves`, `reading_passes`, `trail_items`, `user_papers`, `paper_prerequisites`, `roadmap_steps`, `comments`); ordered children (`course_items` ×2, `quiz_questions` ×2, `roadmap_steps.field_id`, `trail_items.trail_id`, `paper_prerequisites.topic_id`); `comments.parent_id`, `notifications.comment_id`, `questions.topic_id`, `question_attempts.question_id`, `course_progress.course_id`, `user_fields.field_id`, `user_known_topics.topic_id`, `learn_item_completions.learn_item_id` |
+| **set null** (34): the row survives, the link is forgotten | `comments.user_id`, `media_assets.owner_id`, `reports.reporter_id`/`reviewed_by`, `audit_log.actor_id`, `created_by`/`updated_by` on papers, courses, learn items and questions, `quizzes.created_by`, `paper_cards.updated_by`, `learn_items.topic_id`, `quizzes.topic_id`, `posts.topic_id`, `trails.field_id`, `topics.field_id`, `courses.field_id`, `paper_prerequisites.learn_item_id`/`quiz_id`/`reel_post_id`; **(008)** the ledger's targets `xp_events.learn_item_id`/`course_id`/`question_id`/`quiz_id` and `granted_by`, `user_titles.granted_by`, `user_xp.title_id`, `titles.updated_by`, `xp_rules.updated_by`, `question_attempts.quiz_attempt_id` |
+| **restrict** (5, `NO ACTION`): delete refused while referenced → `409 IN_USE` | `posts.media_id`, `learn_items.media_id` → `media_assets`; `papers.field_id` → `fields`; **(008)** `levels.title_id` → `titles`, `xp_events.rule_id` → `xp_rules` |
 
 Deleting a user therefore removes their posts (and everything hanging off them), likes, saves, follows, blocks, sessions, identities, codes, progress, attempts, notifications, reading passes, saved outputs and trails. Comments, reports, media ownership, audit entries and `created_by`/`updated_by` are **set null** instead.
 
@@ -550,6 +594,8 @@ The worker's hourly maintenance ([`src/worker/maintenance.ts`](../../apps/api/sr
 | Paper metadata | Refreshed from the sources every 7 days per paper; a failed sync keeps its error and is retried after 7 days or on "sync now" |
 | Inactive likes, follows and blocks | Kept: they are what prevents re-notification (and keep a block's first date). Removed with the user or post |
 | Reading passes, saves, outputs, trails | Kept until the user (or the paper) is deleted |
+| XP ledger, totals, aliases **(008)** | Kept until the user is deleted. Undoing an action keeps its XP; deleting content only clears the award's target |
+| Abandoned quiz runs **(008)** | Runs not finished 7 days after they started are deleted; their answers stay in `question_attempts` with `quiz_attempt_id` NULL |
 | Abandoned uploads | `uploading` or `failed` assets older than 1 day that no post or learn item uses |
 | Sessions | Expired or revoked more than 30 days ago |
 | Email codes | Expired or used more than 7 days ago |
@@ -568,11 +614,12 @@ The worker's hourly maintenance ([`src/worker/maintenance.ts`](../../apps/api/sr
 | `1795305600005_research-collection.sql` | Research tab Group A: the `bangla` configuration; `fields.position`; paper metadata and `search_vector` with `refresh_paper_search()`; `paper_cards` (English backfilled), `paper_saves` and `reading_passes` (backfilled from `user_papers`), `research_outputs`, `paper_edges`, `trails`, `trail_items`; prerequisite links, `posts.topic_id`, `user_known_topics`, `learn_item_completions`; trails in reports. 9 new tables |
 | `1795305600006_papers-split-and-block-toggle.sql` | Database refactoring: `blocks.is_active` and `updated_at` (toggle rows); `paper_metadata`, `paper_metrics`, `paper_sync` split off `papers` with their indexes and checks; the Prototype 2 summary columns moved into `paper_cards` (four new card columns; conflicts archived in `audit_log`); `refresh_paper_search()` reads the cards. 3 new tables |
 | `1795305600007_learn-areas.sql` | Learn areas: `topics.field_id` and `courses.field_id` (nullable FK to `fields`, `ON DELETE SET NULL`, partial indexes), so one set of area chips filters Research, Learn, Practice and Explore (implementation notes §2.10) |
+| `1795305600008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events`, `user_xp`, `levels`, `titles`, `user_titles`, with the starting 9 rules and 13 levels and aliases; quiz runs (`quiz_attempts`, `question_attempts.quiz_attempt_id`); `notifications.title_id` and the `title_unlocked` type (the one changed constraint). 7 new tables (implementation notes §2.11) |
 
 Rules:
 
 - **Never edit a migration that has been applied.** Add a new one. The project skill [`.claude/skills/doshomik-migration`](../../.claude/skills/doshomik-migration/SKILL.md) has the checklist.
-- Every migration has a working `-- Down Migration`, checked with up → down → up. The `…002` down migration loses data for Prototype 2 uploads; `…004`, `…005` and `…006` down migrations drop what didn't exist before them (inactive likes, follows and blocks; trails, passes, cards, edges; the four new card columns, after copying the English card back into the summary columns).
+- Every migration has a working `-- Down Migration`, checked with up → down → up. The `…002` down migration loses data for Prototype 2 uploads; `…004`, `…005` and `…006` down migrations drop what didn't exist before them (inactive likes, follows and blocks; trails, passes, cards, edges; the four new card columns, after copying the English card back into the summary columns). The `…008` down migration drops all XP data and quiz runs (their answers stay) and deletes `title_unlocked` notifications.
 - After changing the schema, run `pnpm db:types` to regenerate `src/db/types.ts`, and update the enum lists in `packages/shared` if a CHECK changed.
 
 ## 11. Known gaps and planned changes
@@ -596,3 +643,6 @@ Details and steps are in [the implementation notes](../prototype-2-implementatio
 | No user locale | `users.locale` for Bangla push and email text, and a default content language |
 | One DB role with full rights | App role with DML only, migration role with DDL, PgBouncer, backups with point-in-time recovery |
 | Large tables | Partition `notifications` and `question_attempts`, and add a read replica, at millions of rows |
+| XP comes only from Learn and Practice **(008)** | New `xp_rules` rows plus the code that calls `awardXp`: Research reading passes, published trails, practice streaks. Achievements as another `user_titles.source` |
+| Level thresholds are fixed by migration | A migration that changes them runs `recountXp` to grant the aliases now reached; aliases already held stay |
+| The alias shows only on profiles and `/me` | Add `xpSummary` to `userSummary` if feeds and comments should show it, measured first: it adds a lookup per row |

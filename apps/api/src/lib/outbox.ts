@@ -25,6 +25,13 @@ export interface OutboxEvents {
   'email.verify': Record<string, never>;
   'email.password_reset': Record<string, never>;
   /**
+   * entity: user. An award took them to `level`, unlocking its alias `title_id` (the highest new
+   * level when several were passed at once). The worker notifies (title_unlocked).
+   */
+  'xp.level_up': { level: number; title_id: number };
+  /** entity: user. Staff granted them the alias `title_id`. The worker notifies (title_unlocked). */
+  'title.granted': { title_id: number };
+  /**
    * A searchable record changed (entity_type says which). No consumer yet: the Elasticsearch
    * indexer will read these. See docs/prototype-2-implementation-notes.md.
    */
@@ -43,6 +50,8 @@ const ENTITY_TYPES: Record<Exclude<OutboxEventType, 'search.sync'>, string> = {
   'media.ready': 'media',
   'email.verify': 'user',
   'email.password_reset': 'user',
+  'xp.level_up': 'user',
+  'title.granted': 'user',
 };
 
 export async function emit<T extends Exclude<OutboxEventType, 'search.sync'>>(

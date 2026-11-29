@@ -1,10 +1,12 @@
 import { sql } from 'kysely';
 import { env } from '../../config/env';
 import { db } from '../../db';
+import { isPgError, PgError } from '../../db/errors';
 import { isPublished } from '../../db/visibility';
-import { found } from '../../lib/errors';
+import { badRequest, conflict, found } from '../../lib/errors';
 import { fetchPage, type PageQuery } from '../../lib/pagination';
 import { inArea, topicRef } from '../learn/learn.service';
+import { awardXp, xpFor, type Award } from '../xp/xp.service';
 
 /** Published questions as the app shows them: never with the answer or explanation. */
 function selectQuestions() {
@@ -25,20 +27,66 @@ export function listQuestions(filter: { topic?: string; field?: string }, limit:
     .execute();
 }
 
-/** Checks an answer and records the attempt for the user's practice history. */
-export async function checkAnswer(userId: number, questionPublicId: string, answer: string) {
-  const question = found(
-    await db
-      .selectFrom('questions as q')
-      .select(['q.id', 'q.answer', 'q.explanation'])
-      .where('q.public_id', '=', questionPublicId)
-      .where(isPublished('q'))
-      .executeTakeFirst(),
-    'Question',
-  );
-  const correct = normalize(answer) === normalize(question.answer);
-  await db.insertInto('question_attempts').values({ user_id: userId, question_id: question.id, answer, is_correct: correct }).execute();
-  return { correct, correct_answer: question.answer, explanation: question.explanation };
+/**
+ * Checks an answer and records the attempt for the user's practice history. With `quizAttemptPublicId`
+ * the answer belongs to that quiz run (the caller's, still open, and the question must be in its
+ * quiz), once per question. Pays XP for answering (capped per day) and for the first right answer
+ * to each question.
+ */
+export async function checkAnswer(userId: number, questionPublicId: string, answer: string, quizAttemptPublicId?: string) {
+  return db.transaction().execute(async (trx) => {
+    const question = found(
+      await trx
+        .selectFrom('questions as q')
+        .select(['q.id', 'q.answer', 'q.explanation'])
+        .where('q.public_id', '=', questionPublicId)
+        .where(isPublished('q'))
+        .executeTakeFirst(),
+      'Question',
+    );
+
+    let quizAttemptId: number | null = null;
+    if (quizAttemptPublicId !== undefined) {
+      // Locked, so the run can't be finished while this answer is being recorded.
+      const run = found(
+        await trx
+          .selectFrom('quiz_attempts')
+          .select(['id', 'quiz_id', 'finished_at'])
+          .where('public_id', '=', quizAttemptPublicId)
+          .where('user_id', '=', userId)
+          .forUpdate()
+          .executeTakeFirst(),
+        'Quiz attempt',
+      );
+      if (run.finished_at) throw conflict('This quiz run is already finished', 'QUIZ_ATTEMPT_FINISHED');
+      const inQuiz = await trx
+        .selectFrom('quiz_questions')
+        .select('question_id')
+        .where('quiz_id', '=', run.quiz_id)
+        .where('question_id', '=', question.id)
+        .executeTakeFirst();
+      if (!inQuiz) throw badRequest('This question is not in that quiz', 'NOT_IN_QUIZ');
+      quizAttemptId = run.id;
+    }
+
+    const correct = normalize(answer) === normalize(question.answer);
+    let attempt: { id: number };
+    try {
+      attempt = await trx
+        .insertInto('question_attempts')
+        .values({ user_id: userId, question_id: question.id, answer, is_correct: correct, quiz_attempt_id: quizAttemptId })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+    } catch (error) {
+      if (isPgError(error, PgError.uniqueViolation, 'question_attempts_quiz_once')) {
+        throw conflict('This question was already answered in this quiz run', 'ALREADY_ANSWERED');
+      }
+      throw error;
+    }
+
+    const awards = [xpFor.answer(attempt.id, question.id), ...(correct ? [xpFor.firstCorrect(question.id)] : [])];
+    return { correct, correct_answer: question.answer, explanation: question.explanation, xp: await awardXp(trx, userId, awards) };
+  });
 }
 
 /** Short answers match regardless of case and extra spaces. */
@@ -142,7 +190,8 @@ export function listQuizzes(filter: { topic?: string; field?: string }, page: Pa
   return fetchPage(query, 'qz', page);
 }
 
-export async function getQuiz(quizPublicId: string) {
+/** A quiz with its questions in order, and the viewer's best finished run (`my_best`, or null). */
+export async function getQuiz(viewerId: number, quizPublicId: string) {
   const quiz = found(await selectQuizzes().where('qz.public_id', '=', quizPublicId).executeTakeFirst(), 'Quiz');
   const questions = await selectQuestions()
     .innerJoin('quiz_questions as qq', 'qq.question_id', 'q.id')
@@ -150,5 +199,118 @@ export async function getQuiz(quizPublicId: string) {
     .where('qz.public_id', '=', quizPublicId)
     .orderBy('qq.position')
     .execute();
-  return { ...quiz, questions };
+  const best = await db
+    .selectFrom('quiz_attempts as a')
+    .innerJoin('quizzes as qz', 'qz.id', 'a.quiz_id')
+    .where('qz.public_id', '=', quizPublicId)
+    .where('a.user_id', '=', viewerId)
+    .where('a.finished_at', 'is not', null)
+    .select(['a.correct_count as correct', 'a.question_count as total', 'a.finished_at'])
+    .orderBy('a.correct_count', 'desc')
+    .orderBy('a.finished_at')
+    .limit(1)
+    .executeTakeFirst();
+  return { ...quiz, questions, my_best: best ?? null };
+}
+
+// ---------- Quiz runs: taking a quiz, scored on the server ----------
+
+/**
+ * Starts a run of a published quiz with at least one published question. Answers then go to
+ * POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.
+ */
+export async function startQuizAttempt(userId: number, quizPublicId: string) {
+  const quiz = found(await selectQuizzes().select('qz.id as quiz_id').where('qz.public_id', '=', quizPublicId).executeTakeFirst(), 'Quiz');
+  if (!quiz.question_count) throw badRequest('This quiz has no questions yet', 'EMPTY_QUIZ');
+  const run = await db
+    .insertInto('quiz_attempts')
+    .values({ user_id: userId, quiz_id: quiz.quiz_id })
+    .returning(['public_id', 'created_at'])
+    .executeTakeFirstOrThrow();
+  return { id: run.public_id, quiz_id: quizPublicId, started_at: run.created_at, question_count: quiz.question_count };
+}
+
+/**
+ * Finishes the caller's run and scores it against the quiz's published questions: unanswered
+ * questions count as wrong. Pays quiz.completed when every question was answered and quiz.perfect
+ * when all were right, each once per quiz. Finishing again returns the same result and pays nothing.
+ */
+export async function finishQuizAttempt(userId: number, attemptPublicId: string) {
+  return db.transaction().execute(async (trx) => {
+    const run = found(
+      await trx
+        .selectFrom('quiz_attempts')
+        .selectAll()
+        .where('public_id', '=', attemptPublicId)
+        .where('user_id', '=', userId)
+        .forUpdate()
+        .executeTakeFirst(),
+      'Quiz attempt',
+    );
+    const quiz = await trx.selectFrom('quizzes').select('public_id').where('id', '=', run.quiz_id).executeTakeFirstOrThrow();
+
+    let result = run;
+    const awards: Award[] = [];
+    if (!run.finished_at) {
+      const { rows } = await sql<{ question_count: number; answered_count: number; correct_count: number }>`
+        SELECT count(*)::int AS question_count,
+               count(a.id)::int AS answered_count,
+               (count(*) FILTER (WHERE a.is_correct))::int AS correct_count
+        FROM quiz_questions qq
+        JOIN questions q ON q.id = qq.question_id AND q.status = 'published'
+        LEFT JOIN question_attempts a ON a.quiz_attempt_id = ${run.id} AND a.question_id = qq.question_id
+        WHERE qq.quiz_id = ${run.quiz_id}`.execute(trx);
+      const score = rows[0]!;
+      result = await trx
+        .updateTable('quiz_attempts')
+        .set({ finished_at: new Date(), ...score })
+        .where('id', '=', run.id)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      if (score.question_count > 0 && score.answered_count === score.question_count) awards.push(xpFor.quizCompleted(run.quiz_id));
+      if (score.question_count > 0 && score.correct_count === score.question_count) awards.push(xpFor.quizPerfect(run.quiz_id));
+    }
+    return { ...quizAttemptView(result, quiz.public_id), xp: await awardXp(trx, userId, awards) };
+  });
+}
+
+type QuizAttemptRow = {
+  public_id: string;
+  created_at: Date;
+  finished_at: Date | null;
+  question_count: number | null;
+  answered_count: number | null;
+  correct_count: number | null;
+};
+
+function quizAttemptView(run: QuizAttemptRow, quizPublicId: string) {
+  return {
+    id: run.public_id,
+    quiz_id: quizPublicId,
+    started_at: run.created_at,
+    finished_at: run.finished_at,
+    question_count: run.question_count,
+    answered_count: run.answered_count,
+    correct_count: run.correct_count,
+  };
+}
+
+/** The caller's finished quiz runs, newest first; optionally one quiz's. */
+export function listMyQuizAttempts(userId: number, filter: { quiz?: string }, page: PageQuery) {
+  const query = db
+    .selectFrom('quiz_attempts as a')
+    .innerJoin('quizzes as qz', 'qz.id', 'a.quiz_id')
+    .where('a.user_id', '=', userId)
+    .where('a.finished_at', 'is not', null)
+    .$if(filter.quiz !== undefined, (qb) => qb.where('qz.public_id', '=', filter.quiz!))
+    .select([
+      'a.public_id as id',
+      sql<{ id: string; title: string }>`json_build_object('id', qz.public_id, 'title', qz.title)`.as('quiz'),
+      'a.created_at as started_at',
+      'a.finished_at',
+      'a.question_count',
+      'a.answered_count',
+      'a.correct_count',
+    ]);
+  return fetchPage(query, 'a', page);
 }

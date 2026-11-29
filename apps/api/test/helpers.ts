@@ -9,6 +9,7 @@ import { generateTotpSecret, totpCode } from '../src/lib/totp';
 import { providers, type EmailMessage, type GoogleIdentity, type PushMessage } from '../src/providers';
 import { processNextMedia } from '../src/worker/media';
 import { processOutboxBatch } from '../src/worker/outbox';
+import { FIXTURE_TABLES } from './global-setup';
 
 export type App = Awaited<ReturnType<typeof buildApp>>;
 
@@ -50,6 +51,13 @@ export function useTestApp(): { app: App } {
     const { rows } = await sql<{ tablename: string }>`
       SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'pgmigrations'`.execute(db);
     await sql`TRUNCATE ${sql.join(rows.map((r) => sql.table(r.tablename)))} RESTART IDENTITY CASCADE`.execute(db);
+    // The rows the migrations seed (levels, aliases, XP rules), as the migrations left them.
+    for (const table of FIXTURE_TABLES) {
+      await sql`INSERT INTO ${sql.table(table)} OVERRIDING SYSTEM VALUE SELECT * FROM ${sql.table(`test_fixtures.${table}`)}`.execute(db);
+      if (table !== 'levels') {
+        await sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), (SELECT max(id) FROM ${sql.table(table)}))`.execute(db);
+      }
+    }
     sent.emails.length = 0;
     sent.pushes.length = 0;
     googleAccounts.clear();

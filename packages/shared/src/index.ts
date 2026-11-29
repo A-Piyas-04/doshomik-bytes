@@ -20,7 +20,8 @@ export const PLATFORMS = ['android', 'ios', 'web'] as const;
 
 export const POST_TYPES = ['text', 'image', 'reel'] as const;
 export const POST_STATUSES = ['processing', 'published', 'removed'] as const;
-export const NOTIFICATION_TYPES = ['follow', 'follow_request', 'like', 'comment', 'reply', 'post_ready'] as const;
+/** 'title_unlocked': the user reached a level (and its alias) or was granted an alias (migration 008). */
+export const NOTIFICATION_TYPES = ['follow', 'follow_request', 'like', 'comment', 'reply', 'post_ready', 'title_unlocked'] as const;
 
 export const MEDIA_KINDS = ['image', 'video'] as const;
 export const MEDIA_PURPOSES = ['post', 'avatar', 'learn', 'paper_figure'] as const;
@@ -56,6 +57,28 @@ export const PREREQUISITE_SOURCES = ['staff', 'ai'] as const;
 /** What a Learn before reading row links to: lesson and note are learn items (video, or text and image). */
 export const PREREQUISITE_LINK_KINDS = ['lesson', 'note', 'quiz', 'reel'] as const;
 
+// XP, levels and aliases (migration 008)
+/**
+ * What earns XP: the codes of the xp_rules rows, which hold the amounts (staff tune them).
+ * A new source is a migration row plus the code that awards it.
+ */
+export const XP_RULE_CODES = [
+  'learn_item.completed',
+  'course.halfway',
+  'course.completed',
+  'external_course.completed',
+  'practice.answered',
+  'practice.first_correct',
+  'quiz.completed',
+  'quiz.perfect',
+  'staff.grant',
+] as const;
+/** How a user got an alias. Level 0's alias is everyone's starting alias and has no row. */
+export const TITLE_SOURCES = ['level', 'staff'] as const;
+/** The largest single staff XP adjustment, either way. */
+export const XP_GRANT_MAX = 10_000;
+export const XP_NOTE_MAX_LENGTH = 280;
+
 export const REPORT_TARGET_TYPES = ['user', 'post', 'comment', 'trail'] as const;
 export const REPORT_REASONS = ['spam', 'harassment', 'nudity', 'violence', 'misinformation', 'other'] as const;
 export const REPORT_STATUSES = ['open', 'actioned', 'dismissed'] as const;
@@ -86,3 +109,5 @@ export type PrerequisiteLinkKind = (typeof PREREQUISITE_LINK_KINDS)[number];
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
+export type XpRuleCode = (typeof XP_RULE_CODES)[number];
+export type TitleSource = (typeof TITLE_SOURCES)[number];

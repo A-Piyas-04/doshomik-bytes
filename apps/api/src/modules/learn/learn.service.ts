@@ -5,6 +5,7 @@ import { isPublished } from '../../db/visibility';
 import { badRequest, found } from '../../lib/errors';
 import { fetchPage, mapPage, type PageQuery } from '../../lib/pagination';
 import { MEDIA_COLUMNS, mediaView, type MediaColumns } from '../media/media.service';
+import { awardXp, xpFor, type Award } from '../xp/xp.service';
 
 /**
  * `{ slug, name, field }` of the topic aliased `t`, or null when the item has no topic. `field` is
@@ -188,39 +189,90 @@ export async function getCourse(viewerId: number, coursePublicId: string) {
   return { ...course, items: items.map((row, index) => ({ step: index + 1, ...toLearnItem(row) })) };
 }
 
-/** Records the step the viewer reached. Reaching the last step marks the course completed. */
+/**
+ * Records the step the viewer reached. Reaching the last step marks the course completed. Pays XP
+ * for each lesson reached, for getting halfway (courses of 2 steps or more) and for finishing,
+ * each once ever.
+ */
 export async function saveProgress(viewerId: number, coursePublicId: string, lastPosition: number) {
   const course = await getCourse(viewerId, coursePublicId);
   if (course.external_url) throw badRequest('External courses have no steps to track', 'EXTERNAL_COURSE');
   const steps = course.item_count ?? 0;
   if (lastPosition > steps) throw badRequest(`This course has ${steps} steps`);
 
-  const courseId = (await db.selectFrom('courses').select('id').where('public_id', '=', coursePublicId).executeTakeFirstOrThrow()).id;
-  const completed = steps > 0 && lastPosition === steps;
-  const progress = await db
-    .insertInto('course_progress')
-    .values({ user_id: viewerId, course_id: courseId, last_position: lastPosition, completed_at: completed ? new Date() : null })
-    .onConflict((oc) =>
-      oc.columns(['user_id', 'course_id']).doUpdateSet({
-        last_position: lastPosition,
-        updated_at: new Date(),
-        // Keep the first completion time; finishing again doesn't reset it.
-        completed_at: completed ? sql`coalesce(course_progress.completed_at, now())` : sql`course_progress.completed_at`,
-      }),
-    )
-    .returning(['last_position', 'completed_at', 'updated_at'])
-    .executeTakeFirstOrThrow();
+  return db.transaction().execute(async (trx) => {
+    const courseId = (await trx.selectFrom('courses').select('id').where('public_id', '=', coursePublicId).executeTakeFirstOrThrow()).id;
+    const completed = steps > 0 && lastPosition === steps;
+    const progress = await trx
+      .insertInto('course_progress')
+      .values({ user_id: viewerId, course_id: courseId, last_position: lastPosition, completed_at: completed ? new Date() : null })
+      .onConflict((oc) =>
+        oc.columns(['user_id', 'course_id']).doUpdateSet({
+          last_position: lastPosition,
+          updated_at: new Date(),
+          // Keep the first completion time; finishing again doesn't reset it.
+          completed_at: completed ? sql`coalesce(course_progress.completed_at, now())` : sql`course_progress.completed_at`,
+        }),
+      )
+      .returning(['last_position', 'completed_at', 'updated_at'])
+      .executeTakeFirstOrThrow();
 
-  // The steps reached count as completed lessons, for Learn before reading (they stay completed
-  // if the user later moves back in the course).
-  const reached = course.items.filter((item) => item.step <= lastPosition).map((item) => item.id);
-  if (reached.length) {
-    await sql`
-      INSERT INTO learn_item_completions (user_id, learn_item_id)
-      SELECT ${viewerId}, id FROM learn_items WHERE public_id IN (${sql.join(reached)})
-      ON CONFLICT DO NOTHING`.execute(db);
-  }
-  return progress;
+    // The steps reached count as completed lessons, for Learn before reading (they stay completed
+    // if the user later moves back in the course).
+    const reached = course.items.filter((item) => item.step <= lastPosition).map((item) => item.id);
+    const awards: Award[] = [];
+    if (reached.length) {
+      const items = await trx.selectFrom('learn_items').select('id').where('public_id', 'in', reached).execute();
+      await trx
+        .insertInto('learn_item_completions')
+        .values(items.map((item) => ({ user_id: viewerId, learn_item_id: item.id })))
+        .onConflict((oc) => oc.doNothing())
+        .execute();
+      awards.push(...items.map((item) => xpFor.learnItem(item.id)));
+    }
+    if (steps >= 2 && lastPosition * 2 >= steps) awards.push(xpFor.courseHalfway(courseId));
+    if (completed) awards.push(xpFor.courseCompleted(courseId));
+    return { ...progress, xp: await awardXp(trx, viewerId, awards) };
+  });
+}
+
+/**
+ * "I finished this": a free outside course has no steps, so the viewer marks it done. Stored in
+ * course_progress (position 0), so it shows in their courses, and pays XP once.
+ */
+export async function completeExternalCourse(viewerId: number, coursePublicId: string) {
+  const course = found(
+    await db
+      .selectFrom('courses as c')
+      .select(['c.id', 'c.external_url'])
+      .where('c.public_id', '=', coursePublicId)
+      .where(isPublished('c'))
+      .executeTakeFirst(),
+    'Course',
+  );
+  if (!course.external_url) throw badRequest('Finish this course by working through its steps', 'NOT_EXTERNAL');
+
+  return db.transaction().execute(async (trx) => {
+    const progress = await trx
+      .insertInto('course_progress')
+      .values({ user_id: viewerId, course_id: course.id, last_position: 0, completed_at: new Date() })
+      .onConflict((oc) =>
+        oc.columns(['user_id', 'course_id']).doUpdateSet({ completed_at: sql`coalesce(course_progress.completed_at, now())` }),
+      )
+      .returning('completed_at')
+      .executeTakeFirstOrThrow();
+    return { id: coursePublicId, completed_at: progress.completed_at, xp: await awardXp(trx, viewerId, [xpFor.externalCourse(course.id)]) };
+  });
+}
+
+/** Undoes "I finished this". The XP stays, and finishing it again pays nothing more. */
+export async function uncompleteExternalCourse(viewerId: number, coursePublicId: string): Promise<void> {
+  const course = found(
+    await db.selectFrom('courses').select(['id', 'external_url']).where('public_id', '=', coursePublicId).executeTakeFirst(),
+    'Course',
+  );
+  if (!course.external_url) throw badRequest('Only free outside courses are marked finished by hand', 'NOT_EXTERNAL');
+  await db.deleteFrom('course_progress').where('user_id', '=', viewerId).where('course_id', '=', course.id).execute();
 }
 
 // ---------- Learn before reading (A13) ----------
@@ -239,21 +291,24 @@ export async function unmarkTopicKnown(userId: number, topicSlug: string): Promi
     .execute();
 }
 
-/** Marks a published lesson or note as completed, wherever it was opened. */
+/** Marks a published lesson or note as completed, wherever it was opened. Pays XP the first time ever. */
 export async function completeLearnItem(userId: number, itemPublicId: string) {
   const item = found(
     await db.selectFrom('learn_items as li').select('li.id').where('li.public_id', '=', itemPublicId).where(isPublished('li')).executeTakeFirst(),
     'Learn item',
   );
-  const row = await db
-    .insertInto('learn_item_completions')
-    .values({ user_id: userId, learn_item_id: item.id })
-    .onConflict((oc) => oc.columns(['user_id', 'learn_item_id']).doUpdateSet({ completed_at: sql`learn_item_completions.completed_at` }))
-    .returning('completed_at')
-    .executeTakeFirstOrThrow();
-  return { id: itemPublicId, completed_at: row.completed_at };
+  return db.transaction().execute(async (trx) => {
+    const row = await trx
+      .insertInto('learn_item_completions')
+      .values({ user_id: userId, learn_item_id: item.id })
+      .onConflict((oc) => oc.columns(['user_id', 'learn_item_id']).doUpdateSet({ completed_at: sql`learn_item_completions.completed_at` }))
+      .returning('completed_at')
+      .executeTakeFirstOrThrow();
+    return { id: itemPublicId, completed_at: row.completed_at, xp: await awardXp(trx, userId, [xpFor.learnItem(item.id)]) };
+  });
 }
 
+/** Undoes a completion. The XP stays, and completing it again pays nothing more. */
 export async function uncompleteLearnItem(userId: number, itemPublicId: string): Promise<void> {
   await db
     .deleteFrom('learn_item_completions')

@@ -8,6 +8,7 @@ import { audit } from '../../lib/audit';
 import { badRequest, found, notFound, unauthorized } from '../../lib/errors';
 import { emit, emitSearchSync } from '../../lib/outbox';
 import { fetchPage, type PageQuery } from '../../lib/pagination';
+import { xpSummary } from '../xp/xp.service';
 import { userSummary } from './user-summary';
 
 /** The signed-in user's own account. password_hash and totp_secret are never selected outside auth. */
@@ -26,6 +27,7 @@ export async function getAccount(userId: number) {
       'created_at',
       sql<boolean>`email_verified_at IS NOT NULL`.as('email_verified'),
       sql<boolean>`totp_enabled_at IS NOT NULL`.as('two_factor_enabled'),
+      xpSummary('users.id').as('xp'), // total, level and the alias shown
     ])
     .where('id', '=', userId)
     .executeTakeFirst();
@@ -114,6 +116,8 @@ export async function getProfile(viewerId: number, userPublicId: string) {
       // Stored counts, kept by the worker from follow.changed events (seconds behind at most).
       'u.follower_count as followers_count',
       'u.following_count',
+      // Level and alias sit in the profile header, so a private account shows them too.
+      xpSummary('u.id').as('xp'),
       eb
         .selectFrom('follows')
         .whereRef('follows.following_id', '=', 'u.id')

@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "readAt": "2026-11-26T07:08:08.289Z",
+  "readAt": "2026-11-29T17:15:43.381Z",
   "source": {
     "app": "apps/api/src/app.ts",
     "worker": "apps/api/src/worker.ts"
   },
   "check": {
-    "routesRuntime": 166,
-    "routesStatic": 165,
+    "routesRuntime": 186,
+    "routesStatic": 185,
     "onlyRuntime": [
       "GET /media/public/*"
     ],
@@ -26,6 +26,7 @@
     "follows",
     "learn_item_completions",
     "learn_items",
+    "levels",
     "media_assets",
     "notifications",
     "outbox_events",
@@ -41,6 +42,7 @@
     "posts",
     "question_attempts",
     "questions",
+    "quiz_attempts",
     "quiz_questions",
     "quizzes",
     "reading_passes",
@@ -49,13 +51,18 @@
     "roadmap_steps",
     "saved_posts",
     "sessions",
+    "titles",
     "topics",
     "trail_items",
     "trails",
     "user_fields",
     "user_known_topics",
     "user_papers",
-    "users"
+    "user_titles",
+    "user_xp",
+    "users",
+    "xp_events",
+    "xp_rules"
   ],
   "areas": [
     {
@@ -115,7 +122,20 @@
         "questions",
         "question_attempts",
         "quizzes",
-        "quiz_questions"
+        "quiz_questions",
+        "quiz_attempts"
+      ]
+    },
+    {
+      "id": "progress",
+      "name": "XP and aliases",
+      "tables": [
+        "xp_rules",
+        "xp_events",
+        "user_xp",
+        "levels",
+        "titles",
+        "user_titles"
       ]
     },
     {
@@ -245,7 +265,17 @@
     {
       "name": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 12,
+      "line": 14,
+      "prefix": "/v1",
+      "guards": [
+        "authenticate"
+      ],
+      "doc": null
+    },
+    {
+      "name": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 10,
       "prefix": "/v1",
       "guards": [
         "authenticate"
@@ -305,7 +335,7 @@
     {
       "name": "adminRoutes",
       "file": "apps/api/src/modules/admin/admin.routes.ts",
-      "line": 14,
+      "line": 15,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate"
@@ -326,7 +356,7 @@
     {
       "name": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 38,
+      "line": 45,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -360,6 +390,17 @@
       "name": "staffRoutes",
       "file": "apps/api/src/modules/admin/staff.routes.ts",
       "line": 16,
+      "prefix": "/v1/admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "doc": null
+    },
+    {
+      "name": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 59,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -696,7 +737,7 @@
       "guards": [],
       "plugin": "buildApp",
       "file": "apps/api/src/app.ts",
-      "line": 73,
+      "line": 76,
       "section": null,
       "doc": null,
       "success": [
@@ -818,11 +859,20 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
           "sessions": [
             "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "insert",
@@ -927,8 +977,17 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
           "sessions": [
             "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "read"
@@ -1005,8 +1064,17 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
           "sessions": [
             "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "read"
@@ -1102,11 +1170,20 @@
             "insert",
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
           "sessions": [
             "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "insert",
@@ -1205,9 +1282,18 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
           "sessions": [
             "read",
             "update"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "read"
@@ -1900,6 +1986,15 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ],
           "users": [
             "read"
           ]
@@ -1979,8 +2074,17 @@
           "follows": [
             "update"
           ],
+          "levels": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
           ],
           "users": [
             "read",
@@ -2544,7 +2648,16 @@
           "follows": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "posts": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
             "read"
           ],
           "users": [
@@ -3119,6 +3232,9 @@
           "blocks": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "follows": [
             "read"
           ],
@@ -3201,6 +3317,9 @@
           "blocks": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "follows": [
             "read"
           ],
@@ -3242,7 +3361,7 @@
     {
       "id": "r44",
       "method": "GET",
-      "url": "/v1/users/:id/posts",
+      "url": "/v1/explore",
       "module": "posts",
       "access": "user",
       "guards": [
@@ -3251,6 +3370,96 @@
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
       "line": 21,
+      "section": null,
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/posts/posts.service.ts#listExplore"
+      ],
+      "facts": {
+        "tables": {
+          "blocks": [
+            "read"
+          ],
+          "fields": [
+            "read"
+          ],
+          "follows": [
+            "read"
+          ],
+          "media_assets": [
+            "read"
+          ],
+          "post_likes": [
+            "read"
+          ],
+          "posts": [
+            "read"
+          ],
+          "saved_posts": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "message": "Invalid cursor"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r45",
+      "method": "GET",
+      "url": "/v1/users/:id/posts",
+      "module": "posts",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "postRoutes",
+      "file": "apps/api/src/modules/posts/posts.routes.ts",
+      "line": 26,
       "section": null,
       "doc": null,
       "success": [
@@ -3297,6 +3506,9 @@
           "blocks": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "follows": [
             "read"
           ],
@@ -3341,7 +3553,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r45",
+      "id": "r46",
       "method": "GET",
       "url": "/v1/me/saved",
       "module": "posts",
@@ -3351,7 +3563,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 25,
+      "line": 30,
       "section": null,
       "doc": null,
       "success": [
@@ -3382,6 +3594,9 @@
       "facts": {
         "tables": {
           "blocks": [
+            "read"
+          ],
+          "fields": [
             "read"
           ],
           "follows": [
@@ -3423,7 +3638,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r46",
+      "id": "r47",
       "method": "POST",
       "url": "/v1/posts",
       "module": "posts",
@@ -3433,7 +3648,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 29,
+      "line": 34,
       "section": null,
       "doc": null,
       "success": [
@@ -3490,6 +3705,9 @@
       "facts": {
         "tables": {
           "blocks": [
+            "read"
+          ],
+          "fields": [
             "read"
           ],
           "follows": [
@@ -3581,7 +3799,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r47",
+      "id": "r48",
       "method": "GET",
       "url": "/v1/posts/:id",
       "module": "posts",
@@ -3591,7 +3809,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 34,
+      "line": 39,
       "section": null,
       "doc": null,
       "success": [
@@ -3620,6 +3838,9 @@
       "facts": {
         "tables": {
           "blocks": [
+            "read"
+          ],
+          "fields": [
             "read"
           ],
           "follows": [
@@ -3663,7 +3884,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r48",
+      "id": "r49",
       "method": "DELETE",
       "url": "/v1/posts/:id",
       "module": "posts",
@@ -3673,7 +3894,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 36,
+      "line": 41,
       "section": null,
       "doc": null,
       "success": [
@@ -3735,7 +3956,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r49",
+      "id": "r50",
       "method": "PUT",
       "url": "/v1/posts/:id/like",
       "module": "posts",
@@ -3745,7 +3966,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 41,
+      "line": 46,
       "section": null,
       "doc": null,
       "success": [
@@ -3815,7 +4036,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r50",
+      "id": "r51",
       "method": "DELETE",
       "url": "/v1/posts/:id/like",
       "module": "posts",
@@ -3825,7 +4046,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 46,
+      "line": 51,
       "section": null,
       "doc": null,
       "success": [
@@ -3891,7 +4112,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r51",
+      "id": "r52",
       "method": "PUT",
       "url": "/v1/posts/:id/save",
       "module": "posts",
@@ -3901,7 +4122,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 51,
+      "line": 56,
       "section": null,
       "doc": null,
       "success": [
@@ -3962,7 +4183,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r52",
+      "id": "r53",
       "method": "DELETE",
       "url": "/v1/posts/:id/save",
       "module": "posts",
@@ -3972,7 +4193,7 @@
       ],
       "plugin": "postRoutes",
       "file": "apps/api/src/modules/posts/posts.routes.ts",
-      "line": 56,
+      "line": 61,
       "section": null,
       "doc": null,
       "success": [
@@ -4018,7 +4239,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r53",
+      "id": "r54",
       "method": "GET",
       "url": "/v1/posts/:id/comments",
       "module": "comments",
@@ -4099,119 +4320,6 @@
             "status": 400,
             "code": "INVALID_CURSOR",
             "message": "Invalid cursor"
-          },
-          {
-            "status": 404,
-            "code": "NOT_FOUND",
-            "message": "Post not found"
-          },
-          {
-            "status": 404,
-            "code": "NOT_FOUND",
-            "message": "Paper not found"
-          }
-        ],
-        "notifications": [],
-        "providers": []
-      },
-      "staticOnly": false,
-      "runtimeOnly": false
-    },
-    {
-      "id": "r54",
-      "method": "POST",
-      "url": "/v1/posts/:id/comments",
-      "module": "comments",
-      "access": "user",
-      "guards": [
-        "authenticate"
-      ],
-      "plugin": "commentRoutes",
-      "file": "apps/api/src/modules/comments/comments.routes.ts",
-      "line": 25,
-      "section": null,
-      "doc": null,
-      "success": [
-        201
-      ],
-      "rateLimit": {
-        "max": 30,
-        "timeWindow": "1 minute",
-        "per": "user"
-      },
-      "schema": {
-        "params": {
-          "$schema": "https://json-schema.org/draft/2020-12/schema",
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "required": [
-            "id"
-          ]
-        },
-        "body": {
-          "$schema": "https://json-schema.org/draft/2020-12/schema",
-          "type": "object",
-          "properties": {
-            "body": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2000
-            },
-            "parent_id": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "required": [
-            "body"
-          ]
-        }
-      },
-      "handlerCalls": [
-        "apps/api/src/modules/comments/comments.service.ts#addComment"
-      ],
-      "facts": {
-        "tables": {
-          "blocks": [
-            "read"
-          ],
-          "comments": [
-            "insert",
-            "read"
-          ],
-          "follows": [
-            "read"
-          ],
-          "outbox_events": [
-            "insert"
-          ],
-          "papers": [
-            "read"
-          ],
-          "posts": [
-            "read"
-          ],
-          "users": [
-            "read"
-          ]
-        },
-        "events": [
-          "comment.created"
-        ],
-        "searchSync": [],
-        "audits": [],
-        "errors": [
-          {
-            "status": 400,
-            "code": "INVALID_PARENT",
-            "message": "You can only reply to a comment in the same thread"
           },
           {
             "status": 404,
@@ -4232,6 +4340,119 @@
     },
     {
       "id": "r55",
+      "method": "POST",
+      "url": "/v1/posts/:id/comments",
+      "module": "comments",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "commentRoutes",
+      "file": "apps/api/src/modules/comments/comments.routes.ts",
+      "line": 25,
+      "section": null,
+      "doc": null,
+      "success": [
+        201
+      ],
+      "rateLimit": {
+        "max": 30,
+        "timeWindow": "1 minute",
+        "per": "user"
+      },
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "parent_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "body"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/comments/comments.service.ts#addComment"
+      ],
+      "facts": {
+        "tables": {
+          "blocks": [
+            "read"
+          ],
+          "comments": [
+            "insert",
+            "read"
+          ],
+          "follows": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "papers": [
+            "read"
+          ],
+          "posts": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [
+          "comment.created"
+        ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "INVALID_PARENT",
+            "message": "You can only reply to a comment in the same thread"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Post not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r56",
       "method": "GET",
       "url": "/v1/papers/:id/comments",
       "module": "comments",
@@ -4331,7 +4552,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r56",
+      "id": "r57",
       "method": "POST",
       "url": "/v1/papers/:id/comments",
       "module": "comments",
@@ -4444,7 +4665,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r57",
+      "id": "r58",
       "method": "GET",
       "url": "/v1/comments/:id/replies",
       "module": "comments",
@@ -4549,7 +4770,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r58",
+      "id": "r59",
       "method": "DELETE",
       "url": "/v1/comments/:id",
       "module": "comments",
@@ -4619,7 +4840,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r59",
+      "id": "r60",
       "method": "GET",
       "url": "/v1/topics",
       "module": "learn",
@@ -4636,12 +4857,27 @@
         200
       ],
       "rateLimit": null,
-      "schema": {},
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      },
       "handlerCalls": [
         "apps/api/src/modules/learn/learn.service.ts#listTopics"
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "topics": [
             "read"
           ]
@@ -4657,7 +4893,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r60",
+      "id": "r61",
       "method": "GET",
       "url": "/v1/topics/:slug",
       "module": "learn",
@@ -4667,7 +4903,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 10,
+      "line": 12,
       "section": null,
       "doc": null,
       "success": [
@@ -4695,6 +4931,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -4722,7 +4961,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r61",
+      "id": "r62",
       "method": "GET",
       "url": "/v1/learn-items",
       "module": "learn",
@@ -4732,7 +4971,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 12,
+      "line": 14,
       "section": null,
       "doc": null,
       "success": [
@@ -4758,6 +4997,11 @@
               "type": "string",
               "maxLength": 80,
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             }
           }
         }
@@ -4767,6 +5011,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -4794,7 +5041,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r62",
+      "id": "r63",
       "method": "GET",
       "url": "/v1/learn-items/:id",
       "module": "learn",
@@ -4804,7 +5051,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 17,
+      "line": 19,
       "section": null,
       "doc": null,
       "success": [
@@ -4832,6 +5079,12 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
+          "learn_item_completions": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -4861,7 +5114,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r63",
+      "id": "r64",
       "method": "GET",
       "url": "/v1/courses",
       "module": "learn",
@@ -4871,7 +5124,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 19,
+      "line": 23,
       "section": null,
       "doc": null,
       "success": [
@@ -4892,6 +5145,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            },
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             }
           }
         }
@@ -4908,6 +5166,9 @@
             "read"
           ],
           "courses": [
+            "read"
+          ],
+          "fields": [
             "read"
           ],
           "learn_items": [
@@ -4931,7 +5192,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r64",
+      "id": "r65",
       "method": "GET",
       "url": "/v1/courses/:id",
       "module": "learn",
@@ -4941,7 +5202,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 23,
+      "line": 28,
       "section": null,
       "doc": null,
       "success": [
@@ -4978,6 +5239,9 @@
           "courses": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -5007,7 +5271,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r65",
+      "id": "r66",
       "method": "PUT",
       "url": "/v1/courses/:id/progress",
       "module": "learn",
@@ -5017,7 +5281,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 27,
+      "line": 32,
       "section": null,
       "doc": null,
       "success": [
@@ -5069,20 +5333,49 @@
           "courses": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_item_completions": [
             "insert"
           ],
           "learn_items": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "media_assets": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "titles": [
             "read"
           ],
           "topics": [
             "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
           ]
         },
-        "events": [],
+        "events": [
+          "xp.level_up"
+        ],
         "searchSync": [],
         "audits": [],
         "errors": [
@@ -5095,6 +5388,11 @@
             "status": 400,
             "code": "EXTERNAL_COURSE",
             "message": "External courses have no steps to track"
+          },
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
           },
           {
             "status": 404,
@@ -5111,7 +5409,172 @@
       "runtimeOnly": false
     },
     {
-      "id": "r66",
+      "id": "r67",
+      "method": "PUT",
+      "url": "/v1/courses/:id/complete",
+      "module": "learn",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "learnRoutes",
+      "file": "apps/api/src/modules/learn/learn.routes.ts",
+      "line": 39,
+      "section": null,
+      "doc": "A free outside course (external_url, no steps): \"I finished this\". Pays XP once.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/learn/learn.service.ts#completeExternalCourse"
+      ],
+      "facts": {
+        "tables": {
+          "course_progress": [
+            "insert"
+          ],
+          "courses": [
+            "read"
+          ],
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [
+          "xp.level_up"
+        ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "NOT_EXTERNAL",
+            "message": "Finish this course by working through its steps"
+          },
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Course not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r68",
+      "method": "DELETE",
+      "url": "/v1/courses/:id/complete",
+      "module": "learn",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "learnRoutes",
+      "file": "apps/api/src/modules/learn/learn.routes.ts",
+      "line": 43,
+      "section": null,
+      "doc": null,
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/learn/learn.service.ts#uncompleteExternalCourse"
+      ],
+      "facts": {
+        "tables": {
+          "course_progress": [
+            "delete"
+          ],
+          "courses": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "NOT_EXTERNAL",
+            "message": "Only free outside courses are marked finished by hand"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Course not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r69",
       "method": "GET",
       "url": "/v1/me/courses",
       "module": "learn",
@@ -5121,7 +5584,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 33,
+      "line": 48,
       "section": null,
       "doc": null,
       "success": [
@@ -5160,6 +5623,9 @@
           "courses": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ]
@@ -5181,7 +5647,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r67",
+      "id": "r70",
       "method": "PUT",
       "url": "/v1/topics/:slug/known",
       "module": "learn",
@@ -5191,7 +5657,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 38,
+      "line": 53,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5243,7 +5709,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r68",
+      "id": "r71",
       "method": "DELETE",
       "url": "/v1/topics/:slug/known",
       "module": "learn",
@@ -5253,7 +5719,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 43,
+      "line": 58,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5299,7 +5765,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r69",
+      "id": "r72",
       "method": "PUT",
       "url": "/v1/learn-items/:id/complete",
       "module": "learn",
@@ -5309,7 +5775,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 48,
+      "line": 63,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5342,12 +5808,43 @@
           ],
           "learn_items": [
             "read"
+          ],
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
           ]
         },
-        "events": [],
+        "events": [
+          "xp.level_up"
+        ],
         "searchSync": [],
         "audits": [],
         "errors": [
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          },
           {
             "status": 404,
             "code": "NOT_FOUND",
@@ -5361,7 +5858,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r70",
+      "id": "r73",
       "method": "DELETE",
       "url": "/v1/learn-items/:id/complete",
       "module": "learn",
@@ -5371,7 +5868,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 52,
+      "line": 67,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5417,7 +5914,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r71",
+      "id": "r74",
       "method": "GET",
       "url": "/v1/practice/questions",
       "module": "practice",
@@ -5427,7 +5924,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 13,
+      "line": 15,
       "section": null,
       "doc": null,
       "success": [
@@ -5440,6 +5937,11 @@
           "type": "object",
           "properties": {
             "topic": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "field": {
               "type": "string",
               "maxLength": 80,
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -5458,6 +5960,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "questions": [
             "read"
           ],
@@ -5476,7 +5981,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r72",
+      "id": "r75",
       "method": "POST",
       "url": "/v1/practice/questions/:id/answer",
       "module": "practice",
@@ -5486,7 +5991,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 17,
+      "line": 19,
       "section": null,
       "doc": null,
       "success": [
@@ -5516,6 +6021,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 1000
+            },
+            "quiz_attempt": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           "required": [
@@ -5528,21 +6038,78 @@
       ],
       "facts": {
         "tables": {
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
           "question_attempts": [
             "insert"
           ],
           "questions": [
             "read"
+          ],
+          "quiz_attempts": [
+            "read"
+          ],
+          "quiz_questions": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
           ]
         },
-        "events": [],
+        "events": [
+          "xp.level_up"
+        ],
         "searchSync": [],
         "audits": [],
         "errors": [
           {
+            "status": 400,
+            "code": "NOT_IN_QUIZ",
+            "message": "This question is not in that quiz"
+          },
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          },
+          {
             "status": 404,
             "code": "NOT_FOUND",
             "message": "Question not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Quiz attempt not found"
+          },
+          {
+            "status": 409,
+            "code": "ALREADY_ANSWERED",
+            "message": "This question was already answered in this quiz run"
+          },
+          {
+            "status": 409,
+            "code": "QUIZ_ATTEMPT_FINISHED",
+            "message": "This quiz run is already finished"
           }
         ],
         "notifications": [],
@@ -5552,7 +6119,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r73",
+      "id": "r76",
       "method": "GET",
       "url": "/v1/me/practice/history",
       "module": "practice",
@@ -5562,7 +6129,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 23,
+      "line": 31,
       "section": null,
       "doc": null,
       "success": [
@@ -5592,6 +6159,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "question_attempts": [
             "read"
           ],
@@ -5619,7 +6189,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r74",
+      "id": "r77",
       "method": "GET",
       "url": "/v1/me/practice/stats",
       "module": "practice",
@@ -5629,7 +6199,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 27,
+      "line": 35,
       "section": null,
       "doc": null,
       "success": [
@@ -5663,7 +6233,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r75",
+      "id": "r78",
       "method": "GET",
       "url": "/v1/quizzes",
       "module": "practice",
@@ -5673,7 +6243,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 29,
+      "line": 37,
       "section": null,
       "doc": null,
       "success": [
@@ -5699,6 +6269,11 @@
               "type": "string",
               "maxLength": 80,
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             }
           }
         }
@@ -5708,6 +6283,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "questions": [
             "read"
           ],
@@ -5738,7 +6316,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r76",
+      "id": "r79",
       "method": "GET",
       "url": "/v1/quizzes/:id",
       "module": "practice",
@@ -5748,7 +6326,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 34,
+      "line": 42,
       "section": null,
       "doc": null,
       "success": [
@@ -5776,7 +6354,13 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
             "read"
           ],
           "quiz_questions": [
@@ -5806,7 +6390,594 @@
       "runtimeOnly": false
     },
     {
-      "id": "r77",
+      "id": "r80",
+      "method": "POST",
+      "url": "/v1/quizzes/:id/attempts",
+      "module": "practice",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "practiceRoutes",
+      "file": "apps/api/src/modules/practice/practice.routes.ts",
+      "line": 45,
+      "section": "Quiz runs, scored on the server",
+      "doc": null,
+      "success": [
+        201
+      ],
+      "rateLimit": {
+        "max": 20,
+        "timeWindow": "1 minute",
+        "per": "user"
+      },
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/practice/practice.service.ts#startQuizAttempt"
+      ],
+      "facts": {
+        "tables": {
+          "fields": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
+            "insert"
+          ],
+          "quiz_questions": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "EMPTY_QUIZ",
+            "message": "This quiz has no questions yet"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Quiz not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r81",
+      "method": "POST",
+      "url": "/v1/quiz-attempts/:id/finish",
+      "module": "practice",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "practiceRoutes",
+      "file": "apps/api/src/modules/practice/practice.routes.ts",
+      "line": 49,
+      "section": "Quiz runs, scored on the server",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/practice/practice.service.ts#finishQuizAttempt"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "question_attempts": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
+            "read",
+            "update"
+          ],
+          "quiz_questions": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [
+          "xp.level_up"
+        ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Quiz attempt not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r82",
+      "method": "GET",
+      "url": "/v1/me/quiz-attempts",
+      "module": "practice",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "practiceRoutes",
+      "file": "apps/api/src/modules/practice/practice.routes.ts",
+      "line": 53,
+      "section": "Quiz runs, scored on the server",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "quiz": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/practice/practice.service.ts#listMyQuizAttempts"
+      ],
+      "facts": {
+        "tables": {
+          "quiz_attempts": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "message": "Invalid cursor"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r83",
+      "method": "GET",
+      "url": "/v1/me/xp",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 12,
+      "section": null,
+      "doc": "Total, level, the next level and how far to it, today's XP, and the alias shown.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#getMyXp"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ],
+          "xp_events": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r84",
+      "method": "GET",
+      "url": "/v1/me/xp/events",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 15,
+      "section": null,
+      "doc": "The XP history, newest first.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#listMyXpEvents"
+      ],
+      "facts": {
+        "tables": {
+          "courses": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ],
+          "xp_events": [
+            "read"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "message": "Invalid cursor"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r85",
+      "method": "GET",
+      "url": "/v1/me/titles",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 18,
+      "section": null,
+      "doc": "The aliases the user holds, and the one they show.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#listMyTitles"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r86",
+      "method": "PUT",
+      "url": "/v1/me/title",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 21,
+      "section": null,
+      "doc": "Shows one of the user's aliases; null goes back to their current level's.",
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "title"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#setDisplayedTitle"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
+          "user_xp": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "TITLE_LOCKED",
+            "message": "You have not unlocked this alias yet"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r87",
+      "method": "GET",
+      "url": "/v1/levels",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 27,
+      "section": null,
+      "doc": "The ladder: every level with the XP it starts at and its alias.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#listLevels"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r88",
+      "method": "GET",
+      "url": "/v1/xp/rules",
+      "module": "xp",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "xpRoutes",
+      "file": "apps/api/src/modules/xp/xp.routes.ts",
+      "line": 30,
+      "section": null,
+      "doc": "Ways to earn XP and how much each pays.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/xp/xp.service.ts#listRules"
+      ],
+      "facts": {
+        "tables": {
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r89",
       "method": "GET",
       "url": "/v1/fields",
       "module": "research",
@@ -5844,7 +7015,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r78",
+      "id": "r90",
       "method": "GET",
       "url": "/v1/fields/:slug/roadmap",
       "module": "research",
@@ -5927,7 +7098,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r79",
+      "id": "r91",
       "method": "GET",
       "url": "/v1/papers",
       "module": "research",
@@ -6033,7 +7204,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r80",
+      "id": "r92",
       "method": "GET",
       "url": "/v1/papers/:id",
       "module": "research",
@@ -6113,7 +7284,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r81",
+      "id": "r93",
       "method": "GET",
       "url": "/v1/papers/:id/learn-first",
       "module": "research",
@@ -6216,7 +7387,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r82",
+      "id": "r94",
       "method": "GET",
       "url": "/v1/papers/:id/related",
       "module": "research",
@@ -6311,7 +7482,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r83",
+      "id": "r95",
       "method": "GET",
       "url": "/v1/papers/:id/lineage",
       "module": "research",
@@ -6406,7 +7577,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r84",
+      "id": "r96",
       "method": "PUT",
       "url": "/v1/papers/:id/save",
       "module": "research",
@@ -6468,7 +7639,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r85",
+      "id": "r97",
       "method": "DELETE",
       "url": "/v1/papers/:id/save",
       "module": "research",
@@ -6524,7 +7695,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r86",
+      "id": "r98",
       "method": "PUT",
       "url": "/v1/papers/:id/reading",
       "module": "research",
@@ -6600,7 +7771,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r87",
+      "id": "r99",
       "method": "POST",
       "url": "/v1/papers/:id/mark-read",
       "module": "research",
@@ -6662,7 +7833,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r88",
+      "id": "r100",
       "method": "PUT",
       "url": "/v1/papers/:id/note",
       "module": "research",
@@ -6745,7 +7916,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r89",
+      "id": "r101",
       "method": "GET",
       "url": "/v1/me/papers/up-next",
       "module": "research",
@@ -6804,7 +7975,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r90",
+      "id": "r102",
       "method": "GET",
       "url": "/v1/me/papers",
       "module": "research",
@@ -6894,7 +8065,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r91",
+      "id": "r103",
       "method": "GET",
       "url": "/v1/me/reading/stats",
       "module": "research",
@@ -6932,7 +8103,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r92",
+      "id": "r104",
       "method": "GET",
       "url": "/v1/users/:id/reading",
       "module": "research",
@@ -7000,7 +8171,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r93",
+      "id": "r105",
       "method": "GET",
       "url": "/v1/me/research-outputs",
       "module": "research",
@@ -7061,7 +8232,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r94",
+      "id": "r106",
       "method": "GET",
       "url": "/v1/research-outputs/:id",
       "module": "research",
@@ -7120,7 +8291,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r95",
+      "id": "r107",
       "method": "DELETE",
       "url": "/v1/research-outputs/:id",
       "module": "research",
@@ -7179,7 +8350,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r96",
+      "id": "r108",
       "method": "PUT",
       "url": "/v1/papers/:id/status",
       "module": "research",
@@ -7258,7 +8429,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r97",
+      "id": "r109",
       "method": "DELETE",
       "url": "/v1/papers/:id/status",
       "module": "research",
@@ -7314,7 +8485,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r98",
+      "id": "r110",
       "method": "GET",
       "url": "/v1/users/:id/papers",
       "module": "research",
@@ -7403,7 +8574,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r99",
+      "id": "r111",
       "method": "GET",
       "url": "/v1/trails",
       "module": "trails",
@@ -7494,7 +8665,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r100",
+      "id": "r112",
       "method": "GET",
       "url": "/v1/users/:id/trails",
       "module": "trails",
@@ -7592,7 +8763,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r101",
+      "id": "r113",
       "method": "GET",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -7687,7 +8858,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r102",
+      "id": "r114",
       "method": "POST",
       "url": "/v1/trails",
       "module": "trails",
@@ -7867,7 +9038,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r103",
+      "id": "r115",
       "method": "PATCH",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -8023,7 +9194,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r104",
+      "id": "r116",
       "method": "PUT",
       "url": "/v1/trails/:id/items",
       "module": "trails",
@@ -8182,7 +9353,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r105",
+      "id": "r117",
       "method": "PUT",
       "url": "/v1/trails/:id/status",
       "module": "trails",
@@ -8309,7 +9480,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r106",
+      "id": "r118",
       "method": "DELETE",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -8374,7 +9545,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r107",
+      "id": "r119",
       "method": "GET",
       "url": "/v1/notifications",
       "module": "notifications",
@@ -8420,6 +9591,9 @@
           "comments": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "notifications": [
             "read"
           ],
@@ -8427,6 +9601,9 @@
             "read"
           ],
           "posts": [
+            "read"
+          ],
+          "titles": [
             "read"
           ],
           "users": [
@@ -8450,7 +9627,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r108",
+      "id": "r120",
       "method": "GET",
       "url": "/v1/notifications/unread-count",
       "module": "notifications",
@@ -8494,7 +9671,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r109",
+      "id": "r121",
       "method": "POST",
       "url": "/v1/notifications/:id/read",
       "module": "notifications",
@@ -8553,7 +9730,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r110",
+      "id": "r122",
       "method": "GET",
       "url": "/v1/search",
       "module": "search",
@@ -8674,7 +9851,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r111",
+      "id": "r123",
       "method": "GET",
       "url": "/v1/search/suggest",
       "module": "search",
@@ -8739,7 +9916,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r112",
+      "id": "r124",
       "method": "POST",
       "url": "/v1/reports",
       "module": "reports",
@@ -8888,7 +10065,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r113",
+      "id": "r125",
       "method": "GET",
       "url": "/v1/admin/reports",
       "module": "admin.moderation",
@@ -8972,7 +10149,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r114",
+      "id": "r126",
       "method": "POST",
       "url": "/v1/admin/reports/:id/resolve",
       "module": "admin.moderation",
@@ -9098,7 +10275,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r115",
+      "id": "r127",
       "method": "POST",
       "url": "/v1/admin/topics",
       "module": "admin.learn",
@@ -9109,7 +10286,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 40,
+      "line": 47,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -9141,6 +10318,18 @@
                   "type": "null"
                 }
               ]
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -9149,18 +10338,24 @@
         }
       },
       "handlerCalls": [
-        "apps/api/src/lib/validation.ts#slugify"
+        "apps/api/src/lib/validation.ts#slugify",
+        "apps/api/src/modules/admin/content.ts#slugToId",
+        "apps/api/src/modules/admin/learn.routes.ts#selectTopic"
       ],
       "facts": {
         "tables": {
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
           "topics": [
-            "insert"
+            "insert",
+            "read"
           ]
         },
         "events": [
@@ -9177,6 +10372,11 @@
             "status": 400,
             "code": "SLUG_REQUIRED",
             "message": "This name has no letters a–z: give the topic a slug"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown field: …"
           }
         ],
         "notifications": [],
@@ -9186,7 +10386,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r116",
+      "id": "r128",
       "method": "PATCH",
       "url": "/v1/admin/topics/:slug",
       "module": "admin.learn",
@@ -9197,7 +10397,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 57,
+      "line": 69,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -9243,20 +10443,39 @@
                   "type": "null"
                 }
               ]
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
       },
-      "handlerCalls": [],
+      "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#slugToId",
+        "apps/api/src/modules/admin/learn.routes.ts#selectTopic"
+      ],
       "facts": {
         "tables": {
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
           "topics": [
+            "read",
             "update"
           ]
         },
@@ -9271,6 +10490,11 @@
         ],
         "errors": [
           {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown field: …"
+          },
+          {
             "status": 404,
             "code": "NOT_FOUND",
             "message": "Topic not found"
@@ -9283,7 +10507,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r117",
+      "id": "r129",
       "method": "DELETE",
       "url": "/v1/admin/topics/:slug",
       "module": "admin.learn",
@@ -9294,7 +10518,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 70,
+      "line": 88,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -9353,7 +10577,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r118",
+      "id": "r130",
       "method": "GET",
       "url": "/v1/admin/learn-items",
       "module": "admin.learn",
@@ -9364,7 +10588,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 101,
+      "line": 119,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -9403,6 +10627,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -9430,7 +10657,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r119",
+      "id": "r131",
       "method": "GET",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -9441,7 +10668,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 107,
+      "line": 125,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -9470,6 +10697,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ],
@@ -9499,7 +10729,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r120",
+      "id": "r132",
       "method": "POST",
       "url": "/v1/admin/learn-items",
       "module": "admin.learn",
@@ -9510,7 +10740,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 116,
+      "line": 134,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -9613,6 +10843,9 @@
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "insert",
             "read"
@@ -9662,7 +10895,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r121",
+      "id": "r133",
       "method": "PATCH",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -9673,7 +10906,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 137,
+      "line": 155,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -9787,6 +11020,9 @@
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read",
             "update"
@@ -9841,7 +11077,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r122",
+      "id": "r134",
       "method": "PUT",
       "url": "/v1/admin/learn-items/:id/status",
       "module": "admin.learn",
@@ -9930,7 +11166,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r123",
+      "id": "r135",
       "method": "DELETE",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -10002,7 +11238,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r124",
+      "id": "r136",
       "method": "GET",
       "url": "/v1/admin/courses",
       "module": "admin.learn",
@@ -10013,7 +11249,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 177,
+      "line": 197,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -10057,6 +11293,9 @@
           ],
           "courses": [
             "read"
+          ],
+          "fields": [
+            "read"
           ]
         },
         "events": [],
@@ -10076,7 +11315,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r125",
+      "id": "r137",
       "method": "GET",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -10087,7 +11326,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 183,
+      "line": 203,
       "section": "Courses (drafts until published)",
       "doc": "A course with all its items, drafts included, so the team can preview before publishing.",
       "success": [
@@ -10121,6 +11360,9 @@
           "courses": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "learn_items": [
             "read"
           ]
@@ -10142,7 +11384,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r126",
+      "id": "r138",
       "method": "POST",
       "url": "/v1/admin/courses",
       "module": "admin.learn",
@@ -10153,7 +11395,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 196,
+      "line": 216,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -10204,6 +11446,18 @@
                   "type": "null"
                 }
               ]
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -10212,6 +11466,7 @@
         }
       },
       "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#slugToId",
         "apps/api/src/modules/admin/content.ts#syncSearch",
         "apps/api/src/modules/admin/learn.routes.ts#selectCourses"
       ],
@@ -10227,6 +11482,9 @@
             "insert",
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ]
@@ -10240,7 +11498,13 @@
         "audits": [
           "course.create"
         ],
-        "errors": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown field: …"
+          }
+        ],
         "notifications": [],
         "providers": []
       },
@@ -10248,7 +11512,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r127",
+      "id": "r139",
       "method": "PATCH",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -10259,7 +11523,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 210,
+      "line": 236,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -10324,12 +11588,25 @@
                   "type": "null"
                 }
               ]
+            },
+            "field": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
       },
       "handlerCalls": [
         "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/admin/content.ts#slugToId",
         "apps/api/src/modules/admin/content.ts#syncSearch",
         "apps/api/src/modules/admin/learn.routes.ts#selectCourses"
       ],
@@ -10344,6 +11621,9 @@
           "courses": [
             "read",
             "update"
+          ],
+          "fields": [
+            "read"
           ],
           "outbox_events": [
             "insert"
@@ -10360,6 +11640,11 @@
         ],
         "errors": [
           {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown field: …"
+          },
+          {
             "status": 404,
             "code": "NOT_FOUND",
             "message": "Course not found"
@@ -10372,7 +11657,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r128",
+      "id": "r140",
       "method": "PUT",
       "url": "/v1/admin/courses/:id/items",
       "module": "admin.learn",
@@ -10383,7 +11668,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 221,
+      "line": 257,
       "section": "Courses (drafts until published)",
       "doc": "Replaces the course's steps with `item_ids`, in that order.",
       "success": [
@@ -10473,7 +11758,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r129",
+      "id": "r141",
       "method": "PUT",
       "url": "/v1/admin/courses/:id/status",
       "module": "admin.learn",
@@ -10562,7 +11847,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r130",
+      "id": "r142",
       "method": "DELETE",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -10634,7 +11919,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r131",
+      "id": "r143",
       "method": "GET",
       "url": "/v1/admin/questions",
       "module": "admin.practice",
@@ -10696,7 +11981,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r132",
+      "id": "r144",
       "method": "POST",
       "url": "/v1/admin/questions",
       "module": "admin.practice",
@@ -10813,7 +12098,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r133",
+      "id": "r145",
       "method": "PATCH",
       "url": "/v1/admin/questions/:id",
       "module": "admin.practice",
@@ -10944,7 +12229,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r134",
+      "id": "r146",
       "method": "PUT",
       "url": "/v1/admin/questions/:id/status",
       "module": "admin.practice",
@@ -11031,7 +12316,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r135",
+      "id": "r147",
       "method": "DELETE",
       "url": "/v1/admin/questions/:id",
       "module": "admin.practice",
@@ -11101,7 +12386,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r136",
+      "id": "r148",
       "method": "GET",
       "url": "/v1/admin/quizzes",
       "module": "admin.practice",
@@ -11151,6 +12436,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "quizzes": [
             "read"
           ],
@@ -11175,7 +12463,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r137",
+      "id": "r149",
       "method": "GET",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -11215,6 +12503,9 @@
       ],
       "facts": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "questions": [
             "read"
           ],
@@ -11245,7 +12536,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r138",
+      "id": "r150",
       "method": "POST",
       "url": "/v1/admin/quizzes",
       "module": "admin.practice",
@@ -11300,6 +12591,9 @@
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "quizzes": [
             "insert",
             "read"
@@ -11327,7 +12621,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r139",
+      "id": "r151",
       "method": "PATCH",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -11394,6 +12688,9 @@
           "audit_log": [
             "insert"
           ],
+          "fields": [
+            "read"
+          ],
           "quizzes": [
             "read",
             "update"
@@ -11426,7 +12723,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r140",
+      "id": "r152",
       "method": "PUT",
       "url": "/v1/admin/quizzes/:id/questions",
       "module": "admin.practice",
@@ -11522,7 +12819,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r141",
+      "id": "r153",
       "method": "PUT",
       "url": "/v1/admin/quizzes/:id/status",
       "module": "admin.practice",
@@ -11609,7 +12906,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r142",
+      "id": "r154",
       "method": "DELETE",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -11679,7 +12976,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r143",
+      "id": "r155",
       "method": "POST",
       "url": "/v1/admin/fields",
       "module": "admin.research",
@@ -11765,7 +13062,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r144",
+      "id": "r156",
       "method": "PATCH",
       "url": "/v1/admin/fields/:slug",
       "module": "admin.research",
@@ -11860,7 +13157,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r145",
+      "id": "r157",
       "method": "DELETE",
       "url": "/v1/admin/fields/:slug",
       "module": "admin.research",
@@ -11923,7 +13220,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r146",
+      "id": "r158",
       "method": "PUT",
       "url": "/v1/admin/fields/:slug/roadmap",
       "module": "admin.research",
@@ -12038,7 +13335,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r147",
+      "id": "r159",
       "method": "GET",
       "url": "/v1/admin/papers",
       "module": "admin.research",
@@ -12127,7 +13424,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r148",
+      "id": "r160",
       "method": "GET",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -12211,7 +13508,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r149",
+      "id": "r161",
       "method": "POST",
       "url": "/v1/admin/papers",
       "module": "admin.research",
@@ -12516,7 +13813,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r150",
+      "id": "r162",
       "method": "PATCH",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -12833,7 +14130,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r151",
+      "id": "r163",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/prerequisites",
       "module": "admin.research",
@@ -13027,7 +14324,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r152",
+      "id": "r164",
       "method": "POST",
       "url": "/v1/admin/papers/import",
       "module": "admin.research",
@@ -13129,7 +14426,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r153",
+      "id": "r165",
       "method": "POST",
       "url": "/v1/admin/papers/:id/sync",
       "module": "admin.research",
@@ -13205,7 +14502,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r154",
+      "id": "r166",
       "method": "GET",
       "url": "/v1/admin/papers/:id/cards",
       "module": "admin.research",
@@ -13263,7 +14560,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r155",
+      "id": "r167",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/cards/:lang",
       "module": "admin.research",
@@ -13514,7 +14811,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r156",
+      "id": "r168",
       "method": "DELETE",
       "url": "/v1/admin/papers/:id/cards/:lang",
       "module": "admin.research",
@@ -13599,7 +14896,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r157",
+      "id": "r169",
       "method": "PUT",
       "url": "/v1/admin/paper-edges",
       "module": "admin.research",
@@ -13687,7 +14984,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r158",
+      "id": "r170",
       "method": "DELETE",
       "url": "/v1/admin/paper-edges",
       "module": "admin.research",
@@ -13761,7 +15058,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r159",
+      "id": "r171",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/status",
       "module": "admin.research",
@@ -13850,7 +15147,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r160",
+      "id": "r172",
       "method": "DELETE",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -13922,7 +15219,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r161",
+      "id": "r173",
       "method": "GET",
       "url": "/v1/admin/users",
       "module": "admin.staff",
@@ -13990,7 +15287,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r162",
+      "id": "r174",
       "method": "PUT",
       "url": "/v1/admin/users/:id/status",
       "module": "admin.staff",
@@ -14093,7 +15390,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r163",
+      "id": "r175",
       "method": "PUT",
       "url": "/v1/admin/users/:id/role",
       "module": "admin.staff",
@@ -14179,7 +15476,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r164",
+      "id": "r176",
       "method": "GET",
       "url": "/v1/admin/audit-log",
       "module": "admin.staff",
@@ -14245,7 +15542,732 @@
       "runtimeOnly": false
     },
     {
-      "id": "r165",
+      "id": "r177",
+      "method": "GET",
+      "url": "/v1/admin/xp/rules",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 61,
+      "section": "Rules: what earns XP, and how much",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#selectRules"
+      ],
+      "facts": {
+        "tables": {
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r178",
+      "method": "PATCH",
+      "url": "/v1/admin/xp/rules/:code",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 63,
+      "section": "Rules: what earns XP, and how much",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "learn_item.completed",
+                "course.halfway",
+                "course.completed",
+                "external_course.completed",
+                "practice.answered",
+                "practice.first_correct",
+                "quiz.completed",
+                "quiz.perfect",
+                "staff.grant"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "name_bn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "xp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "daily_cap": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "is_active": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#selectRules"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "xp_rules": [
+            "read",
+            "update"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "xp_rule.update"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "STAFF_GRANT_AMOUNT",
+            "message": "Staff grants set their amount on each grant"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r179",
+      "method": "GET",
+      "url": "/v1/admin/titles",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 84,
+      "section": "Aliases",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {},
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#selectTitles"
+      ],
+      "facts": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r180",
+      "method": "POST",
+      "url": "/v1/admin/titles",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 87,
+      "section": "Aliases",
+      "doc": "An alias to grant by hand. Level aliases come from migrations.",
+      "success": [
+        201
+      ],
+      "rateLimit": null,
+      "schema": {
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "name_bn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 280
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description_bn": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 280
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "name_bn"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/lib/validation.ts#slugify",
+        "apps/api/src/modules/xp/xp.service.ts#insertTitle",
+        "apps/api/src/modules/admin/xp.routes.ts#selectTitles"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "insert",
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "title.create"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "SLUG_REQUIRED",
+            "message": "This name has no letters a–z: give the alias a slug"
+          },
+          {
+            "status": 409,
+            "code": "SLUG_TAKEN",
+            "message": "An alias with that slug exists"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r181",
+      "method": "PATCH",
+      "url": "/v1/admin/titles/:slug",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 107,
+      "section": "Aliases",
+      "doc": "Renames an alias (level ones too). The slug stays: the app and notifications refer to it.",
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "slug"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "name_bn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 280
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description_bn": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 280
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#selectTitles"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read",
+            "update"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "title.update"
+        ],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r182",
+      "method": "POST",
+      "url": "/v1/admin/users/:id/xp",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 125,
+      "section": "One user",
+      "doc": "Adds or takes away XP, with a reason the user sees in their history. The total never goes below 0.",
+      "success": [
+        201
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            }
+          },
+          "required": [
+            "amount",
+            "note"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#userId",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "users": [
+            "read"
+          ],
+          "xp_events": [
+            "insert",
+            "read"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [
+          "xp.level_up"
+        ],
+        "searchSync": [],
+        "audits": [
+          "user.xp_grant"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "RULE_INACTIVE",
+            "message": "Staff grants are switched off (xp_rules: staff.grant)"
+          },
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "User not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r183",
+      "method": "PUT",
+      "url": "/v1/admin/users/:id/titles/:slug",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 139,
+      "section": "One user",
+      "doc": "Grants an alias staff created. The user is notified.",
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "slug": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "id",
+            "slug"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#userId",
+        "apps/api/src/modules/xp/xp.service.ts#grantTitle"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "levels": [
+            "read"
+          ],
+          "outbox_events": [
+            "insert"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [
+          "title.granted"
+        ],
+        "searchSync": [],
+        "audits": [
+          "user.title_grant"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "LEVEL_TITLE",
+            "message": "Level aliases come with their level"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "User not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r184",
+      "method": "DELETE",
+      "url": "/v1/admin/users/:id/titles/:slug",
+      "module": "admin.xp",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminXpRoutes",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "line": 149,
+      "section": "One user",
+      "doc": "Takes back an alias staff granted. Level aliases are never taken away.",
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "slug": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "id",
+            "slug"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/xp.routes.ts#userId",
+        "apps/api/src/modules/xp/xp.service.ts#revokeTitle"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "delete"
+          ],
+          "user_xp": [
+            "update"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "user.title_revoke"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "LEVEL_TITLE",
+            "message": "Level aliases are never taken away"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "User not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Granted title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r185",
       "method": "GET",
       "url": "/media/public/*",
       "module": "storage",
@@ -15141,7 +17163,7 @@
       "calls": [],
       "own": {
         "tables": {
-          "fields": [
+          "topics": [
             "read"
           ]
         },
@@ -15152,7 +17174,7 @@
           {
             "status": 400,
             "code": "UNKNOWN_REFERENCE",
-            "message": "Unknown field: …"
+            "message": "Unknown topic: …"
           }
         ],
         "notifications": [],
@@ -15188,15 +17210,20 @@
       "id": "apps/api/src/modules/admin/learn.routes.ts#selectCourses",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "selectCourses",
-      "line": 161,
+      "line": 179,
       "doc": "----- Courses (drafts until published) -----",
-      "calls": [],
+      "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#fieldRef"
+      ],
       "own": {
         "tables": {
           "course_items": [
             "read"
           ],
           "courses": [
+            "read"
+          ],
+          "fields": [
             "read"
           ]
         },
@@ -15212,7 +17239,7 @@
       "id": "apps/api/src/modules/admin/learn.routes.ts#selectItems",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "selectItems",
-      "line": 80,
+      "line": 98,
       "doc": "----- Learn items (drafts until published) -----",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef"
@@ -15238,10 +17265,34 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/learn.routes.ts#selectTopic",
+      "file": "apps/api/src/modules/admin/learn.routes.ts",
+      "name": "selectTopic",
+      "line": 42,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "fields": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/learn.routes.ts#toItem",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "toItem",
-      "line": 99,
+      "line": 117,
       "doc": null,
       "calls": [
         "apps/api/src/modules/media/media.service.ts#withMediaView"
@@ -15467,6 +17518,78 @@
         "searchSync": [],
         "audits": [],
         "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/xp.routes.ts#selectRules",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "name": "selectRules",
+      "line": 45,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/xp.routes.ts#selectTitles",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "name": "selectTitles",
+      "line": 48,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/xp.routes.ts#userId",
+      "file": "apps/api/src/modules/admin/xp.routes.ts",
+      "name": "userId",
+      "line": 56,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "User not found"
+          }
+        ],
         "notifications": [],
         "providers": []
       }
@@ -16368,13 +18491,52 @@
       }
     },
     {
+      "id": "apps/api/src/modules/learn/learn.service.ts#completeExternalCourse",
+      "file": "apps/api/src/modules/learn/learn.service.ts",
+      "name": "completeExternalCourse",
+      "line": 243,
+      "doc": "\"I finished this\": a free outside course has no steps, so the viewer marks it done. Stored in course_progress (position 0), so it shows in their courses, and pays XP once.",
+      "calls": [
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
+      ],
+      "own": {
+        "tables": {
+          "course_progress": [
+            "insert"
+          ],
+          "courses": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "NOT_EXTERNAL",
+            "message": "Finish this course by working through its steps"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Course not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/learn/learn.service.ts#completeLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "completeLearnItem",
-      "line": 186,
-      "doc": "Marks a published lesson or note as completed, wherever it was opened.",
+      "line": 295,
+      "doc": "Marks a published lesson or note as completed, wherever it was opened. Pays XP the first time ever.",
       "calls": [
-        "apps/api/src/db/visibility.ts#isPublished"
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
       ],
       "own": {
         "tables": {
@@ -16400,10 +18562,27 @@
       }
     },
     {
+      "id": "apps/api/src/modules/learn/learn.service.ts#fieldRef",
+      "file": "apps/api/src/modules/learn/learn.service.ts",
+      "name": "fieldRef",
+      "line": 20,
+      "doc": "`{ slug, name }` of the field (learn area) aliased `f`, or null when there is none.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/learn/learn.service.ts#getCourse",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "getCourse",
-      "line": 121,
+      "line": 179,
       "doc": "A course with its published learn items in step order.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectCourses",
@@ -16437,14 +18616,18 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#getLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "getLearnItem",
-      "line": 80,
-      "doc": null,
+      "line": 117,
+      "doc": "One learn item, with `completed_by_me`: whether the viewer marked it done or reached it in a course, so the lesson screen opens in the right state. Lists leave it out: they are the same for every viewer.",
       "calls": [
-        "apps/api/src/modules/learn/learn.service.ts#toLearnItem",
-        "apps/api/src/modules/learn/learn.service.ts#selectLearnItems"
+        "apps/api/src/modules/learn/learn.service.ts#selectLearnItems",
+        "apps/api/src/modules/learn/learn.service.ts#toLearnItem"
       ],
       "own": {
-        "tables": {},
+        "tables": {
+          "learn_item_completions": [
+            "read"
+          ]
+        },
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -16463,17 +18646,14 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#getTopic",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "getTopic",
-      "line": 68,
+      "line": 98,
       "doc": null,
       "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#selectTopics",
         "apps/api/src/modules/learn/learn.service.ts#selectLearnItems"
       ],
       "own": {
-        "tables": {
-          "topics": [
-            "read"
-          ]
-        },
+        "tables": {},
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -16489,14 +18669,35 @@
       }
     },
     {
+      "id": "apps/api/src/modules/learn/learn.service.ts#inArea",
+      "file": "apps/api/src/modules/learn/learn.service.ts",
+      "name": "inArea",
+      "line": 28,
+      "doc": "Keeps rows whose topic (aliased `t`) belongs to the learn area with this field slug. Learn items, questions, quizzes and tagged posts reach their area through their topic (migration 007).",
+      "calls": [],
+      "own": {
+        "tables": {
+          "fields": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/learn/learn.service.ts#listCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listCourses",
-      "line": 110,
-      "doc": null,
+      "line": 167,
+      "doc": "Published courses, optionally one learn area's.",
       "calls": [
-        "apps/api/src/lib/pagination.ts#fetchPage",
-        "apps/api/src/modules/learn/learn.service.ts#selectCourses"
+        "apps/api/src/modules/learn/learn.service.ts#selectCourses",
+        "apps/api/src/lib/pagination.ts#fetchPage"
       ],
       "own": {
         "tables": {},
@@ -16512,10 +18713,11 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#listLearnItems",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listLearnItems",
-      "line": 75,
+      "line": 105,
       "doc": null,
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectLearnItems",
+        "apps/api/src/modules/learn/learn.service.ts#inArea",
         "apps/api/src/lib/pagination.ts#mapPage",
         "apps/api/src/lib/pagination.ts#fetchPage"
       ],
@@ -16533,7 +18735,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#listMyCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listMyCourses",
-      "line": 115,
+      "line": 173,
       "doc": "Courses the viewer has started, most recent first: \"continue where you left off\".",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectCourses",
@@ -16553,15 +18755,13 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#listTopics",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listTopics",
-      "line": 64,
-      "doc": null,
-      "calls": [],
+      "line": 90,
+      "doc": "Every topic, or one learn area's, by name.",
+      "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#selectTopics"
+      ],
       "own": {
-        "tables": {
-          "topics": [
-            "read"
-          ]
-        },
+        "tables": {},
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -16574,7 +18774,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#markTopicKnown",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "markTopicKnown",
-      "line": 172,
+      "line": 281,
       "doc": "\"I already know this\": the topic counts as done in every paper's Learn first list.",
       "calls": [],
       "own": {
@@ -16604,10 +18804,11 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#saveProgress",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "saveProgress",
-      "line": 135,
-      "doc": "Records the step the viewer reached. Reaching the last step marks the course completed.",
+      "line": 197,
+      "doc": "Records the step the viewer reached. Reaching the last step marks the course completed. Pays XP for each lesson reached, for getting halfway (courses of 2 steps or more) and for finishing, each once ever.",
       "calls": [
-        "apps/api/src/modules/learn/learn.service.ts#getCourse"
+        "apps/api/src/modules/learn/learn.service.ts#getCourse",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
       ],
       "own": {
         "tables": {
@@ -16647,10 +18848,11 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#selectCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "selectCourses",
-      "line": 85,
+      "line": 139,
       "doc": "Published courses (ours and external cards), with the viewer's progress.",
       "calls": [
-        "apps/api/src/db/visibility.ts#isPublished"
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/learn/learn.service.ts#fieldRef"
       ],
       "own": {
         "tables": {
@@ -16661,6 +18863,9 @@
             "read"
           ],
           "courses": [
+            "read"
+          ],
+          "fields": [
             "read"
           ],
           "learn_items": [
@@ -16679,7 +18884,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#selectLearnItems",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "selectLearnItems",
-      "line": 15,
+      "line": 32,
       "doc": "Published learn items with their topic and media.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -16706,10 +18911,36 @@
       }
     },
     {
+      "id": "apps/api/src/modules/learn/learn.service.ts#selectTopics",
+      "file": "apps/api/src/modules/learn/learn.service.ts",
+      "name": "selectTopics",
+      "line": 82,
+      "doc": "Topics with their learn area.",
+      "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#fieldRef"
+      ],
+      "own": {
+        "tables": {
+          "fields": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/learn/learn.service.ts#toLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "toLearnItem",
-      "line": 49,
+      "line": 66,
       "doc": "A learn item. `media` is a file from the upload pipeline; `media_url` is an outside link the team pasted instead. An item has at most one of them.",
       "calls": [
         "apps/api/src/modules/media/media.service.ts#mediaView"
@@ -16728,11 +18959,15 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#topicRef",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "topicRef",
-      "line": 10,
-      "doc": "`{ slug, name }` of the topic aliased `t`, or null when the item has no topic.",
+      "line": 14,
+      "doc": "`{ slug, name, field }` of the topic aliased `t`, or null when the item has no topic. `field` is the slug of the topic's learn area (or null), so clients can colour posts and lessons by area.",
       "calls": [],
       "own": {
-        "tables": {},
+        "tables": {
+          "fields": [
+            "read"
+          ]
+        },
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -16742,11 +18977,46 @@
       }
     },
     {
+      "id": "apps/api/src/modules/learn/learn.service.ts#uncompleteExternalCourse",
+      "file": "apps/api/src/modules/learn/learn.service.ts",
+      "name": "uncompleteExternalCourse",
+      "line": 269,
+      "doc": "Undoes \"I finished this\". The XP stays, and finishing it again pays nothing more.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "course_progress": [
+            "delete"
+          ],
+          "courses": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "NOT_EXTERNAL",
+            "message": "Only free outside courses are marked finished by hand"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Course not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/learn/learn.service.ts#uncompleteLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "uncompleteLearnItem",
-      "line": 200,
-      "doc": null,
+      "line": 312,
+      "doc": "Undoes a completion. The XP stays, and completing it again pays nothing more.",
       "calls": [],
       "own": {
         "tables": {
@@ -16769,7 +19039,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#unmarkTopicKnown",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "unmarkTopicKnown",
-      "line": 177,
+      "line": 286,
       "doc": null,
       "calls": [],
       "own": {
@@ -17042,7 +19312,7 @@
       "id": "apps/api/src/modules/notifications/notifications.service.ts#countUnread",
       "file": "apps/api/src/modules/notifications/notifications.service.ts",
       "name": "countUnread",
-      "line": 39,
+      "line": 47,
       "doc": null,
       "calls": [
         "apps/api/src/modules/notifications/notifications.service.ts#selectNotifications"
@@ -17061,8 +19331,8 @@
       "id": "apps/api/src/modules/notifications/notifications.service.ts#listNotifications",
       "file": "apps/api/src/modules/notifications/notifications.service.ts",
       "name": "listNotifications",
-      "line": 21,
-      "doc": "Newest first. `paper_id` is set for replies in a paper discussion, so the app can open the paper.",
+      "line": 24,
+      "doc": "Newest first. `paper_id` is set for replies in a paper discussion, so the app can open the paper; `title` for title_unlocked, the alias that was unlocked.",
       "calls": [
         "apps/api/src/modules/notifications/notifications.service.ts#selectNotifications",
         "apps/api/src/modules/users/user-summary.ts#userSummary",
@@ -17073,10 +19343,16 @@
           "comments": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "papers": [
             "read"
           ],
           "posts": [
+            "read"
+          ],
+          "titles": [
             "read"
           ]
         },
@@ -17092,7 +19368,7 @@
       "id": "apps/api/src/modules/notifications/notifications.service.ts#markRead",
       "file": "apps/api/src/modules/notifications/notifications.service.ts",
       "name": "markRead",
-      "line": 48,
+      "line": 56,
       "doc": null,
       "calls": [],
       "own": {
@@ -17146,7 +19422,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#createPost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "createPost",
-      "line": 121,
+      "line": 135,
       "doc": "Text posts need a caption. Image and reel posts need the id of an upload the author completed (POST /v1/media/:id/complete). If that upload is still processing, the post waits as \"processing\" and the worker publishes it, with a \"your post is live\" notification.",
       "calls": [
         "apps/api/src/modules/posts/posts.service.ts#getPost"
@@ -17224,7 +19500,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#deletePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "deletePost",
-      "line": 176,
+      "line": 190,
       "doc": "Soft delete: the post disappears now; the worker removes it and its media after the grace period.",
       "calls": [],
       "own": {
@@ -17290,7 +19566,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#likePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "likePost",
-      "line": 207,
+      "line": 221,
       "doc": "A like is one row per user and post, toggled with `is_active`: unliking keeps the row, and liking again flips it back. An event is written only when the state really changes, and only the first like ever notifies the author. Counting and notifying happen in the worker.",
       "calls": [
         "apps/api/src/modules/posts/posts.service.ts#visiblePost"
@@ -17307,6 +19583,29 @@
         "events": [
           "post.liked"
         ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/posts/posts.service.ts#listExplore",
+      "file": "apps/api/src/modules/posts/posts.service.ts",
+      "name": "listExplore",
+      "line": 112,
+      "doc": "Explore: published posts from public accounts the viewer may see, newest first, without the viewer's own. The same rule as search (isSearchablePost), so private posts never appear. `field` keeps one learn area's posts, through the topic each post is tagged with (migration 007). Ranking by engagement waits for Redis and watch data, like the Reels order.",
+      "calls": [
+        "apps/api/src/modules/posts/posts.service.ts#selectPosts",
+        "apps/api/src/db/visibility.ts#isSearchablePost",
+        "apps/api/src/modules/learn/learn.service.ts#inArea",
+        "apps/api/src/lib/pagination.ts#mapPage",
+        "apps/api/src/lib/pagination.ts#fetchPage"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
         "searchSync": [],
         "audits": [],
         "errors": [],
@@ -17364,7 +19663,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#listSavedPosts",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "listSavedPosts",
-      "line": 111,
+      "line": 125,
       "doc": null,
       "calls": [
         "apps/api/src/modules/posts/posts.service.ts#selectPosts",
@@ -17389,7 +19688,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#listUserPosts",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "listUserPosts",
-      "line": 106,
+      "line": 120,
       "doc": null,
       "calls": [
         "apps/api/src/modules/users/users.service.ts#visibleUserId",
@@ -17411,7 +19710,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#savePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "savePost",
-      "line": 242,
+      "line": 256,
       "doc": null,
       "calls": [
         "apps/api/src/modules/posts/posts.service.ts#visiblePost"
@@ -17493,7 +19792,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#unlikePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "unlikePost",
-      "line": 227,
+      "line": 241,
       "doc": null,
       "calls": [
         "apps/api/src/modules/posts/posts.service.ts#visiblePost"
@@ -17521,7 +19820,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#unsavePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "unsavePost",
-      "line": 247,
+      "line": 261,
       "doc": null,
       "calls": [],
       "own": {
@@ -17545,7 +19844,7 @@
       "id": "apps/api/src/modules/posts/posts.service.ts#visiblePost",
       "file": "apps/api/src/modules/posts/posts.service.ts",
       "name": "visiblePost",
-      "line": 191,
+      "line": 205,
       "doc": "The internal id and author of a post the viewer may see, or 404.",
       "calls": [
         "apps/api/src/db/visibility.ts#isVisiblePost"
@@ -17577,11 +19876,13 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#checkAnswer",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "checkAnswer",
-      "line": 28,
-      "doc": "Checks an answer and records the attempt for the user's practice history.",
+      "line": 36,
+      "doc": "Checks an answer and records the attempt for the user's practice history. With `quizAttemptPublicId` the answer belongs to that quiz run (the caller's, still open, and the question must be in its quiz), once per question. Pays XP for answering (capped per day) and for the first right answer to each question.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
-        "apps/api/src/modules/practice/practice.service.ts#normalize"
+        "apps/api/src/modules/practice/practice.service.ts#normalize",
+        "apps/api/src/db/errors.ts#isPgError",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
       ],
       "own": {
         "tables": {
@@ -17589,6 +19890,75 @@
             "insert"
           ],
           "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
+            "read"
+          ],
+          "quiz_questions": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "NOT_IN_QUIZ",
+            "message": "This question is not in that quiz"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Question not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Quiz attempt not found"
+          },
+          {
+            "status": 409,
+            "code": "ALREADY_ANSWERED",
+            "message": "This question was already answered in this quiz run"
+          },
+          {
+            "status": 409,
+            "code": "QUIZ_ATTEMPT_FINISHED",
+            "message": "This quiz run is already finished"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#finishQuizAttempt",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "finishQuizAttempt",
+      "line": 238,
+      "doc": "Finishes the caller's run and scores it against the quiz's published questions: unanswered questions count as wrong. Pays quiz.completed when every question was answered and quiz.perfect when all were right, each once per quiz. Finishing again returns the same result and pays nothing.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
+        "apps/api/src/modules/xp/xp.service.ts#awardXp"
+      ],
+      "own": {
+        "tables": {
+          "question_attempts": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
+            "read",
+            "update"
+          ],
+          "quiz_questions": [
+            "read"
+          ],
+          "quizzes": [
             "read"
           ]
         },
@@ -17599,7 +19969,7 @@
           {
             "status": 404,
             "code": "NOT_FOUND",
-            "message": "Question not found"
+            "message": "Quiz attempt not found"
           }
         ],
         "notifications": [],
@@ -17610,14 +19980,17 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#getQuiz",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getQuiz",
-      "line": 142,
-      "doc": null,
+      "line": 194,
+      "doc": "A quiz with its questions in order, and the viewer's best finished run (`my_best`, or null).",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
         "apps/api/src/modules/practice/practice.service.ts#selectQuestions"
       ],
       "own": {
         "tables": {
+          "quiz_attempts": [
+            "read"
+          ],
           "quiz_questions": [
             "read"
           ],
@@ -17643,7 +20016,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#getStats",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getStats",
-      "line": 59,
+      "line": 108,
       "doc": "Accuracy per topic and overall, and the streak of consecutive days with practice.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#streakDays"
@@ -17672,7 +20045,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listHistory",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listHistory",
-      "line": 48,
+      "line": 97,
       "doc": null,
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef",
@@ -17699,13 +20072,40 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#listMyQuizAttempts",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "listMyQuizAttempts",
+      "line": 299,
+      "doc": "The caller's finished quiz runs, newest first; optionally one quiz's.",
+      "calls": [
+        "apps/api/src/lib/pagination.ts#fetchPage"
+      ],
+      "own": {
+        "tables": {
+          "quiz_attempts": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#listQuestions",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listQuestions",
-      "line": 19,
-      "doc": "Random questions from one topic, or from all for \"Random\".",
+      "line": 21,
+      "doc": "Random questions from one topic or one learn area, or from all for \"Random\".",
       "calls": [
-        "apps/api/src/modules/practice/practice.service.ts#selectQuestions"
+        "apps/api/src/modules/practice/practice.service.ts#selectQuestions",
+        "apps/api/src/modules/learn/learn.service.ts#inArea"
       ],
       "own": {
         "tables": {},
@@ -17721,10 +20121,11 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listQuizzes",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listQuizzes",
-      "line": 137,
+      "line": 186,
       "doc": null,
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
+        "apps/api/src/modules/learn/learn.service.ts#inArea",
         "apps/api/src/lib/pagination.ts#fetchPage"
       ],
       "own": {
@@ -17741,7 +20142,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#localDay",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "localDay",
-      "line": 108,
+      "line": 157,
       "doc": null,
       "calls": [],
       "own": {
@@ -17758,8 +20159,25 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#normalize",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "normalize",
-      "line": 44,
+      "line": 93,
       "doc": "Short answers match regardless of case and extra spaces.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "quizAttemptView",
+      "line": 286,
+      "doc": null,
       "calls": [],
       "own": {
         "tables": {},
@@ -17775,7 +20193,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#selectQuestions",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "selectQuestions",
-      "line": 10,
+      "line": 12,
       "doc": "Published questions as the app shows them: never with the answer or explanation.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -17802,7 +20220,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "selectQuizzes",
-      "line": 117,
+      "line": 166,
       "doc": null,
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -17835,7 +20253,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#shiftDay",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "shiftDay",
-      "line": 109,
+      "line": 158,
       "doc": null,
       "calls": [],
       "own": {
@@ -17849,10 +20267,44 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#startQuizAttempt",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "startQuizAttempt",
+      "line": 222,
+      "doc": "Starts a run of a published quiz with at least one published question. Answers then go to POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
+      ],
+      "own": {
+        "tables": {
+          "quiz_attempts": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "EMPTY_QUIZ",
+            "message": "This quiz has no questions yet"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Quiz not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#streakDays",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "streakDays",
-      "line": 87,
+      "line": 136,
       "doc": "Consecutive local days (APP_TIMEZONE) with at least one answer, ending today or yesterday.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#localDay",
@@ -19290,7 +21742,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#acceptFollowRequest",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "acceptFollowRequest",
-      "line": 258,
+      "line": 262,
       "doc": null,
       "calls": [
         "apps/api/src/modules/users/users.service.ts#idOfUser"
@@ -19324,7 +21776,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#block",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "block",
-      "line": 286,
+      "line": 290,
       "doc": "Blocks a user: hides each from the other everywhere, and ends follows in both directions.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#endFollow"
@@ -19361,7 +21813,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#declineFollowRequest",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "declineFollowRequest",
-      "line": 274,
+      "line": 278,
       "doc": "The row stays as 'inactive', so a repeated request from the same person doesn't notify again.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#idOfUser"
@@ -19390,7 +21842,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#deleteAccount",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "deleteAccount",
-      "line": 68,
+      "line": 70,
       "doc": "Starts account deletion: the account disappears at once and every session ends. The worker purges its data after ACCOUNT_PURGE_DAYS. Password accounts must confirm with the password.",
       "calls": [],
       "own": {
@@ -19433,7 +21885,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#endFollow",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "endFollow",
-      "line": 220,
+      "line": 224,
       "doc": "Ends a follow or a pending request, keeping the row as 'inactive'. Ending an accepted follow moves the stored counts. Does nothing if there is no live follow.",
       "calls": [],
       "own": {
@@ -19460,7 +21912,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#follow",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "follow",
-      "line": 172,
+      "line": 176,
       "doc": "Follows a public account, or sends a follow request to a private one.",
       "calls": [
         "apps/api/src/db/visibility.ts#canSeeProfile"
@@ -19504,9 +21956,11 @@
       "id": "apps/api/src/modules/users/users.service.ts#getAccount",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "getAccount",
-      "line": 14,
+      "line": 15,
       "doc": "The signed-in user's own account. password_hash and totp_secret are never selected outside auth.",
-      "calls": [],
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#xpSummary"
+      ],
       "own": {
         "tables": {
           "users": [
@@ -19531,7 +21985,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#getInterests",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "getInterests",
-      "line": 331,
+      "line": 335,
       "doc": "Fields picked at onboarding.",
       "calls": [],
       "own": {
@@ -19555,10 +22009,11 @@
       "id": "apps/api/src/modules/users/users.service.ts#getProfile",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "getProfile",
-      "line": 93,
+      "line": 95,
       "doc": "A profile page. 404 when the account is inactive or either side has blocked the other.",
       "calls": [
-        "apps/api/src/db/visibility.ts#canSeeProfile"
+        "apps/api/src/db/visibility.ts#canSeeProfile",
+        "apps/api/src/modules/xp/xp.service.ts#xpSummary"
       ],
       "own": {
         "tables": {
@@ -19590,7 +22045,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#idOfUser",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "idOfUser",
-      "line": 169,
+      "line": 173,
       "doc": null,
       "calls": [],
       "own": {
@@ -19611,7 +22066,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#listBlocks",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "listBlocks",
-      "line": 320,
+      "line": 324,
       "doc": "The user's active blocks, most recent first by when each (re)started.",
       "calls": [
         "apps/api/src/modules/users/user-summary.ts#userSummary",
@@ -19638,7 +22093,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#listFollowRequests",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "listFollowRequests",
-      "line": 247,
+      "line": 251,
       "doc": "Waiting requests, newest first by when they were (re)sent.",
       "calls": [
         "apps/api/src/db/visibility.ts#isActiveUser",
@@ -19665,7 +22120,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#setInterests",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "setInterests",
-      "line": 341,
+      "line": 345,
       "doc": null,
       "calls": [
         "apps/api/src/modules/users/users.service.ts#getInterests"
@@ -19698,7 +22153,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#suggestUsers",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "suggestUsers",
-      "line": 134,
+      "line": 138,
       "doc": "People to follow on an empty Home: the most-followed active users the viewer has no follow or request with. Reads users_suggest_idx in order, so no user's followers are counted here.",
       "calls": [
         "apps/api/src/db/visibility.ts#isActiveUser",
@@ -19722,7 +22177,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#suspendUser",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "suspendUser",
-      "line": 85,
+      "line": 87,
       "doc": "Suspends an account and signs it out everywhere. Used by moderation and admins.",
       "calls": [],
       "own": {
@@ -19753,7 +22208,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#unblock",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "unblock",
-      "line": 309,
+      "line": 313,
       "doc": "Ends a block, keeping the row with is_active = false. Does nothing if there is no active block.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#idOfUser"
@@ -19776,7 +22231,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#unfollow",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "unfollow",
-      "line": 240,
+      "line": 244,
       "doc": "Unfollows, or withdraws a pending request.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#idOfUser",
@@ -19796,7 +22251,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#updateProfile",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "updateProfile",
-      "line": 35,
+      "line": 37,
       "doc": null,
       "calls": [
         "apps/api/src/modules/users/users.service.ts#getAccount"
@@ -19830,7 +22285,7 @@
       "id": "apps/api/src/modules/users/users.service.ts#visibleUserId",
       "file": "apps/api/src/modules/users/users.service.ts",
       "name": "visibleUserId",
-      "line": 159,
+      "line": 163,
       "doc": "The internal id of a user the viewer may see, or 404.",
       "calls": [
         "apps/api/src/db/visibility.ts#canSeeProfile"
@@ -19856,11 +22311,582 @@
       }
     },
     {
+      "id": "apps/api/src/modules/xp/xp.service.ts#awardXp",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "awardXp",
+      "line": 107,
+      "doc": "Pays the awards that are due, in the caller's transaction, and returns what they earned. Each award pays its rule's `xp` once per user, rule and key (the ledger's unique key refuses a second row), capped per day where the rule says so. A paused rule pays nothing; the action itself still goes through. Reaching a level grants its alias and, unless `silent`, emits xp.level_up so the worker notifies.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#row",
+        "apps/api/src/modules/xp/xp.service.ts#xpToday",
+        "apps/api/src/modules/xp/xp.service.ts#insert",
+        "apps/api/src/modules/xp/xp.service.ts#grantLevelTitles",
+        "apps/api/src/modules/xp/xp.service.ts#levelOf"
+      ],
+      "own": {
+        "tables": {
+          "outbox_events": [
+            "insert"
+          ],
+          "user_xp": [
+            "insert",
+            "read",
+            "update"
+          ],
+          "xp_events": [
+            "insert"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [
+          "xp.level_up"
+        ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "XP_BELOW_ZERO",
+            "message": "This would take the total below 0 XP"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#getMyXp",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "getMyXp",
+      "line": 274,
+      "doc": "Total, level, the next level and how far to it, XP earned today, and the alias shown.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#selectLadder",
+        "apps/api/src/modules/xp/xp.service.ts#xpToday",
+        "apps/api/src/modules/xp/xp.service.ts#ladderStep"
+      ],
+      "own": {
+        "tables": {
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#grantLevelTitles",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "grantLevelTitles",
+      "line": 208,
+      "doc": "Grants the aliases of every level the total reaches that the user doesn't hold yet; highest level first.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#grantTitle",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "grantTitle",
+      "line": 398,
+      "doc": "Gives the user an alias by hand (source 'staff'), and notifies them through the worker. Level aliases come only with their level. Returns false when they already held it.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
+      ],
+      "own": {
+        "tables": {
+          "outbox_events": [
+            "insert"
+          ],
+          "user_titles": [
+            "insert"
+          ]
+        },
+        "events": [
+          "title.granted"
+        ],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "LEVEL_TITLE",
+            "message": "Level aliases come with their level"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#insert",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "insert",
+      "line": 136,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "xp_events": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#insertTitle",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "insertTitle",
+      "line": 426,
+      "doc": "Creates an alias staff can grant. Unique slugs.",
+      "calls": [
+        "apps/api/src/db/errors.ts#isPgError"
+      ],
+      "own": {
+        "tables": {
+          "titles": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 409,
+            "code": "SLUG_TAKEN",
+            "message": "An alias with that slug exists"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#ladderStep",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "ladderStep",
+      "line": 252,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#levelOf",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "levelOf",
+      "line": 196,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#listLevels",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "listLevels",
+      "line": 258,
+      "doc": null,
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#selectLadder"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#listMyTitles",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "listMyTitles",
+      "line": 329,
+      "doc": "Every alias the user holds, with `displayed`: the slug they show. Level 0's alias is everyone's, held since the account was made. `automatic` means they show their current level's alias.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
+      ],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#listMyXpEvents",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "listMyXpEvents",
+      "line": 297,
+      "doc": "The user's XP history, newest first, with what each award was for.",
+      "calls": [
+        "apps/api/src/lib/pagination.ts#fetchPage"
+      ],
+      "own": {
+        "tables": {
+          "courses": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quizzes": [
+            "read"
+          ],
+          "xp_events": [
+            "read"
+          ],
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#listRules",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "listRules",
+      "line": 263,
+      "doc": "The ways to earn XP, for the app's info screen: active rules that pay a fixed amount.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "xp_rules": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#revokeTitle",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "revokeTitle",
+      "line": 412,
+      "doc": "Takes back an alias staff granted. If the user was showing it, they go back to their level's.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
+      ],
+      "own": {
+        "tables": {
+          "user_titles": [
+            "delete"
+          ],
+          "user_xp": [
+            "update"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "LEVEL_TITLE",
+            "message": "Level aliases are never taken away"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Granted title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#row",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "row",
+      "line": 124,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#selectLadder",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "selectLadder",
+      "line": 243,
+      "doc": "The levels in order, each with its alias.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#setDisplayedTitle",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "setDisplayedTitle",
+      "line": 356,
+      "doc": "Which alias the user shows: one they hold, or null for their current level's.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
+          "user_xp": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "TITLE_LOCKED",
+            "message": "You have not unlocked this alias yet"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#titleBySlug",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "titleBySlug",
+      "line": 382,
+      "doc": "Resolves an alias by slug, for the admin routes.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Title not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#titleRef",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "titleRef",
+      "line": 83,
+      "doc": "`{ slug, name, name_bn }` of the title aliased `t`.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#xpSummary",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "xpSummary",
+      "line": 90,
+      "doc": "The XP line of the user whose id is `userIdColumn` (such as 'u.id'), for profiles: total, level and the alias shown (their choice, or their level's). A user who never earned XP is level 0.",
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "xpSummaryOf",
+      "line": 92,
+      "doc": null,
+      "calls": [
+        "apps/api/src/modules/xp/xp.service.ts#titleRef"
+      ],
+      "own": {
+        "tables": {
+          "levels": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_xp": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/xp/xp.service.ts#xpToday",
+      "file": "apps/api/src/modules/xp/xp.service.ts",
+      "name": "xpToday",
+      "line": 185,
+      "doc": "XP the user earned from one rule (or from all) since the start of today.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "xp_events": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/worker/maintenance.ts#cleanUp",
       "file": "apps/api/src/worker/maintenance.ts",
       "name": "cleanUp",
       "line": 104,
-      "doc": "Abandoned uploads, ended sessions, used codes and old processed events.",
+      "doc": "Abandoned uploads, ended sessions, used codes, old processed events and abandoned quiz runs.",
       "calls": [
         "apps/api/src/worker/maintenance.ts#days",
         "apps/api/src/worker/maintenance.ts#deleteMediaFiles"
@@ -19874,6 +22900,9 @@
             "delete"
           ],
           "outbox_events": [
+            "delete"
+          ],
+          "quiz_attempts": [
             "delete"
           ],
           "sessions": [
@@ -19994,7 +23023,7 @@
       "id": "apps/api/src/worker/maintenance.ts#rankCollection",
       "file": "apps/api/src/worker/maintenance.ts",
       "name": "rankCollection",
-      "line": 128,
+      "line": 130,
       "doc": "Keeps the Research order current for newly published papers, even with ingestion switched off.",
       "calls": [
         "apps/api/src/worker/papers.ts#rankPapers"
@@ -20048,7 +23077,7 @@
       "id": "apps/api/src/worker/maintenance.ts#runMaintenance",
       "file": "apps/api/src/worker/maintenance.ts",
       "name": "runMaintenance",
-      "line": 132,
+      "line": 134,
       "doc": null,
       "calls": [
         "apps/api/src/worker/maintenance.ts#purgeDeletedAccounts",
@@ -20213,7 +23242,7 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.comment",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.comment",
-      "line": 12,
+      "line": 15,
       "doc": null,
       "calls": [],
       "own": {
@@ -20230,7 +23259,7 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.follow",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.follow",
-      "line": 9,
+      "line": 12,
       "doc": null,
       "calls": [],
       "own": {
@@ -20247,7 +23276,7 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.follow_request",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.follow_request",
-      "line": 10,
+      "line": 13,
       "doc": null,
       "calls": [],
       "own": {
@@ -20264,7 +23293,7 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.like",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.like",
-      "line": 11,
+      "line": 14,
       "doc": null,
       "calls": [],
       "own": {
@@ -20281,7 +23310,7 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.post_ready",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.post_ready",
-      "line": 14,
+      "line": 17,
       "doc": null,
       "calls": [],
       "own": {
@@ -20298,7 +23327,24 @@
       "id": "apps/api/src/worker/notify.ts#MESSAGES.reply",
       "file": "apps/api/src/worker/notify.ts",
       "name": "MESSAGES.reply",
-      "line": 13,
+      "line": 16,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/worker/notify.ts#MESSAGES.title_unlocked",
+      "file": "apps/api/src/worker/notify.ts",
+      "name": "MESSAGES.title_unlocked",
+      "line": 18,
       "doc": null,
       "calls": [],
       "own": {
@@ -20315,8 +23361,8 @@
       "id": "apps/api/src/worker/notify.ts#notify",
       "file": "apps/api/src/worker/notify.ts",
       "name": "notify",
-      "line": 21,
-      "doc": "Records an in-app notification and returns the push to send after commit. Skips alerts for your own actions (except \"post ready\"), for inactive recipients, and between users who blocked each other.",
+      "line": 31,
+      "doc": "Records an in-app notification and returns the push to send after commit. Skips alerts for your own actions (except SELF_TYPES), for inactive recipients, and between users who blocked each other.",
       "calls": [
         "apps/api/src/worker/notify.ts#MESSAGES.follow",
         "apps/api/src/worker/notify.ts#MESSAGES.follow_request",
@@ -20324,6 +23370,7 @@
         "apps/api/src/worker/notify.ts#MESSAGES.comment",
         "apps/api/src/worker/notify.ts#MESSAGES.reply",
         "apps/api/src/worker/notify.ts#MESSAGES.post_ready",
+        "apps/api/src/worker/notify.ts#MESSAGES.title_unlocked",
         "apps/api/src/worker/notify.ts#pushToUser"
       ],
       "own": {
@@ -20331,8 +23378,14 @@
           "blocks": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "notifications": [
             "insert"
+          ],
+          "titles": [
+            "read"
           ],
           "users": [
             "read"
@@ -20350,7 +23403,7 @@
       "id": "apps/api/src/worker/notify.ts#pushToUser",
       "file": "apps/api/src/worker/notify.ts",
       "name": "pushToUser",
-      "line": 68,
+      "line": 97,
       "doc": "Sends to every signed-in device of the user that registered a push token.",
       "calls": [],
       "own": {
@@ -20394,7 +23447,7 @@
       "id": "apps/api/src/worker/outbox.ts#createAuthToken",
       "file": "apps/api/src/worker/outbox.ts",
       "name": "createAuthToken",
-      "line": 184,
+      "line": 202,
       "doc": "A one-time code. Only its hash is stored; the plain code exists only in the email.",
       "calls": [
         "apps/api/src/lib/crypto.ts#randomToken",
@@ -20662,7 +23715,7 @@
       "id": "apps/api/src/worker/outbox.ts#handlers.search.sync",
       "file": "apps/api/src/worker/outbox.ts",
       "name": "handlers.search.sync",
-      "line": 180,
+      "line": 198,
       "doc": "Kept for the Elasticsearch indexer, which doesn't exist yet: nothing to do for now.",
       "calls": [],
       "own": {
@@ -20672,6 +23725,54 @@
         "audits": [],
         "errors": [],
         "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/worker/outbox.ts#handlers.title.granted",
+      "file": "apps/api/src/worker/outbox.ts",
+      "name": "handlers.title.granted",
+      "line": 185,
+      "doc": null,
+      "calls": [
+        "apps/api/src/worker/outbox.ts#payloadOf",
+        "apps/api/src/worker/notify.ts#notify"
+      ],
+      "own": {
+        "tables": {
+          "user_titles": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [
+          "title_unlocked"
+        ],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/worker/outbox.ts#handlers.xp.level_up",
+      "file": "apps/api/src/worker/outbox.ts",
+      "name": "handlers.xp.level_up",
+      "line": 180,
+      "doc": "One notification per level-up, for the highest level reached. Levels are reached once: aliases are never taken back.",
+      "calls": [
+        "apps/api/src/worker/outbox.ts#payloadOf",
+        "apps/api/src/worker/notify.ts#notify"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [
+          "title_unlocked"
+        ],
         "providers": []
       }
     },
@@ -20696,7 +23797,7 @@
       "id": "apps/api/src/worker/outbox.ts#processOutboxBatch",
       "file": "apps/api/src/worker/outbox.ts",
       "name": "processOutboxBatch",
-      "line": 200,
+      "line": 218,
       "doc": "Handles pending events in order. Each event is first claimed (marked processed only if it still isn't), then handled, in one transaction: its database work and its mark commit together or not at all, and a second worker that picked the same event finds it claimed and skips it. That is what makes counter deltas safe. Push and email run after the commit. Returns how many events were picked up.",
       "calls": [
         "apps/api/src/worker/outbox.ts#handlers.follow.created",
@@ -20708,6 +23809,8 @@
         "apps/api/src/worker/outbox.ts#handlers.media.ready",
         "apps/api/src/worker/outbox.ts#handlers.email.verify",
         "apps/api/src/worker/outbox.ts#handlers.email.password_reset",
+        "apps/api/src/worker/outbox.ts#handlers.xp.level_up",
+        "apps/api/src/worker/outbox.ts#handlers.title.granted",
         "apps/api/src/worker/outbox.ts#handlers.search.sync"
       ],
       "own": {
@@ -20963,6 +24066,18 @@
       "entity": "user"
     },
     {
+      "name": "xp.level_up",
+      "doc": "entity: user. An award took them to `level`, unlocking its alias `title_id` (the highest new level when several were passed at once). The worker notifies (title_unlocked).",
+      "payload": "{ level: number; title_id: number }",
+      "entity": "user"
+    },
+    {
+      "name": "title.granted",
+      "doc": "entity: user. Staff granted them the alias `title_id`. The worker notifies (title_unlocked).",
+      "payload": "{ title_id: number }",
+      "entity": "user"
+    },
+    {
       "name": "search.sync",
       "doc": "A searchable record changed (entity_type says which). No consumer yet: the Elasticsearch indexer will read these. See docs/prototype-2-implementation-notes.md.",
       "payload": "Record<string, never>",
@@ -20986,10 +24101,16 @@
           "follows": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "notifications": [
             "insert"
           ],
           "sessions": [
+            "read"
+          ],
+          "titles": [
             "read"
           ],
           "users": [
@@ -21044,6 +24165,9 @@
           "blocks": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "notifications": [
             "insert"
           ],
@@ -21055,6 +24179,9 @@
             "update"
           ],
           "sessions": [
+            "read"
+          ],
+          "titles": [
             "read"
           ],
           "users": [
@@ -21110,6 +24237,9 @@
           "comments": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "notifications": [
             "insert"
           ],
@@ -21118,6 +24248,9 @@
             "update"
           ],
           "sessions": [
+            "read"
+          ],
+          "titles": [
             "read"
           ],
           "users": [
@@ -21174,6 +24307,9 @@
           "blocks": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "media_assets": [
             "delete",
             "read"
@@ -21188,6 +24324,9 @@
             "update"
           ],
           "sessions": [
+            "read"
+          ],
+          "titles": [
             "read"
           ],
           "users": [
@@ -21265,8 +24404,93 @@
       }
     },
     {
-      "event": "search.sync",
+      "event": "xp.level_up",
       "line": 180,
+      "doc": "One notification per level-up, for the highest level reached. Levels are reached once: aliases are never taken back.",
+      "calls": [
+        "apps/api/src/worker/outbox.ts#payloadOf",
+        "apps/api/src/worker/notify.ts#notify"
+      ],
+      "facts": {
+        "tables": {
+          "blocks": [
+            "read"
+          ],
+          "levels": [
+            "read"
+          ],
+          "notifications": [
+            "insert"
+          ],
+          "sessions": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [
+          "title_unlocked"
+        ],
+        "providers": [
+          "push"
+        ]
+      }
+    },
+    {
+      "event": "title.granted",
+      "line": 185,
+      "doc": null,
+      "calls": [
+        "apps/api/src/worker/outbox.ts#payloadOf",
+        "apps/api/src/worker/notify.ts#notify"
+      ],
+      "facts": {
+        "tables": {
+          "blocks": [
+            "read"
+          ],
+          "levels": [
+            "read"
+          ],
+          "notifications": [
+            "insert"
+          ],
+          "sessions": [
+            "read"
+          ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [
+          "title_unlocked"
+        ],
+        "providers": [
+          "push"
+        ]
+      }
+    },
+    {
+      "event": "search.sync",
+      "line": 198,
       "doc": "Kept for the Elasticsearch indexer, which doesn't exist yet: nothing to do for now.",
       "calls": [],
       "facts": {
@@ -21333,6 +24557,9 @@
           "follows": [
             "read"
           ],
+          "levels": [
+            "read"
+          ],
           "media_assets": [
             "delete",
             "read"
@@ -21355,6 +24582,12 @@
           "sessions": [
             "read"
           ],
+          "titles": [
+            "read"
+          ],
+          "user_titles": [
+            "read"
+          ],
           "users": [
             "read",
             "update"
@@ -21374,7 +24607,8 @@
           "follow_request",
           "like",
           "post_ready",
-          "reply"
+          "reply",
+          "title_unlocked"
         ],
         "providers": [
           "email",
@@ -21468,6 +24702,9 @@
             "delete",
             "read",
             "update"
+          ],
+          "quiz_attempts": [
+            "delete"
           ],
           "sessions": [
             "delete"

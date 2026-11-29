@@ -30,6 +30,7 @@ import { researchRoutes } from './modules/research/research.routes';
 import { searchRoutes } from './modules/search/search.routes';
 import { trailRoutes } from './modules/trails/trails.routes';
 import { userRoutes } from './modules/users/users.routes';
+import { xpRoutes } from './modules/xp/xp.routes';
 
 /** Signed upload and media URLs carry their token in the path; keep it out of the logs. */
 const redactUrl = (url: string) => url.replace(/\/(storage\/raw|media\/s)\/[^/?]+/, '/$1/[token]');
@@ -93,6 +94,7 @@ export async function buildApp() {
         await api.register(commentRoutes);
         await api.register(learnRoutes);
         await api.register(practiceRoutes);
+        await api.register(xpRoutes);
         await api.register(researchRoutes);
         await api.register(trailRoutes);
         await api.register(notificationRoutes);

@@ -1,6 +1,6 @@
 # Doshomik Bytes API (Prototype 2)
 
-The backend: a Fastify API and a background worker on PostgreSQL (39 tables, via Kysely).
+The backend: a Fastify API and a background worker on PostgreSQL (49 tables, via Kysely).
 
 - **Scope:** `docs/Prototype 2 — Features, Database, Security & Efficiency.md`, on top of `docs/Prototype v1 — Features, User Flows & Database Schema.md`.
 - **Decisions, and what is deferred (Redis, Elasticsearch, S3/CDN, FCM…):** `docs/prototype-2-implementation-notes.md`.
@@ -68,6 +68,7 @@ In development, emails are written to `.dev-mail/` instead of being sent. Set `S
 | `pnpm db:migrate` / `db:migrate:down` | Apply / roll back migrations |
 | `pnpm db:types` | Regenerate `src/db/types.ts` from the live database |
 | `pnpm db:seed` | Create the admin from `SEED_ADMIN_*`; add starter content to an empty database |
+| `pnpm db:xp-backfill` | Pay the XP that activity from before migration 008 earns (lessons, courses, first right answers, quiz runs). Safe to rerun; never pays twice, sends no notifications |
 
 ## Layout
 
@@ -143,12 +144,12 @@ What the worker does:
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET / PATCH / DELETE | `/me` | PATCH `{ display_name?, bio?, is_private? }`. DELETE `{ password }` starts deletion: hidden at once, purged after 30 days. |
+| GET / PATCH / DELETE | `/me` | PATCH `{ display_name?, bio?, is_private? }`. DELETE `{ password }` starts deletion: hidden at once, purged after 30 days. GET (and sign-in responses) include `xp: { total, level, title }`, the alias shown |
 | GET / PUT | `/me/interests` | `{ fields: [slug] }` from onboarding |
 | GET | `/me/follow-requests` | Pending requests to a private account |
 | POST / DELETE | `/me/follow-requests/:id/accept`, `/me/follow-requests/:id` | Accept / decline (`:id` = requester) |
 | GET | `/me/blocks`, `/me/saved`, `/me/courses` | Active blocks (`blocked_at` = when the current block began), saved posts, courses in progress |
-| GET | `/users/suggestions`, `/users/:id`, `/users/:id/posts`, `/users/:id/papers` | Profile has `follow_status`: `none`, `pending` or `accepted` |
+| GET | `/users/suggestions`, `/users/:id`, `/users/:id/posts`, `/users/:id/papers` | Profile has `follow_status`: `none`, `pending` or `accepted`, and `xp: { total, level, title }` (shown for private accounts too, like the counts) |
 | PUT / DELETE | `/users/:id/follow` | Returns `{ status: accepted }`, or `pending` for a private account |
 | PUT / DELETE | `/users/:id/block` | Hides both users from each other everywhere, ends follows. Unblocking keeps the row as inactive; blocking again reactivates it |
 | POST | `/reports` | `{ target_type: user, post, comment or trail; target_id; reason; details? }`. The target must exist in that type's table and be visible to the reporter (a live comment in a visible thread; an active user), else `404`; reporting yourself is `400 SELF_REPORT` |
@@ -169,18 +170,28 @@ What the worker does:
 
 **Learn, Practice, Research**
 
+Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`; `level_up` is `{ level, title }` when the action reached a new level (the highest, if several), else null. Each thing pays once ever (undo and redo pays nothing more); `practice.answered` is capped per day. Amounts: `GET /v1/xp/rules`.
+
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/topics?field=`, `/topics/:slug` | Each topic has its learn area, `field` (`{ slug, name }` or null; migration 007) |
 | PUT / DELETE | `/topics/:slug/known` | "I already know this" |
 | GET | `/learn-items?topic=&field=`, `/learn-items/:id` | `field` filters by learn area, through the item's topic. The single item adds `completed_by_me` (marked done, or reached in a course) |
-| PUT / DELETE | `/learn-items/:id/complete` | Completed lessons and notes (course progress also marks the steps it reaches) |
+| PUT / DELETE | `/learn-items/:id/complete` | Completed lessons and notes (course progress also marks the steps it reaches). PUT returns `xp` (below); undoing keeps the XP |
 | GET | `/courses?field=`, `/courses/:id` | With `my_progress` and the course's learn area `field` |
-| PUT | `/courses/:id/progress` | `{ last_position }`; the last step marks the course completed |
+| PUT | `/courses/:id/progress` | `{ last_position }`; the last step marks the course completed. Returns `xp`: each step reached, halfway (2 steps or more) and the finish pay once |
+| PUT / DELETE | `/courses/:id/complete` | A free outside course (`external_url`): "I finished this" → `{ id, completed_at, xp }`; it then shows in `/me/courses`. Our own courses → `400 NOT_EXTERNAL`. Undoing keeps the XP |
 | GET | `/practice/questions?topic=&field=&limit=` | Random; no answers. `field` draws from every topic of one learn area |
-| POST | `/practice/questions/:id/answer` | `{ answer }` → `{ correct, correct_answer, explanation }`; recorded |
+| POST | `/practice/questions/:id/answer` | `{ answer, quiz_attempt? }` → `{ correct, correct_answer, explanation, xp }`; recorded. With `quiz_attempt` (a run's id) the answer belongs to that run: once per question (`409 ALREADY_ANSWERED`), in its quiz (`400 NOT_IN_QUIZ`), while open (`409 QUIZ_ATTEMPT_FINISHED`) |
 | GET | `/me/practice/history`, `/me/practice/stats` | Stats give accuracy per topic and `streak_days` |
-| GET | `/quizzes?topic=&field=`, `/quizzes/:id` | |
+| GET | `/quizzes?topic=&field=`, `/quizzes/:id` | The single quiz adds `my_best` (`{ correct, total, finished_at }` of the viewer's best finished run, or null) |
+| POST | `/quizzes/:id/attempts` | Starts a run → `201 { id, quiz_id, started_at, question_count }`. `400 EMPTY_QUIZ` without published questions. 20 a minute per user |
+| POST | `/quiz-attempts/:id/finish` | Scores the run on the server (unanswered = wrong) → `{ id, quiz_id, started_at, finished_at, question_count, answered_count, correct_count, xp }`. Again returns the same result, paying nothing |
+| GET | `/me/quiz-attempts?quiz=` | Finished runs, newest first |
+| GET | `/me/xp` | `{ total, today, level, next_level (with xp_to_go) or null, progress (0–1), title, title_is_automatic }` |
+| GET | `/me/xp/events` | XP history, newest first: `{ id, rule, name, name_bn, amount, note, target: { type, id, title } or null, created_at }` |
+| GET · PUT | `/me/titles`, `/me/title` | The aliases held → `{ items, displayed, automatic }`. PUT `{ title: slug or null }` shows one (null = the current level's); one not held is `400 TITLE_LOCKED` |
+| GET | `/levels`, `/xp/rules` | The ladder (each level's `min_xp` and alias, en and bn); the ways to earn XP and how much |
 | GET | `/fields`, `/fields/:slug/roadmap` | Fields are the learn areas (one set of chips for Research, Learn, Practice and Explore), in `position` order |
 | GET | `/papers?field=&q=&interests=true&sort=trend\|newest` | Default order is the trend rank kept by the worker. `q` searches title, authors and the cards' questions and key idea in English and Bangla |
 | GET | `/papers/:id` | Adds `cards` (`en`, `bn`), `links` (`open_url`, `pdf_url`, `code_url`), metadata, and `my_reading` (step and private note) |
@@ -222,6 +233,10 @@ What the worker does:
 | admin | GET · PUT · DELETE | `/admin/papers/:id/cards`, `/admin/papers/:id/cards/:lang` (`en` or `bn`). PUT `{ question?, extra_questions?, problem?, key_idea?, data_source?, method_steps?, findings?, evaluation?, figures?, takeaway?, limitations?, glossary?, source? }`. The paper's summary fields (`research_questions`, `main_idea`, `results`…) in `/admin/papers` read and write the English card |
 | admin | PUT · DELETE | `/admin/paper-edges { citing_paper_id, cited_paper_id, intent }`: the only way to mark a citation `contrasting` |
 | admin | GET · PUT | `/admin/users?q=`, `/admin/users/:id/status`, `/admin/users/:id/role` |
+| admin | GET · PATCH | `/admin/xp/rules`, `/admin/xp/rules/:code { name?, name_bn?, xp?, daily_cap?, is_active? }` (`staff.grant` takes no amount: `400 STAFF_GRANT_AMOUNT`) |
+| admin | GET · POST · PATCH | `/admin/titles`, `/admin/titles/:slug { name, name_bn, description?, description_bn? }`: aliases to grant by hand, and renames (level ones too; the slug stays). Never real roles or credentials |
+| admin | POST | `/admin/users/:id/xp { amount (±10000, not 0), note }` → `201 { xp }`; never below 0 (`400 XP_BELOW_ZERO`) |
+| admin | PUT · DELETE | `/admin/users/:id/titles/:slug`: grant (the user is notified) or revoke a staff alias; level aliases → `400 LEVEL_TITLE` |
 | admin | GET | `/admin/audit-log` |
 
 **Outside `/v1`**

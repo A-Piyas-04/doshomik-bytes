@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-11-28T17:41:10.428Z"
+    "readAt": "2026-11-29T16:54:20.440Z"
   },
   "tables": [
     {
@@ -1052,6 +1052,65 @@
       ]
     },
     {
+      "name": "levels",
+      "columns": [
+        {
+          "name": "level",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "min_xp",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "title_id",
+          "type": "bigint",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "level"
+      ],
+      "uniques": [
+        [
+          "min_xp"
+        ],
+        [
+          "title_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "levels_title_id_fkey",
+          "columns": [
+            "title_id"
+          ],
+          "table": "titles",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "restrict"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "levels_level_check",
+          "expr": "level >= 0"
+        },
+        {
+          "name": "levels_min_xp_check",
+          "expr": "min_xp >= 0"
+        },
+        {
+          "name": "levels_start_at_zero",
+          "expr": "(level = 0) = (min_xp = 0)"
+        }
+      ]
+    },
+    {
       "name": "media_assets",
       "columns": [
         {
@@ -1248,7 +1307,8 @@
             "like",
             "comment",
             "reply",
-            "post_ready"
+            "post_ready",
+            "title_unlocked"
           ]
         },
         {
@@ -1276,6 +1336,10 @@
           "type": "uuid",
           "notNull": true,
           "default": "gen_random_uuid()"
+        },
+        {
+          "name": "title_id",
+          "type": "bigint"
         }
       ],
       "primaryKey": [
@@ -1321,6 +1385,17 @@
           "onDelete": "cascade"
         },
         {
+          "name": "notifications_title_id_fkey",
+          "columns": [
+            "title_id"
+          ],
+          "table": "titles",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
           "name": "notifications_user_id_fkey",
           "columns": [
             "user_id"
@@ -1350,8 +1425,12 @@
       ],
       "checks": [
         {
+          "name": "notifications_title_check",
+          "expr": "type <> 'title_unlocked'::text OR title_id IS NOT NULL"
+        },
+        {
           "name": "notifications_type_check",
-          "expr": "type = ANY (ARRAY['follow'::text, 'follow_request'::text, 'like'::text, 'comment'::text, 'reply'::text, 'post_ready'::text])",
+          "expr": "type = ANY (ARRAY['follow'::text, 'follow_request'::text, 'like'::text, 'comment'::text, 'reply'::text, 'post_ready'::text, 'title_unlocked'::text])",
           "column": "type"
         }
       ]
@@ -2495,6 +2574,10 @@
           "type": "timestamptz",
           "notNull": true,
           "default": "now()"
+        },
+        {
+          "name": "quiz_attempt_id",
+          "type": "bigint"
         }
       ],
       "primaryKey": [
@@ -2514,6 +2597,17 @@
           "onDelete": "cascade"
         },
         {
+          "name": "question_attempts_quiz_attempt_id_fkey",
+          "columns": [
+            "quiz_attempt_id"
+          ],
+          "table": "quiz_attempts",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
           "name": "question_attempts_user_id_fkey",
           "columns": [
             "user_id"
@@ -2526,6 +2620,15 @@
         }
       ],
       "indexes": [
+        {
+          "name": "question_attempts_quiz_once",
+          "columns": [
+            "quiz_attempt_id",
+            "question_id"
+          ],
+          "unique": true,
+          "where": "quiz_attempt_id IS NOT NULL"
+        },
         {
           "name": "question_attempts_user_id_created_at_idx",
           "columns": [
@@ -2678,6 +2781,106 @@
           "name": "questions_status_check",
           "expr": "status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])",
           "column": "status"
+        }
+      ]
+    },
+    {
+      "name": "quiz_attempts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "identity"
+        },
+        {
+          "name": "public_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "quiz_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "finished_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "question_count",
+          "type": "smallint"
+        },
+        {
+          "name": "answered_count",
+          "type": "smallint"
+        },
+        {
+          "name": "correct_count",
+          "type": "smallint"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        [
+          "public_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "quiz_attempts_quiz_id_fkey",
+          "columns": [
+            "quiz_id"
+          ],
+          "table": "quizzes",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "quiz_attempts_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "quiz_attempts_user_idx",
+          "columns": [
+            "user_id",
+            "created_at DESC"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "quiz_attempts_result_set",
+          "expr": "num_nonnulls(finished_at, question_count, answered_count, correct_count) = ANY (ARRAY[0, 4])"
+        },
+        {
+          "name": "quiz_attempts_result_valid",
+          "expr": "0 <= correct_count AND correct_count <= answered_count AND answered_count <= question_count"
         }
       ]
     },
@@ -3434,6 +3637,79 @@
       ]
     },
     {
+      "name": "titles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "identity"
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "name_bn",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "description_bn",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        [
+          "slug"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "titles_updated_by_fkey",
+          "columns": [
+            "updated_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        }
+      ],
+      "indexes": [],
+      "checks": []
+    },
+    {
       "name": "topics",
       "columns": [
         {
@@ -3875,6 +4151,149 @@
       ]
     },
     {
+      "name": "user_titles",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "title_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "level",
+            "staff"
+          ]
+        },
+        {
+          "name": "granted_by",
+          "type": "bigint"
+        },
+        {
+          "name": "unlocked_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "user_id",
+        "title_id"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "user_titles_granted_by_fkey",
+          "columns": [
+            "granted_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "user_titles_title_id_fkey",
+          "columns": [
+            "title_id"
+          ],
+          "table": "titles",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "user_titles_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "user_titles_source_check",
+          "expr": "source = ANY (ARRAY['level'::text, 'staff'::text])",
+          "column": "source"
+        }
+      ]
+    },
+    {
+      "name": "user_xp",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "total_xp",
+          "type": "integer",
+          "notNull": true,
+          "default": "0"
+        },
+        {
+          "name": "title_id",
+          "type": "bigint"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "user_id"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "user_xp_title_id_fkey",
+          "columns": [
+            "title_id"
+          ],
+          "table": "titles",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "user_xp_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "user_xp_total_xp_check",
+          "expr": "total_xp >= 0"
+        }
+      ]
+    },
+    {
       "name": "users",
       "columns": [
         {
@@ -4039,6 +4458,309 @@
           "name": "users_status_check",
           "expr": "status = ANY (ARRAY['active'::text, 'suspended'::text, 'deleted'::text])",
           "column": "status"
+        }
+      ]
+    },
+    {
+      "name": "xp_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "identity"
+        },
+        {
+          "name": "public_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "rule_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "amount",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "dedupe_key",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "learn_item_id",
+          "type": "bigint"
+        },
+        {
+          "name": "course_id",
+          "type": "bigint"
+        },
+        {
+          "name": "question_id",
+          "type": "bigint"
+        },
+        {
+          "name": "quiz_id",
+          "type": "bigint"
+        },
+        {
+          "name": "granted_by",
+          "type": "bigint"
+        },
+        {
+          "name": "note",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        [
+          "user_id",
+          "rule_id",
+          "dedupe_key"
+        ],
+        [
+          "public_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "xp_events_course_id_fkey",
+          "columns": [
+            "course_id"
+          ],
+          "table": "courses",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "xp_events_granted_by_fkey",
+          "columns": [
+            "granted_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "xp_events_learn_item_id_fkey",
+          "columns": [
+            "learn_item_id"
+          ],
+          "table": "learn_items",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "xp_events_question_id_fkey",
+          "columns": [
+            "question_id"
+          ],
+          "table": "questions",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "xp_events_quiz_id_fkey",
+          "columns": [
+            "quiz_id"
+          ],
+          "table": "quizzes",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "xp_events_rule_id_fkey",
+          "columns": [
+            "rule_id"
+          ],
+          "table": "xp_rules",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "restrict"
+        },
+        {
+          "name": "xp_events_user_id_fkey",
+          "columns": [
+            "user_id"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "xp_events_course_idx",
+          "columns": [
+            "course_id"
+          ],
+          "where": "course_id IS NOT NULL"
+        },
+        {
+          "name": "xp_events_learn_item_idx",
+          "columns": [
+            "learn_item_id"
+          ],
+          "where": "learn_item_id IS NOT NULL"
+        },
+        {
+          "name": "xp_events_question_idx",
+          "columns": [
+            "question_id"
+          ],
+          "where": "question_id IS NOT NULL"
+        },
+        {
+          "name": "xp_events_quiz_idx",
+          "columns": [
+            "quiz_id"
+          ],
+          "where": "quiz_id IS NOT NULL"
+        },
+        {
+          "name": "xp_events_user_idx",
+          "columns": [
+            "user_id",
+            "created_at DESC"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "xp_events_amount_check",
+          "expr": "amount <> 0"
+        },
+        {
+          "name": "xp_events_note_check",
+          "expr": "char_length(note) <= 280"
+        },
+        {
+          "name": "xp_events_one_target",
+          "expr": "num_nonnulls(learn_item_id, course_id, question_id, quiz_id) <= 1"
+        }
+      ]
+    },
+    {
+      "name": "xp_rules",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "identity"
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "name_bn",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "xp",
+          "type": "integer",
+          "notNull": true
+        },
+        {
+          "name": "daily_cap",
+          "type": "integer"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "notNull": true,
+          "default": "true"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        [
+          "code"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "xp_rules_updated_by_fkey",
+          "columns": [
+            "updated_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "xp_rules_code_check",
+          "expr": "code ~ '^[a-z_]+\\.[a-z_]+$'::text"
+        },
+        {
+          "name": "xp_rules_daily_cap_check",
+          "expr": "daily_cap > 0"
+        },
+        {
+          "name": "xp_rules_xp_check",
+          "expr": "xp >= 0"
         }
       ]
     }

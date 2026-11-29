@@ -100,7 +100,7 @@ export async function repairCounters(log: Logger): Promise<number> {
   return fixed;
 }
 
-/** Abandoned uploads, ended sessions, used codes and old processed events. */
+/** Abandoned uploads, ended sessions, used codes, old processed events and abandoned quiz runs. */
 export async function cleanUp(log: Logger): Promise<void> {
   const abandoned = await db
     .deleteFrom('media_assets as m')
@@ -121,6 +121,8 @@ export async function cleanUp(log: Logger): Promise<void> {
     .where((eb) => eb.or([eb('expires_at', '<', days(7)), eb('used_at', '<', days(7))]))
     .execute();
   await db.deleteFrom('outbox_events').where('processed_at', '<', days(30)).execute();
+  // Quiz runs never finished. Their answers stay in the practice history (quiz_attempt_id → NULL).
+  await db.deleteFrom('quiz_attempts').where('finished_at', 'is', null).where('created_at', '<', days(7)).execute();
   if (abandoned.length) log.info({ count: abandoned.length }, 'Removed abandoned uploads');
 }
 

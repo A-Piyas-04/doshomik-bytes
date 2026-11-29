@@ -1,3 +1,4 @@
+import { XP_RULE_CODES } from '@doshomik/shared';
 import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -178,6 +179,64 @@ describe('migration 007', () => {
     await migrate('down', 1);
     expect(await rows(`SELECT column_name FROM information_schema.columns WHERE table_name IN ('topics', 'courses') AND column_name = 'field_id'`)).toEqual([]);
     expect(await rows(`SELECT slug FROM topics WHERE slug = 'migration-7-topic'`)).toEqual([{ slug: 'migration-7-topic' }]);
+    await migrate('up');
+  });
+});
+
+describe('migration 008', () => {
+  it('adds XP, levels and aliases with their starting rows, and rolls back cleanly', { timeout: 60_000 }, async () => {
+    await migrate('down', 1);
+    // The old shape: a notification and a practice answer.
+    await client.query(`
+      INSERT INTO notifications (user_id, actor_id, type) VALUES (1, 2, 'follow');
+      INSERT INTO questions (topic_id, kind, prompt, answer, status)
+        SELECT id, 'short', 'Two plus two?', '4', 'published' FROM topics WHERE slug = 'migration-7-topic';
+      INSERT INTO question_attempts (user_id, question_id, answer, is_correct)
+        SELECT 1, id, '4', true FROM questions WHERE prompt = 'Two plus two?';
+    `);
+    await migrate('up', 1);
+
+    // The starting ladder and rules.
+    expect(await rows('SELECT level FROM levels')).toHaveLength(13);
+    expect(
+      await rows('SELECT l.min_xp, t.name, t.name_bn FROM levels l JOIN titles t ON t.id = l.title_id WHERE l.level IN (0, 3) ORDER BY l.level'),
+    ).toEqual([
+      { min_xp: 0, name: 'Newcomer', name_bn: 'নবাগত' },
+      { min_xp: 300, name: 'Explorer', name_bn: 'অন্বেষক' },
+    ]);
+    expect(await rows('SELECT count(*)::int AS n FROM levels a JOIN levels b ON b.level = a.level + 1 WHERE b.min_xp <= a.min_xp')).toEqual([{ n: 0 }]);
+    expect((await rows<{ code: string }>('SELECT code FROM xp_rules ORDER BY id')).map((r) => r.code)).toEqual([...XP_RULE_CODES]);
+    expect(await rows('SELECT quiz_attempt_id FROM question_attempts')).toEqual([{ quiz_attempt_id: null }]);
+
+    // Each award happens once; a title_unlocked notification needs its alias.
+    const award = `INSERT INTO xp_events (user_id, rule_id, amount, dedupe_key)
+      SELECT 1, id, 10, 'learn_item:1' FROM xp_rules WHERE code = 'learn_item.completed'`;
+    await client.query(award);
+    await expect(client.query(award)).rejects.toThrow(/xp_events_once/);
+    await expect(client.query(`INSERT INTO notifications (user_id, actor_id, type) VALUES (1, 1, 'title_unlocked')`)).rejects.toThrow(
+      /notifications_title_check/,
+    );
+    await client.query(`INSERT INTO notifications (user_id, actor_id, type, title_id) SELECT 1, 1, 'title_unlocked', id FROM titles WHERE slug = 'curious'`);
+
+    // A quiz run takes each question once, and its result is all set or not at all.
+    await client.query(`INSERT INTO quizzes (title, status) VALUES ('Migration 8 quiz', 'published')`);
+    const [run] = await rows<{ id: string }>(`INSERT INTO quiz_attempts (user_id, quiz_id) SELECT 1, id FROM quizzes WHERE title = 'Migration 8 quiz' RETURNING id`);
+    const answer = (correct: boolean) => `INSERT INTO question_attempts (user_id, question_id, is_correct, quiz_attempt_id)
+      SELECT 1, id, ${correct}, ${run!.id} FROM questions WHERE prompt = 'Two plus two?'`;
+    await client.query(answer(true));
+    await expect(client.query(answer(false))).rejects.toThrow(/question_attempts_quiz_once/);
+    await expect(client.query(`UPDATE quiz_attempts SET finished_at = now() WHERE id = ${run!.id}`)).rejects.toThrow(/quiz_attempts_result_set/);
+
+    await migrate('down', 1);
+    expect(await rows('SELECT type FROM notifications ORDER BY id')).toEqual([{ type: 'follow' }]);
+    expect(await rows(`SELECT to_regclass('xp_events') AS a, to_regclass('titles') AS b, to_regclass('quiz_attempts') AS c`)).toEqual([
+      { a: null, b: null, c: null },
+    ]);
+    expect(
+      await rows(`SELECT column_name FROM information_schema.columns
+        WHERE table_name IN ('question_attempts', 'notifications') AND column_name IN ('quiz_attempt_id', 'title_id')`),
+    ).toEqual([]);
+    expect(await rows('SELECT count(*)::int AS n FROM question_attempts')).toEqual([{ n: 2 }]); // answers outlive their run
     await migrate('up');
   });
 });

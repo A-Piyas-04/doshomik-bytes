@@ -17,6 +17,7 @@ description: How to change the Doshomik Bytes database schema with node-pg-migra
 | `…005_research-collection.sql` | Research tab Group A: paper metadata, `paper_cards`, `bangla` search config and `refresh_paper_search()`, `paper_saves`, `reading_passes`, `research_outputs`, `paper_edges`, `trails`, Learn before reading links, `user_known_topics`, `learn_item_completions` |
 | `…006_papers-split-and-block-toggle.sql` | `blocks.is_active`/`updated_at` (toggle rows); `paper_metadata`, `paper_metrics`, `paper_sync` (one-to-one, `paper_id` PK/FK cascade, created with each paper by `createPaperCompanions`); the old summary columns moved into `paper_cards`; `refresh_paper_search()` reads the cards. 42 tables |
 | `…007_learn-areas.sql` | `topics.field_id` and `courses.field_id`: learn areas are the `fields`, shared by every tab's chips |
+| `…008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events` (ledger, unique per user, rule and key), `user_xp`, `levels`, `titles`, `user_titles`, seeded with 9 rules and 13 levels; `quiz_attempts` and `question_attempts.quiz_attempt_id`; `notifications.title_id` and the `title_unlocked` type. 49 tables |
 
 Never edit the Prototype v1 doc or the Prototype 2 doc.
 

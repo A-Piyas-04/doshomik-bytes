@@ -17,18 +17,26 @@ function selectNotifications(userId: number) {
     .where(notBlocked(userId, 'a.id'));
 }
 
-/** Newest first. `paper_id` is set for replies in a paper discussion, so the app can open the paper. */
+/**
+ * Newest first. `paper_id` is set for replies in a paper discussion, so the app can open the paper;
+ * `title` for title_unlocked, the alias that was unlocked.
+ */
 export function listNotifications(userId: number, page: PageQuery) {
   const query = selectNotifications(userId)
     .leftJoin('posts as p', 'p.id', 'n.post_id')
     .leftJoin('comments as c', 'c.id', 'n.comment_id')
     .leftJoin('papers as paper', 'paper.id', 'c.paper_id')
+    .leftJoin('titles as tt', 'tt.id', 'n.title_id')
+    .leftJoin('levels as lv', 'lv.title_id', 'tt.id')
     .select([
       'n.public_id as id',
       'n.type',
       'p.public_id as post_id',
       'c.public_id as comment_id',
       'paper.public_id as paper_id',
+      // For title_unlocked: the alias, and its level when it came with one (null for a staff grant).
+      sql<{ slug: string; name: string; name_bn: string; level: number | null } | null>`CASE WHEN tt.id IS NULL THEN NULL
+        ELSE json_build_object('slug', tt.slug, 'name', tt.name, 'name_bn', tt.name_bn, 'level', lv.level) END`.as('title'),
       'n.is_read',
       'n.created_at',
       userSummary('a').as('actor'),

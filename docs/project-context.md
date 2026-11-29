@@ -75,6 +75,8 @@ Also not in v1: AI-generated content of any kind (summaries, chat with a paper, 
 
 Do not build these, and do not leave half-built scaffolding for them. When v1 expands, course progress and practice history are the most likely first additions.
 
+> **Since added at the owner's request:** gamification as XP, named levels and aliases (backend, 29 Nov 2026; migration `…008`, [implementation notes §2.11](prototype-2-implementation-notes.md#211-xp-levels-and-aliases-migration-008-29-nov-2026)). Aliases are never real roles or credentials ("Researcher", "Expert"…), because real researchers use the app. The app screens for it are not built yet.
+
 ---
 
 ## 2. UI/UX design direction

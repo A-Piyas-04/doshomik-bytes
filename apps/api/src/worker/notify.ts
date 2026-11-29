@@ -5,24 +5,41 @@ import { providers, type PushMessage } from '../providers';
 /** Work to do after the event's transaction commits (push, email). Failures are logged, not retried. */
 export type SideEffect = () => Promise<void>;
 
-const MESSAGES: Record<NotificationType, (actor: string) => Omit<PushMessage, 'data'>> = {
+/** The alias a title_unlocked notification is about: its English name, and its level when it came with one. */
+type TitleContext = { name: string; level: number | null } | undefined;
+
+const MESSAGES: Record<NotificationType, (actor: string, title: TitleContext) => Omit<PushMessage, 'data'>> = {
   follow: (actor) => ({ title: 'New follower', body: `${actor} started following you` }),
   follow_request: (actor) => ({ title: 'Follow request', body: `${actor} wants to follow you` }),
   like: (actor) => ({ title: 'New like', body: `${actor} liked your post` }),
   comment: (actor) => ({ title: 'New comment', body: `${actor} commented on your post` }),
   reply: (actor) => ({ title: 'New reply', body: `${actor} replied to your comment` }),
   post_ready: () => ({ title: 'Your post is live', body: 'Your post finished processing and is now visible' }),
+  title_unlocked: (_, title) =>
+    title?.level !== null && title?.level !== undefined
+      ? { title: `Level ${title.level} reached`, body: `New alias unlocked: ${title.name}` }
+      : { title: 'New alias', body: `The team gave you the alias "${title?.name ?? ''}"` },
 };
+
+/** Alerts you send yourself: your own post went live, or you unlocked an alias. */
+const SELF_TYPES: NotificationType[] = ['post_ready', 'title_unlocked'];
 
 /**
  * Records an in-app notification and returns the push to send after commit. Skips alerts for your
- * own actions (except "post ready"), for inactive recipients, and between users who blocked each other.
+ * own actions (except SELF_TYPES), for inactive recipients, and between users who blocked each other.
  */
 export async function notify(
   trx: Db,
-  alert: { userId: number; actorId: number; type: NotificationType; postId?: number | null; commentId?: number | null },
+  alert: {
+    userId: number;
+    actorId: number;
+    type: NotificationType;
+    postId?: number | null;
+    commentId?: number | null;
+    titleId?: number | null;
+  },
 ): Promise<SideEffect | null> {
-  if (alert.userId === alert.actorId && alert.type !== 'post_ready') return null;
+  if (alert.userId === alert.actorId && !SELF_TYPES.includes(alert.type)) return null;
 
   const people = await trx
     .selectFrom('users as recipient')
@@ -56,11 +73,23 @@ export async function notify(
       type: alert.type,
       post_id: alert.postId ?? null,
       comment_id: alert.commentId ?? null,
+      title_id: alert.titleId ?? null,
     })
     .returning('public_id')
     .executeTakeFirstOrThrow();
 
-  const message = { ...MESSAGES[alert.type](people.actorName), data: { type: alert.type, notification_id: notification.public_id } };
+  const title = alert.titleId
+    ? await trx
+        .selectFrom('titles as t')
+        .leftJoin('levels as l', 'l.title_id', 't.id')
+        .select(['t.name', 'l.level'])
+        .where('t.id', '=', alert.titleId)
+        .executeTakeFirst()
+    : undefined;
+  const message = {
+    ...MESSAGES[alert.type](people.actorName, title),
+    data: { type: alert.type, notification_id: notification.public_id },
+  };
   return () => pushToUser(alert.userId, message);
 }
 

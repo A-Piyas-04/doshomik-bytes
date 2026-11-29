@@ -121,10 +121,13 @@ apps/api/src/
     notify.ts          Creates notification rows and returns push side effects
     papers.ts          Paper ingestion: due papers, trending, lineage edges, trend rank
     maintenance.ts     Purges, counter repair, re-rank, clean-up
-  scripts/seed.ts      First admin + starter content
+  scripts/seed.ts      First admin + starter content (and the XP its dev activity earned)
+  scripts/xp-backfill.ts  pnpm db:xp-backfill: XP for activity from before migration 008
 ```
 
-**Modules:** `auth`, `users`, `posts`, `comments`, `media`, `learn`, `practice`, `research`, `trails`, `notifications`, `search`, `reports`, `app` (app config, deep links) and `admin` (content, learn, practice, research, moderation, staff).
+**Modules:** `auth`, `users`, `posts`, `comments`, `media`, `learn`, `practice`, `xp` (XP, levels and aliases), `research`, `trails`, `notifications`, `search`, `reports`, `app` (app config, deep links) and `admin` (content, learn, practice, research, moderation, staff, xp).
+
+**XP (migration 008).** `modules/xp/xp.service.ts` holds `awardXp(trx, userId, awards)`, the only writer of the ledger and totals. Learn and Practice call it inside their own transactions with an award from `xpFor` (one per kind of action, with the key that makes it pay once), and return what it paid as `xp: { awarded, total, level, level_up }`. A new XP source is an `xp_rules` row (by migration), an entry in `XP_RULE_CODES` and `xpFor`, and one `awardXp` call where the action happens.
 
 **Layering rules:**
 
@@ -247,6 +250,8 @@ A change and its event are committed together ([`lib/outbox.ts`](../../apps/api/
 | `media.ready` | media worker | Publishes posts waiting on this asset (`post_ready` notification), or sets the avatar and deletes older avatar files |
 | `email.verify` | sign-up, resend | Creates a 24 h code (hash stored) and emails the link |
 | `email.password_reset` | reset request | Creates a 1 h code and emails the link |
+| `xp.level_up` **(008)** | an award reaches one or more new levels (`awardXp`); payload: the highest `level` and its `title_id` | One `title_unlocked` notification (the user is their own actor) + push "Level 3 reached" |
+| `title.granted` **(008)** | staff grant an alias by hand | `title_unlocked` notification + push "New alias", unless it was revoked before the worker got there |
 | `search.sync` | changes to users, posts, topics, learn items, courses, papers | Nothing yet; kept for the future Elasticsearch indexer |
 
 **Delivery guarantees**
@@ -266,7 +271,7 @@ A change and its event are committed together ([`lib/outbox.ts`](../../apps/api/
 | media | 2 s | Takes the oldest `media_assets` row with `status = 'processing'` and processes it (§8). It has its own loop so a long transcode doesn't delay notifications |
 | outbox | 1 s | Up to 50 pending events per batch (§6) |
 | papers | 60 s | Paper ingestion (§7.1): up to 10 due papers, Hugging Face trending every 6 h, then the trend rank. Off with `PAPER_SYNC_ENABLED=false` |
-| maintenance | 1 h | Purge deleted accounts and posts after 30 days, repair counters, re-rank the Research collection, delete abandoned uploads, old sessions, used codes and old events ([database §9](database-architecture.md#9-data-lifecycle-and-retention)) |
+| maintenance | 1 h | Purge deleted accounts and posts after 30 days, repair counters, re-rank the Research collection, delete abandoned uploads, old sessions, used codes, old events and quiz runs left open for 7 days ([database §9](database-architecture.md#9-data-lifecycle-and-retention)) |
 
 - **Only one worker can run.** It takes a Postgres advisory lock at start-up, and a second copy exits.
 - **Graceful shutdown.** SIGINT or SIGTERM lets the current work finish, then releases the lock and closes the pool.

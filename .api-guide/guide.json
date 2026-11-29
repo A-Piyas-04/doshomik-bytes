@@ -7,38 +7,182 @@
     "lede": "How the API in apps/api is put together: every endpoint, what it checks, what it reads and writes, and what happens after it returns. Generated from the running route table and the source code."
   },
   "groups": [
-    { "id": "edge", "name": "Outside /v1", "desc": "Health check, the storage and CDN stand-ins, and share-link fallbacks." },
-    { "id": "app", "name": "App API", "desc": "What the Android app calls. Everything except sign-in needs a signed-in user." },
-    { "id": "admin", "name": "Admin API", "desc": "The admin panel. Staff role plus two-factor sign-in." }
+    {
+      "id": "edge",
+      "name": "Outside /v1",
+      "desc": "Health check, the storage and CDN stand-ins, and share-link fallbacks."
+    },
+    {
+      "id": "app",
+      "name": "App API",
+      "desc": "What the Android app calls. Everything except sign-in needs a signed-in user."
+    },
+    {
+      "id": "admin",
+      "name": "Admin API",
+      "desc": "The admin panel. Staff role plus two-factor sign-in."
+    }
   ],
   "modules": [
-    { "id": "core", "group": "edge", "name": "System", "desc": "GET /health runs `select 1` against Postgres." },
-    { "id": "storage", "group": "edge", "name": "Storage stand-ins", "desc": "What S3/R2 and the CDN do in production: signed PUT uploads and media delivery, served from MEDIA_DIR. File bytes never go through /v1 handlers." },
-    { "id": "app", "group": "edge", "name": "App links and config", "desc": "Minimum app versions, Android App Links and the Play Store fallback for share links." },
-    { "id": "auth", "group": "app", "name": "Sign-in and sessions", "desc": "Sign-up, login (with optional TOTP step), Google, token refresh with reuse detection, email verification, password reset, devices and two-factor setup." },
-    { "id": "users", "group": "app", "name": "Accounts and people", "desc": "Your own account, interests, follow requests, blocks; other people's profiles, follows and suggestions." },
-    { "id": "media", "group": "app", "name": "Uploads", "desc": "Signed upload URL, then /complete hands the file to the media worker." },
-    { "id": "posts", "group": "app", "name": "Posts and feed", "desc": "Feed, reels, profiles' posts, saved posts, creating posts, likes and saves." },
-    { "id": "comments", "group": "app", "name": "Comments", "desc": "Comment threads on posts and papers, replies, deleting." },
-    { "id": "learn", "group": "app", "name": "Learn", "desc": "Topics, learn items, courses and progress; 'I know this' and completed items for Learn first." },
-    { "id": "practice", "group": "app", "name": "Practice", "desc": "Questions, answers, quizzes, history and streak stats." },
-    { "id": "research", "group": "app", "name": "Research", "desc": "Fields and roadmaps, the paper collection, lineage, related papers, saves, the reading tracker, notes and My papers." },
-    { "id": "trails", "group": "app", "name": "Trails", "desc": "User-made reading lists of papers." },
-    { "id": "notifications", "group": "app", "name": "Notifications", "desc": "The in-app list and unread count. The rows are written by the worker." },
-    { "id": "search", "group": "app", "name": "Search", "desc": "Grouped search over people, posts, topics, learn items, courses and papers, and autocomplete." },
-    { "id": "reports", "group": "app", "name": "Reports", "desc": "Report a post, comment or user to the moderators." },
-    { "id": "admin.moderation", "group": "admin", "name": "Moderation", "desc": "The reports queue (moderators and admins)." },
-    { "id": "admin.learn", "group": "admin", "name": "Learn content", "desc": "Topics, learn items and courses: drafts, publishing, ordering." },
-    { "id": "admin.practice", "group": "admin", "name": "Practice content", "desc": "Questions and quizzes." },
-    { "id": "admin.research", "group": "admin", "name": "Research content", "desc": "Fields, roadmaps, papers (import by arXiv id or DOI), Paper Cards, Learn first lists and lineage edges." },
-    { "id": "admin.staff", "group": "admin", "name": "Staff and accounts", "desc": "Find accounts, suspend, change roles, read the audit log." }
+    {
+      "id": "core",
+      "group": "edge",
+      "name": "System",
+      "desc": "GET /health runs `select 1` against Postgres."
+    },
+    {
+      "id": "storage",
+      "group": "edge",
+      "name": "Storage stand-ins",
+      "desc": "What S3/R2 and the CDN do in production: signed PUT uploads and media delivery, served from MEDIA_DIR. File bytes never go through /v1 handlers."
+    },
+    {
+      "id": "app",
+      "group": "edge",
+      "name": "App links and config",
+      "desc": "Minimum app versions, Android App Links and the Play Store fallback for share links."
+    },
+    {
+      "id": "auth",
+      "group": "app",
+      "name": "Sign-in and sessions",
+      "desc": "Sign-up, login (with optional TOTP step), Google, token refresh with reuse detection, email verification, password reset, devices and two-factor setup."
+    },
+    {
+      "id": "users",
+      "group": "app",
+      "name": "Accounts and people",
+      "desc": "Your own account, interests, follow requests, blocks; other people's profiles, follows and suggestions."
+    },
+    {
+      "id": "media",
+      "group": "app",
+      "name": "Uploads",
+      "desc": "Signed upload URL, then /complete hands the file to the media worker."
+    },
+    {
+      "id": "posts",
+      "group": "app",
+      "name": "Posts and feed",
+      "desc": "Feed, reels, profiles' posts, saved posts, creating posts, likes and saves."
+    },
+    {
+      "id": "comments",
+      "group": "app",
+      "name": "Comments",
+      "desc": "Comment threads on posts and papers, replies, deleting."
+    },
+    {
+      "id": "learn",
+      "group": "app",
+      "name": "Learn",
+      "desc": "Topics, learn items, courses and progress; outside courses marked finished; 'I know this' and completed items for Learn first. Completing pays XP."
+    },
+    {
+      "id": "practice",
+      "group": "app",
+      "name": "Practice",
+      "desc": "Questions, answers, quizzes and quiz runs scored on the server, history and streak stats. Answers and quiz runs pay XP."
+    },
+    {
+      "id": "xp",
+      "group": "app",
+      "name": "XP and aliases",
+      "desc": "Your XP, level and history, the level ladder, ways to earn, and the alias you show. XP itself is paid by Learn and Practice actions (awardXp)."
+    },
+    {
+      "id": "research",
+      "group": "app",
+      "name": "Research",
+      "desc": "Fields and roadmaps, the paper collection, lineage, related papers, saves, the reading tracker, notes and My papers."
+    },
+    {
+      "id": "trails",
+      "group": "app",
+      "name": "Trails",
+      "desc": "User-made reading lists of papers."
+    },
+    {
+      "id": "notifications",
+      "group": "app",
+      "name": "Notifications",
+      "desc": "The in-app list and unread count. The rows are written by the worker."
+    },
+    {
+      "id": "search",
+      "group": "app",
+      "name": "Search",
+      "desc": "Grouped search over people, posts, topics, learn items, courses and papers, and autocomplete."
+    },
+    {
+      "id": "reports",
+      "group": "app",
+      "name": "Reports",
+      "desc": "Report a post, comment or user to the moderators."
+    },
+    {
+      "id": "admin.moderation",
+      "group": "admin",
+      "name": "Moderation",
+      "desc": "The reports queue (moderators and admins)."
+    },
+    {
+      "id": "admin.learn",
+      "group": "admin",
+      "name": "Learn content",
+      "desc": "Topics, learn items and courses: drafts, publishing, ordering."
+    },
+    {
+      "id": "admin.practice",
+      "group": "admin",
+      "name": "Practice content",
+      "desc": "Questions and quizzes."
+    },
+    {
+      "id": "admin.xp",
+      "group": "admin",
+      "name": "XP and aliases",
+      "desc": "Tune XP rules, create and rename aliases, grant or revoke an alias, adjust a user's XP. Audited."
+    },
+    {
+      "id": "admin.research",
+      "group": "admin",
+      "name": "Research content",
+      "desc": "Fields, roadmaps, papers (import by arXiv id or DOI), Paper Cards, Learn first lists and lineage edges."
+    },
+    {
+      "id": "admin.staff",
+      "group": "admin",
+      "name": "Staff and accounts",
+      "desc": "Find accounts, suspend, change roles, read the audit log."
+    }
   ],
   "access": [
-    { "id": "public", "name": "Public", "desc": "No sign-in. Sign-in routes are rate limited per IP." },
-    { "id": "token", "name": "Signed link", "desc": "The token in the path is the permission (HMAC, short-lived)." },
-    { "id": "user", "name": "Signed in", "desc": "authenticate: a valid access token, a live session and an active account." },
-    { "id": "moderator", "name": "Moderator", "desc": "requireRole('moderator'): moderator or admin, with two-factor sign-in." },
-    { "id": "admin", "name": "Admin", "desc": "requireRole('admin'): admin, with two-factor sign-in." }
+    {
+      "id": "public",
+      "name": "Public",
+      "desc": "No sign-in. Sign-in routes are rate limited per IP."
+    },
+    {
+      "id": "token",
+      "name": "Signed link",
+      "desc": "The token in the path is the permission (HMAC, short-lived)."
+    },
+    {
+      "id": "user",
+      "name": "Signed in",
+      "desc": "authenticate: a valid access token, a live session and an active account."
+    },
+    {
+      "id": "moderator",
+      "name": "Moderator",
+      "desc": "requireRole('moderator'): moderator or admin, with two-factor sign-in."
+    },
+    {
+      "id": "admin",
+      "name": "Admin",
+      "desc": "requireRole('admin'): admin, with two-factor sign-in."
+    }
   ],
   "stages": {
     "front": {
@@ -106,14 +250,38 @@
     }
   },
   "conventions": [
-    { "name": "Versioned", "text": "Everything the app calls is under /v1. Installed app versions stay around for months; GET /v1/app/config can require an update." },
-    { "name": "Public ids only", "text": "Requests and responses use UUIDs (public_id) or slugs. Internal numeric ids never leave the server, not even inside access tokens." },
-    { "name": "Pagination", "text": "Lists return { items, next_cursor }. Keyset pagination on (created_at, id), or on rank, with an AES-GCM encrypted cursor. A tampered cursor is 400 INVALID_CURSOR." },
-    { "name": "404, not 403", "text": "Something the caller may not see (a private account's post, a draft, a blocked user) answers 404, so its existence is not revealed." },
-    { "name": "One error shape", "text": "{ error: { code, message, request_id, details? } }. The code is stable; the client branches on it. request_id finds the full error in the logs." },
-    { "name": "Toggle writes", "text": "Likes, saves, follows and similar are PUT to turn on and DELETE to turn off, both idempotent, answering 204." },
-    { "name": "Side effects through the outbox", "text": "Counters, notifications, push and email are never done in the request. The request writes an outbox event in its transaction; the worker does the rest." },
-    { "name": "Audit", "text": "Every admin action writes an audit_log row in the same transaction (lib/audit.ts)." }
+    {
+      "name": "Versioned",
+      "text": "Everything the app calls is under /v1. Installed app versions stay around for months; GET /v1/app/config can require an update."
+    },
+    {
+      "name": "Public ids only",
+      "text": "Requests and responses use UUIDs (public_id) or slugs. Internal numeric ids never leave the server, not even inside access tokens."
+    },
+    {
+      "name": "Pagination",
+      "text": "Lists return { items, next_cursor }. Keyset pagination on (created_at, id), or on rank, with an AES-GCM encrypted cursor. A tampered cursor is 400 INVALID_CURSOR."
+    },
+    {
+      "name": "404, not 403",
+      "text": "Something the caller may not see (a private account's post, a draft, a blocked user) answers 404, so its existence is not revealed."
+    },
+    {
+      "name": "One error shape",
+      "text": "{ error: { code, message, request_id, details? } }. The code is stable; the client branches on it. request_id finds the full error in the logs."
+    },
+    {
+      "name": "Toggle writes",
+      "text": "Likes, saves, follows and similar are PUT to turn on and DELETE to turn off, both idempotent, answering 204."
+    },
+    {
+      "name": "Side effects through the outbox",
+      "text": "Counters, notifications, push and email are never done in the request. The request writes an outbox event in its transaction; the worker does the rest."
+    },
+    {
+      "name": "Audit",
+      "text": "Every admin action writes an audit_log row in the same transaction (lib/audit.ts)."
+    }
   ],
   "journey": {
     "default": "POST /v1/posts/:id/comments"

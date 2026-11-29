@@ -8,6 +8,7 @@ import { sql } from 'kysely';
 import { db, type Db } from '../db';
 import { slugify } from '../lib/validation';
 import { createPaperCompanions } from '../modules/research/research.service';
+import { backfillXp } from '../modules/xp/xp.backfill';
 import * as data from './seed-data';
 
 function requireEnv(name: string): string {
@@ -391,9 +392,12 @@ async function seedDevActivity(trx: Db, ids: ContentIds, adminId: number) {
     )
     .execute();
 
+  // The XP that the lessons, courses and answers above earn, with their levels and aliases.
+  await backfillXp(trx);
+
   console.log(
     `Seeded dev activity: ${data.devPosts.length} posts, ${data.devTrails.length} trails, follows, likes, comments, ` +
-      'a paper discussion, saves, reading passes and notifications.',
+      'a paper discussion, saves, reading passes, notifications and the XP they earned.',
   );
 }
 

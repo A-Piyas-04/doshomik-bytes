@@ -1,7 +1,7 @@
 {
   "project": {
     "name": "Doshomik",
-    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all eight)",
+    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all nine)",
     "code": [
       "sql",
       "kysely"
@@ -66,12 +66,26 @@
     {
       "id": "practice",
       "name": "Practice",
-      "desc": "Questions, quizzes and every answer a user gives.",
+      "desc": "Questions, quizzes, quiz runs and every answer a user gives.",
       "tables": [
         "questions",
         "question_attempts",
         "quizzes",
-        "quiz_questions"
+        "quiz_questions",
+        "quiz_attempts"
+      ]
+    },
+    {
+      "id": "progress",
+      "name": "XP and aliases",
+      "desc": "What earns XP, every award, each user's total, and the levels and aliases it unlocks.",
+      "tables": [
+        "xp_rules",
+        "xp_events",
+        "user_xp",
+        "levels",
+        "titles",
+        "user_titles"
       ]
     },
     {
@@ -2048,7 +2062,8 @@
       "purpose": "One row per notification shown to a user.",
       "columns": {
         "user_id": "Who receives it",
-        "actor_id": "Who caused it"
+        "actor_id": "Who caused it",
+        "title_id": "The alias unlocked, for `title_unlocked`"
       },
       "notes": [
         "Written only by the worker, from outbox events."
@@ -2058,7 +2073,7 @@
         "groups": [
           {
             "name": "Who it is for, and who caused it",
-            "text": "No row is written when the two are the same person, except for `post_ready`, which is the one notification you send yourself. Nothing is written between two people where either has blocked the other, or when the recipient's account is not active.",
+            "text": "No row is written when the two are the same person, except for `post_ready` and `title_unlocked`, the notifications you send yourself. Nothing is written between two people where either has blocked the other, or when the recipient's account is not active.",
             "columns": {
               "user_id": "Who receives the alert.",
               "actor_id": "Who did the thing. The list shows their name and avatar, and hides the whole row again if their account is later suspended or blocked."
@@ -2075,59 +2090,75 @@
                   "like": "Someone liked your post, and it was their first like on it",
                   "comment": "Someone commented on your post",
                   "reply": "Someone replied to your comment",
-                  "post_ready": "Your own post finished processing and is now live"
+                  "post_ready": "Your own post finished processing and is now live",
+                  "title_unlocked": "You reached a level, or the team granted you an alias"
                 }
               }
             }
           },
           {
             "name": "What it points at",
-            "text": "Both are NULL for a follow or a follow request, which are about people only. For a reply in a paper's discussion `post_id` is NULL and the app reaches the paper through the comment.",
+            "text": "Both are NULL for a follow or a follow request, which are about people only. For a reply in a paper's discussion `post_id` is NULL and the app reaches the paper through the comment. A `title_unlocked` row points at its alias only.",
             "columns": {
               "post_id": "The post to open when the alert is tapped. Set for a like, a comment, a reply under a post, and `post_ready`.",
-              "comment_id": "The comment that caused it. Set for `comment` and `reply`, NULL for a like."
+              "comment_id": "The comment that caused it. Set for `comment` and `reply`, NULL for a like.",
+              "title_id": "The [[titles]] alias that was unlocked. Set only for `title_unlocked`, which must have it."
             },
             "table": {
               "head": [
                 "type",
                 "post_id",
-                "comment_id"
+                "comment_id",
+                "title_id"
               ],
               "rows": [
                 [
                   "follow",
+                  "NULL",
                   "NULL",
                   "NULL"
                 ],
                 [
                   "follow_request",
                   "NULL",
+                  "NULL",
                   "NULL"
                 ],
                 [
                   "like",
                   "set",
+                  "NULL",
                   "NULL"
                 ],
                 [
                   "comment",
                   "set",
-                  "set"
+                  "set",
+                  "NULL"
                 ],
                 [
                   "reply",
                   "set, unless the thread is a paper's",
-                  "set"
+                  "set",
+                  "NULL"
                 ],
                 [
                   "post_ready",
                   "set",
+                  "NULL",
                   "NULL"
+                ],
+                [
+                  "title_unlocked",
+                  "NULL",
+                  "NULL",
+                  "set"
                 ]
               ],
               "prose": [
                 1,
-                2
+                2,
+                3
               ]
             }
           },
@@ -2165,7 +2196,8 @@
               "comment_id": null,
               "is_read": false,
               "created_at": "2026-04-14T17:03:14Z",
-              "public_id": "c0a74b19-8e23-4d57-91f6-3b5e8d2a7c40"
+              "public_id": "c0a74b19-8e23-4d57-91f6-3b5e8d2a7c40",
+              "title_id": null
             }
           },
           {
@@ -2180,7 +2212,8 @@
               "comment_id": 7002,
               "is_read": true,
               "created_at": "2026-04-14T18:20:11Z",
-              "public_id": "4f28c6d0-b713-4a95-8e02-d7c1964a3b58"
+              "public_id": "4f28c6d0-b713-4a95-8e02-d7c1964a3b58",
+              "title_id": null
             }
           },
           {
@@ -2195,12 +2228,13 @@
               "comment_id": null,
               "is_read": false,
               "created_at": "2026-04-16T07:22:50Z",
-              "public_id": "7d61e0b4-2c98-45fa-8316-b0d4f7e29c13"
+              "public_id": "7d61e0b4-2c98-45fa-8316-b0d4f7e29c13",
+              "title_id": null
             }
           },
           {
             "name": "Your own post going live",
-            "text": "The only alert where the recipient and the actor are the same person: the reel finished processing and the worker published it.",
+            "text": "One of the two alerts where the recipient and the actor are the same person (the other is `title_unlocked`): the reel finished processing and the worker published it.",
             "values": {
               "id": 9304,
               "user_id": 51,
@@ -2210,7 +2244,8 @@
               "comment_id": null,
               "is_read": false,
               "created_at": "2026-04-17T14:03:11Z",
-              "public_id": "e52b8143-9a06-4c7d-bf21-608c3e7d1a94"
+              "public_id": "e52b8143-9a06-4c7d-bf21-608c3e7d1a94",
+              "title_id": null
             }
           }
         ],
@@ -2237,6 +2272,16 @@
             ],
             "values": {
               "is_read": true
+            }
+          },
+          {
+            "title": "A level is reached",
+            "text": "Finishing a course takes a reader past 300 XP. The worker writes one `title_unlocked` row pointing at the Explorer alias, with the reader as both recipient and actor. Passing two levels at once still writes one row, for the higher one.",
+            "values": {
+              "type": "title_unlocked",
+              "post_id": null,
+              "comment_id": null,
+              "title_id": 4
             }
           }
         ]
@@ -2718,7 +2763,8 @@
         "completed_at": "The first completion is kept"
       },
       "notes": [
-        "Written with one upsert, which also marks the steps reached in [[learn_item_completions]]."
+        "Written with one upsert, which also marks the steps reached in [[learn_item_completions]].",
+        "For a free outside course, `last_position` stays `0` and `completed_at` is when the reader marked it finished (migration `…008` lets them)."
       ],
       "examples": {
         "intro": "One row per reader per course they have started: how far through they are, and whether they finished. There is no row until they first save progress, which is what \"Continue where you left off\" uses to list their courses.",
@@ -3034,6 +3080,13 @@
             "columns": {
               "is_correct": "`true` when the answer matched."
             }
+          },
+          {
+            "name": "Inside a quiz run",
+            "text": "An answer given while taking a quiz carries its run. A run takes each question once, and finishing counts the run's answers for its score. If an open run is cleaned up, its answers stay here with this set to NULL.",
+            "columns": {
+              "quiz_attempt_id": "The [[quiz_attempts]] run, or NULL for an answer given in plain practice."
+            }
           }
         ],
         "records": [
@@ -3046,7 +3099,8 @@
               "question_id": 2101,
               "answer": "Lower the learning rate",
               "is_correct": true,
-              "created_at": "2026-03-02T19:05:00Z"
+              "created_at": "2026-03-02T19:05:00Z",
+              "quiz_attempt_id": null
             }
           },
           {
@@ -3058,7 +3112,8 @@
               "question_id": 2101,
               "answer": "Raise the learning rate",
               "is_correct": false,
-              "created_at": "2026-03-02T19:04:00Z"
+              "created_at": "2026-03-02T19:04:00Z",
+              "quiz_attempt_id": null
             }
           },
           {
@@ -3070,7 +3125,21 @@
               "question_id": 2102,
               "answer": "Learning  Rate",
               "is_correct": true,
-              "created_at": "2026-03-03T08:31:00Z"
+              "created_at": "2026-03-03T08:31:00Z",
+              "quiz_attempt_id": null
+            }
+          },
+          {
+            "name": "An answer inside a quiz run",
+            "text": "Given while taking a quiz; the run's id comes with it.",
+            "values": {
+              "id": 9004,
+              "user_id": 301,
+              "question_id": 2103,
+              "answer": "Attention",
+              "is_correct": true,
+              "created_at": "2026-12-02T08:12:30Z",
+              "quiz_attempt_id": 78
             }
           }
         ],
@@ -3095,6 +3164,9 @@
             }
           }
         ]
+      },
+      "columns": {
+        "quiz_attempt_id": "The [[quiz_attempts]] run it was given in. NULL for practice outside a quiz"
       }
     },
     "quizzes": {
@@ -5225,6 +5297,651 @@
           }
         ]
       }
+    },
+    "xp_rules": {
+      "purpose": "One row per way to earn XP, with how much it pays.",
+      "columns": {
+        "code": "The stable name the code awards by. Mirrors `XP_RULE_CODES` in `packages/shared`",
+        "xp": "XP per award. `0` for `staff.grant`, whose amount is set on each grant",
+        "daily_cap": "The most XP this rule pays one user per day (`APP_TIMEZONE`). NULL = no cap",
+        "is_active": "`false` pauses the rule: the action still works but pays nothing",
+        "updated_by": "The staff member who last tuned it"
+      },
+      "notes": [
+        "Seeded by migration `…008`. Staff tune `xp`, `daily_cap`, `is_active` and the names through the admin API, and each change is audited.",
+        "Retuning never rewrites history: each [[xp_events]] row keeps the amount it paid.",
+        "A new way to earn XP is a new row here plus the code that awards it."
+      ],
+      "examples": {
+        "intro": "One row per way to earn XP: finishing a lesson, a course, a quiz, answering a question. The amounts live here rather than in the code, so the team can tune them without a release.",
+        "groups": [
+          {
+            "name": "Which way of earning it is",
+            "columns": {
+              "id": "The internal number [[xp_events]] points at.",
+              "code": {
+                "means": "The name the code uses when it awards XP: the part before the dot is what was done, the part after is what happened.",
+                "examples": {
+                  "learn_item.completed": "A lesson or note finished, once per item",
+                  "course.halfway": "Half of one of our courses reached",
+                  "practice.answered": "Any practice answer, right or wrong",
+                  "quiz.perfect": "Every answer in a quiz run right",
+                  "staff.grant": "An adjustment by the team"
+                }
+              },
+              "name": "What the app shows in its \"ways to earn XP\" list, in English.",
+              "name_bn": "The same in Bangla."
+            }
+          },
+          {
+            "name": "How much it pays",
+            "text": "A daily cap stops one cheap action from being repeated for XP all day. When an award would pass the cap, only the rest of the cap is paid; after that, the action pays nothing until the next local day.",
+            "columns": {
+              "xp": {
+                "means": "XP paid each time.",
+                "examples": {
+                  "0": "staff grants, which set their own amount",
+                  "2": "one practice answer",
+                  "10": "a finished lesson"
+                }
+              },
+              "daily_cap": {
+                "means": "The most XP one user can get from this rule in a day, counted in the app's time zone. NULL for no cap.",
+                "examples": {
+                  "40": "twenty practice answers a day"
+                }
+              },
+              "is_active": "Switched off by staff to pause a rule. The lesson still gets marked done; it just pays no XP."
+            }
+          },
+          {
+            "name": "Who changed it, and when",
+            "columns": {
+              "created_at": "When the rule was added, by a migration.",
+              "updated_at": "The last time staff tuned it.",
+              "updated_by": "The staff member who did, a [[users]] row. NULL for a rule nobody has tuned."
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "A lesson finished",
+            "text": "Pays once per lesson or note, with no cap: each item can only pay once anyway.",
+            "values": {
+              "id": 1,
+              "code": "learn_item.completed",
+              "name": "Finish a lesson or note",
+              "name_bn": "একটি পাঠ বা নোট শেষ করা",
+              "xp": 10,
+              "daily_cap": null,
+              "is_active": true,
+              "created_at": "2026-11-29T10:00:00Z",
+              "updated_at": "2026-11-29T10:00:00Z",
+              "updated_by": null
+            }
+          },
+          {
+            "name": "A capped rule",
+            "text": "Every practice answer pays a little, up to 40 XP a day.",
+            "values": {
+              "id": 5,
+              "code": "practice.answered",
+              "name": "Answer a practice question",
+              "name_bn": "অনুশীলনের একটি প্রশ্নের উত্তর দেওয়া",
+              "xp": 2,
+              "daily_cap": 40,
+              "is_active": true,
+              "created_at": "2026-11-29T10:00:00Z",
+              "updated_at": "2026-11-29T10:00:00Z",
+              "updated_by": null
+            }
+          },
+          {
+            "name": "Paused by staff",
+            "text": "Switched off for now; quizzes still score, but a perfect run pays nothing until it is switched back on.",
+            "values": {
+              "id": 8,
+              "code": "quiz.perfect",
+              "name": "Get every answer in a quiz right",
+              "name_bn": "কুইজের সব উত্তর সঠিক হওয়া",
+              "xp": 25,
+              "daily_cap": null,
+              "is_active": false,
+              "created_at": "2026-11-29T10:00:00Z",
+              "updated_at": "2026-12-05T09:12:00Z",
+              "updated_by": 7
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "title": "A rule is retuned",
+            "text": "Staff raise `course.completed` from 50 to 60. Courses finished from now on pay 60; the rows already in [[xp_events]] keep their 50, so nobody's total changes.",
+            "values": {
+              "code": "course.completed",
+              "xp": 60,
+              "updated_by": 7
+            }
+          }
+        ]
+      }
+    },
+    "xp_events": {
+      "purpose": "One row per XP award: who earned it, for what, and how much.",
+      "columns": {
+        "rule_id": "Which [[xp_rules]] row paid it",
+        "amount": "XP paid, after any daily cap. Negative only for a staff deduction",
+        "dedupe_key": "What was rewarded, such as `learn_item:12`. Unique per user and rule, so each award happens once",
+        "learn_item_id": "What it was for. At most one of the four is set; NULL after the content is deleted",
+        "granted_by": "The staff member, for `staff.grant`",
+        "note": "The staff member's reason, at most 280 characters"
+      },
+      "notes": [
+        "Append-only. Written in the same transaction as the action that earned it, together with the total in [[user_xp]].",
+        "Undoing an action keeps its XP, and doing it again pays nothing: the unique (`user_id`, `rule_id`, `dedupe_key`) refuses a second row."
+      ],
+      "examples": {
+        "intro": "The XP ledger: one row each time someone earns XP (or the team adjusts it). A user's total is the sum of their rows here, and the app's XP history lists them newest first.",
+        "groups": [
+          {
+            "name": "Who earned it, and how much",
+            "columns": {
+              "user_id": "The reader, a [[users]] row. Their rows go when the account is deleted.",
+              "rule_id": "The [[xp_rules]] row that paid it. A rule with awards can't be deleted.",
+              "amount": {
+                "means": "XP paid. Usually the rule's `xp`; less when the daily cap was nearly reached. Negative only for a staff deduction.",
+                "examples": {
+                  "2": "one practice answer",
+                  "10": "a finished lesson",
+                  "-40": "a staff correction"
+                }
+              }
+            }
+          },
+          {
+            "name": "Paid once",
+            "text": "Before a row is written, the database checks that the same user has no row for the same rule and key. That one rule is what stops XP being earned twice: marking a lesson done, undoing it and marking it again pays the first time only.",
+            "columns": {
+              "dedupe_key": {
+                "means": "A short name for the thing being rewarded: its kind and internal number.",
+                "examples": {
+                  "learn_item:812": "a lesson or note: pays once ever",
+                  "course:7": "a course: its halfway and completion bonuses, once each",
+                  "question:2101": "the first right answer to a question",
+                  "question_attempt:9001": "one practice answer: every answer has its own",
+                  "quiz:31": "a quiz finished, or aced, once each"
+                }
+              }
+            }
+          },
+          {
+            "name": "What it was for",
+            "text": "Shown in the XP history so the reader can see what earned it. At most one is set. Deleting the content sets it to NULL; the XP stays.",
+            "columns": {
+              "learn_item_id": "The [[learn_items]] row, for a finished lesson or note.",
+              "course_id": "The [[courses]] row, for a course bonus (ours or a free outside one).",
+              "question_id": "The [[questions]] row, for a practice answer or a first right answer.",
+              "quiz_id": "The [[quizzes]] row, for a finished or perfect quiz run."
+            },
+            "table": {
+              "head": [
+                "Rule",
+                "Set"
+              ],
+              "rows": [
+                [
+                  "learn_item.completed",
+                  "learn_item_id"
+                ],
+                [
+                  "course.halfway, course.completed, external_course.completed",
+                  "course_id"
+                ],
+                [
+                  "practice.answered, practice.first_correct",
+                  "question_id"
+                ],
+                [
+                  "quiz.completed, quiz.perfect",
+                  "quiz_id"
+                ],
+                [
+                  "staff.grant",
+                  "none"
+                ]
+              ],
+              "prose": []
+            }
+          },
+          {
+            "name": "From the team",
+            "columns": {
+              "granted_by": "The staff member who made the adjustment, for `staff.grant` rows only.",
+              "note": "Why, in a line. Staff must give one."
+            }
+          },
+          {
+            "name": "How it is named, and when",
+            "columns": {
+              "id": "The internal number, used to order rows that arrive in the same instant.",
+              "public_id": "The random id (a *UUID*) the app sees for each history row.",
+              "created_at": "When it was earned. The daily cap counts these within the local day."
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "A lesson finished",
+            "text": "The first time this reader finished it. Doing it again adds nothing.",
+            "values": {
+              "id": 50001,
+              "public_id": "3b7e1f20-6c4a-4d8e-9a15-2f0c7b9d6e41",
+              "user_id": 301,
+              "rule_id": 1,
+              "amount": 10,
+              "dedupe_key": "learn_item:812",
+              "learn_item_id": 812,
+              "course_id": null,
+              "question_id": null,
+              "quiz_id": null,
+              "granted_by": null,
+              "note": null,
+              "created_at": "2026-12-01T18:40:12Z"
+            }
+          },
+          {
+            "name": "One practice answer",
+            "text": "Every answer gets its own key, so these repeat, until the rule's daily cap is reached.",
+            "values": {
+              "id": 50002,
+              "public_id": "9a40c2d7-1b8e-4f63-a5d0-7e2b6c3f9184",
+              "user_id": 301,
+              "rule_id": 5,
+              "amount": 2,
+              "dedupe_key": "question_attempt:9001",
+              "learn_item_id": null,
+              "course_id": null,
+              "question_id": 2101,
+              "quiz_id": null,
+              "granted_by": null,
+              "note": null,
+              "created_at": "2026-12-01T19:05:00Z"
+            }
+          },
+          {
+            "name": "A perfect quiz run",
+            "text": "Paid when a run is finished with every answer right, once per quiz.",
+            "values": {
+              "id": 50003,
+              "public_id": "e61f8b3a-0d27-4c95-b8e4-5a1c9f7d2063",
+              "user_id": 301,
+              "rule_id": 8,
+              "amount": 25,
+              "dedupe_key": "quiz:31",
+              "learn_item_id": null,
+              "course_id": null,
+              "question_id": null,
+              "quiz_id": 31,
+              "granted_by": null,
+              "note": null,
+              "created_at": "2026-12-02T08:15:44Z"
+            }
+          },
+          {
+            "name": "A staff correction",
+            "text": "A deduction, with who made it and why. Totals never go below zero.",
+            "values": {
+              "id": 50004,
+              "public_id": "5c2d9e70-8f1b-4a36-b7c0-1e4a6d8f2b95",
+              "user_id": 302,
+              "rule_id": 9,
+              "amount": -40,
+              "dedupe_key": "staff:5c2d9e70-8f1b-4a36-b7c0-1e4a6d8f2b95",
+              "learn_item_id": null,
+              "course_id": null,
+              "question_id": null,
+              "quiz_id": null,
+              "granted_by": 7,
+              "note": "XP from a duplicate account",
+              "created_at": "2026-12-03T11:00:00Z"
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "title": "A lesson is undone and done again",
+            "text": [
+              "A reader marks a lesson done: one row, +10.",
+              "They undo it: the row stays, and so does the XP.",
+              "They mark it done again: the database refuses a second row with the same key, so nothing more is paid."
+            ],
+            "steps": [
+              "done: +10",
+              "undone: kept",
+              "done again: no new row"
+            ],
+            "values": {
+              "dedupe_key": "learn_item:812",
+              "amount": 10
+            }
+          }
+        ]
+      }
+    },
+    "user_xp": {
+      "purpose": "One row per user who has earned XP: their total, and the alias they show.",
+      "columns": {
+        "total_xp": "The sum of the user's [[xp_events]], kept in step in the same transaction. Never below 0",
+        "title_id": "The alias they chose to show. NULL = their current level's alias"
+      },
+      "notes": [
+        "Created with the first award, so a user without a row has 0 XP and is level 0.",
+        "The level is never stored: it is the highest [[levels]] row whose `min_xp` the total reaches.",
+        "Each award locks the row first, so one user's awards are added one at a time."
+      ]
+    },
+    "levels": {
+      "purpose": "One row per level: the XP it starts at, and the alias it unlocks.",
+      "columns": {
+        "level": "The number shown, from 0",
+        "min_xp": "Total XP needed. Level 0 starts at 0; the starting ladder is 25·n·(n+1): 50, 150, 300…",
+        "title_id": "The [[titles]] alias reaching it unlocks"
+      },
+      "notes": [
+        "Thresholds change only by migration, which then grants any aliases reached. Staff can rename the aliases."
+      ]
+    },
+    "titles": {
+      "purpose": "One row per alias a user can hold and show.",
+      "columns": {
+        "slug": "The stable name the API uses, such as `explorer`",
+        "name": "The alias in English",
+        "name_bn": "The alias in Bangla",
+        "description": "An optional line on how it is earned (and `description_bn` in Bangla)",
+        "updated_by": "The staff member who last renamed it"
+      },
+      "notes": [
+        "Aliases are journey or character words, never real roles or credentials: real researchers use the app, and an alias must not read like a real title.",
+        "The level aliases are seeded by migration `…008`. Staff can add others to grant by hand."
+      ],
+      "examples": {
+        "intro": "The catalog of aliases: the names a reader can show beside their name. Each level unlocks one, and the team can grant others.",
+        "groups": [
+          {
+            "name": "How it is named",
+            "columns": {
+              "id": "The internal number [[levels]], [[user_titles]], [[user_xp]] and [[notifications]] point at.",
+              "slug": {
+                "means": "A readable id the API uses, made of lowercase letters and dashes.",
+                "examples": [
+                  "newcomer",
+                  "explorer",
+                  "deep-thinker"
+                ]
+              }
+            }
+          },
+          {
+            "name": "What people see",
+            "text": "Both languages are always there, so the app can show the alias in the reader's language.",
+            "columns": {
+              "name": {
+                "means": "The alias in English.",
+                "examples": [
+                  "Newcomer",
+                  "Explorer",
+                  "Luminary"
+                ]
+              },
+              "name_bn": {
+                "means": "The alias in Bangla.",
+                "examples": [
+                  "নবাগত",
+                  "অন্বেষক",
+                  "জ্যোতিষ্ক"
+                ]
+              },
+              "description": "A line on how it is earned, in English. Optional.",
+              "description_bn": "The same in Bangla. Optional."
+            }
+          },
+          {
+            "name": "Edits",
+            "columns": {
+              "created_at": "When it was added.",
+              "updated_at": "The last rename.",
+              "updated_by": "Who renamed it, a [[users]] row. NULL for a name nobody has changed."
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "Everyone's starting alias",
+            "text": "Level 0's alias. Everyone holds it, so it has no [[user_titles]] rows.",
+            "values": {
+              "id": 1,
+              "slug": "newcomer",
+              "name": "Newcomer",
+              "name_bn": "নবাগত",
+              "description": null,
+              "description_bn": null,
+              "created_at": "2026-11-29T10:00:00Z",
+              "updated_at": "2026-11-29T10:00:00Z",
+              "updated_by": null
+            }
+          },
+          {
+            "name": "A level alias",
+            "text": "Unlocked at level 3 (300 XP).",
+            "values": {
+              "id": 4,
+              "slug": "explorer",
+              "name": "Explorer",
+              "name_bn": "অন্বেষক",
+              "description": null,
+              "description_bn": null,
+              "created_at": "2026-11-29T10:00:00Z",
+              "updated_at": "2026-11-29T10:00:00Z",
+              "updated_by": null
+            }
+          },
+          {
+            "name": "An alias the team grants",
+            "text": "No level points at it; staff give it by hand.",
+            "values": {
+              "id": 14,
+              "slug": "founding-member",
+              "name": "Founding Member",
+              "name_bn": "প্রতিষ্ঠাকালীন সদস্য",
+              "description": "For the first people to use the app.",
+              "description_bn": "অ্যাপের প্রথম দিকের ব্যবহারকারীদের জন্য।",
+              "created_at": "2026-12-04T09:00:00Z",
+              "updated_at": "2026-12-04T09:00:00Z",
+              "updated_by": 7
+            }
+          }
+        ]
+      }
+    },
+    "user_titles": {
+      "purpose": "One row per alias a user holds.",
+      "columns": {
+        "source": "`level` (reached it) · `staff` (granted by hand)",
+        "granted_by": "The staff member, for `staff`"
+      },
+      "notes": [
+        "Level 0's alias is everyone's and has no row.",
+        "Never removed when XP drops. Staff can revoke only an alias staff granted."
+      ],
+      "examples": {
+        "intro": "Which aliases each reader holds, and how they got them. A reader can show any alias they hold; the one they show is in [[user_xp]].",
+        "groups": [
+          {
+            "name": "Whose alias",
+            "columns": {
+              "user_id": "The reader, a [[users]] row.",
+              "title_id": "The [[titles]] alias."
+            }
+          },
+          {
+            "name": "How they got it",
+            "columns": {
+              "source": {
+                "means": "How the alias was unlocked. Achievements can be added later as another source.",
+                "examples": {
+                  "level": "Their XP reached the level that carries it",
+                  "staff": "The team granted it"
+                }
+              },
+              "granted_by": "The staff member who granted it. NULL for a level alias.",
+              "unlocked_at": "When they got it. Kept even if their XP later drops below the level."
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "Reached a level",
+            "values": {
+              "user_id": 301,
+              "title_id": 4,
+              "source": "level",
+              "granted_by": null,
+              "unlocked_at": "2026-12-02T08:15:44Z"
+            }
+          },
+          {
+            "name": "Granted by the team",
+            "values": {
+              "user_id": 301,
+              "title_id": 14,
+              "source": "staff",
+              "granted_by": 7,
+              "unlocked_at": "2026-12-04T09:30:00Z"
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "title": "Two levels at once",
+            "text": "A big award takes a reader from 140 XP to 320, past levels 2 and 3. Both aliases get a row in the same transaction, and the reader gets one notification, for the higher level.",
+            "values": {
+              "source": "level",
+              "title_id": 4
+            }
+          }
+        ]
+      }
+    },
+    "quiz_attempts": {
+      "purpose": "One row per time a user takes a quiz.",
+      "columns": {
+        "created_at": "When the run started",
+        "finished_at": "NULL while the run is open",
+        "question_count": "The quiz's published questions when the run was finished",
+        "answered_count": "Questions answered in this run",
+        "correct_count": "Questions answered right. Unanswered ones count as wrong"
+      },
+      "notes": [
+        "Answers arrive through the practice answer endpoint with the run's id, and land in [[question_attempts]] with `quiz_attempt_id`, once per question.",
+        "Finishing scores the run on the server. It pays `quiz.completed` (every question answered) and `quiz.perfect` (all right), each once per quiz.",
+        "Runs left open for 7 days are deleted by the hourly cleanup; their answers stay as practice history."
+      ],
+      "examples": {
+        "intro": "One row each time a reader takes a quiz, from the moment they start until they finish and see their score. Taking the same quiz again starts a new row.",
+        "groups": [
+          {
+            "name": "Whose run, of which quiz",
+            "columns": {
+              "id": "The internal number answers point at.",
+              "public_id": "The random id (a *UUID*) the app sends with each answer and when finishing.",
+              "user_id": "The reader, a [[users]] row.",
+              "quiz_id": "The [[quizzes]] row. Deleting the quiz deletes its runs."
+            }
+          },
+          {
+            "name": "Open or finished",
+            "columns": {
+              "created_at": "When the reader started.",
+              "finished_at": "When they finished. NULL while the run is open; finishing again just returns the same score."
+            }
+          },
+          {
+            "name": "The score",
+            "text": "All three are NULL until the run is finished, and all three are set together. Answers are counted against the quiz's questions at that moment, so a question staff unpublished midway no longer counts.",
+            "columns": {
+              "question_count": "How many questions the quiz had.",
+              "answered_count": "How many the reader answered.",
+              "correct_count": "How many they got right."
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "Still going",
+            "text": "Started, not finished: the score is empty.",
+            "values": {
+              "id": 77,
+              "public_id": "2e9c4a71-5d0b-4f38-8a6e-c1b7d3f05a92",
+              "user_id": 301,
+              "quiz_id": 31,
+              "created_at": "2026-12-02T08:10:00Z",
+              "finished_at": null,
+              "question_count": null,
+              "answered_count": null,
+              "correct_count": null
+            }
+          },
+          {
+            "name": "A perfect run",
+            "values": {
+              "id": 78,
+              "public_id": "b5f2e086-3a1c-49d7-9e40-7c8d2a6f1b35",
+              "user_id": 301,
+              "quiz_id": 31,
+              "created_at": "2026-12-02T08:11:02Z",
+              "finished_at": "2026-12-02T08:15:44Z",
+              "question_count": 5,
+              "answered_count": 5,
+              "correct_count": 5
+            }
+          },
+          {
+            "name": "Finished early",
+            "text": "Two questions left unanswered; they count as wrong, and the run doesn't pay `quiz.completed`.",
+            "values": {
+              "id": 79,
+              "public_id": "7a1d3c59-e284-4b06-bf71-9d5e0c2a8f43",
+              "user_id": 302,
+              "quiz_id": 31,
+              "created_at": "2026-12-03T17:40:00Z",
+              "finished_at": "2026-12-03T17:42:30Z",
+              "question_count": 5,
+              "answered_count": 3,
+              "correct_count": 2
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "title": "Taking a quiz",
+            "text": [
+              "The reader starts a run and answers question by question, seeing each result as they go. Answering the same question twice in one run is refused.",
+              "Finishing fills in the score and pays the quiz's XP."
+            ],
+            "steps": [
+              "started",
+              "answering",
+              "finished"
+            ],
+            "values": {
+              "finished_at": "2026-12-02T08:15:44Z",
+              "question_count": 5,
+              "answered_count": 5,
+              "correct_count": 5
+            }
+          }
+        ]
+      }
     }
   },
   "badges": {
@@ -5292,7 +6009,14 @@
     "reports_status_created_at_idx": "The moderation queue",
     "reports_target_type_target_id_idx": "Earlier reports of the same target",
     "audit_log_entity_type_entity_id_idx": "History of one row",
-    "audit_log_actor_id_created_at_idx": "What one staff member did"
+    "audit_log_actor_id_created_at_idx": "What one staff member did",
+    "xp_events_user_idx": "A user's XP history, newest first, and today's XP for the daily caps",
+    "xp_events_learn_item_idx": "Deleting a lesson clears its awards' target without scanning the ledger",
+    "xp_events_course_idx": "Deleting a course clears its awards' target without scanning the ledger",
+    "xp_events_question_idx": "Deleting a question clears its awards' target without scanning the ledger",
+    "xp_events_quiz_idx": "Deleting a quiz clears its awards' target without scanning the ledger",
+    "quiz_attempts_user_idx": "A user's quiz runs, newest first",
+    "question_attempts_quiz_once": "One answer per question per quiz run; also counts a run's score"
   },
   "checks": {
     "blocks_check": "No self-block",
@@ -5313,7 +6037,20 @@
     "reading_passes_check2": "Reproduced time is set exactly while step ≥ 3",
     "reading_passes_note_check": "Notes are at most 400 characters",
     "reading_passes_step_check": "Steps run from 0 to 3",
-    "trail_items_note_check": "Step notes are at most 280 characters"
+    "trail_items_note_check": "Step notes are at most 280 characters",
+    "levels_level_check": "Levels start at 0",
+    "levels_min_xp_check": "Thresholds are never negative",
+    "levels_start_at_zero": "Level 0, and only level 0, starts at 0 XP",
+    "xp_rules_code_check": "Rule codes look like `thing.event`",
+    "xp_rules_daily_cap_check": "Daily caps are positive",
+    "xp_rules_xp_check": "Rules never pay negative XP",
+    "user_xp_total_xp_check": "Totals are never negative",
+    "xp_events_amount_check": "Awards are never zero",
+    "xp_events_note_check": "Staff notes are at most 280 characters",
+    "xp_events_one_target": "An award points at one thing at most",
+    "quiz_attempts_result_set": "A run's score is set all at once, when it is finished",
+    "quiz_attempts_result_valid": "Right ≤ answered ≤ questions",
+    "notifications_title_check": "An alias notification names its alias"
   },
   "joinExample": [
     "users",
@@ -5321,8 +6058,8 @@
   ],
   "highlight": {
     "label": "new",
-    "short": "added in migration 005, 006 or 007",
-    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, or by learn areas in `…007`.",
+    "short": "added in migration 005, 006, 007 or 008",
+    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, or by XP, levels and aliases in `…008`.",
     "tables": [
       "paper_cards",
       "paper_edges",
@@ -5335,7 +6072,14 @@
       "learn_item_completions",
       "paper_metadata",
       "paper_metrics",
-      "paper_sync"
+      "paper_sync",
+      "xp_rules",
+      "xp_events",
+      "user_xp",
+      "levels",
+      "titles",
+      "user_titles",
+      "quiz_attempts"
     ],
     "columns": [
       "fields.position",
@@ -5359,7 +6103,9 @@
       "paper_prerequisites.learn_item_id",
       "paper_prerequisites.quiz_id",
       "paper_prerequisites.reel_post_id",
-      "paper_prerequisites.suggested_by"
+      "paper_prerequisites.suggested_by",
+      "notifications.title_id",
+      "question_attempts.quiz_attempt_id"
     ],
     "indexes": [
       "paper_metrics_trend_idx",
@@ -5374,7 +6120,14 @@
       "trails_published_idx",
       "trail_items_paper_idx",
       "topics_field_idx",
-      "courses_field_idx"
+      "courses_field_idx",
+      "xp_events_user_idx",
+      "xp_events_learn_item_idx",
+      "xp_events_course_idx",
+      "xp_events_question_idx",
+      "xp_events_quiz_idx",
+      "quiz_attempts_user_idx",
+      "question_attempts_quiz_once"
     ]
   },
   "tour": [
@@ -5558,6 +6311,21 @@
         "reading_passes",
         "trails",
         "trail_items"
+      ]
+    },
+    {
+      "title": "Learning earns XP",
+      "text": [
+        "Finishing lessons and courses, practising and taking quizzes pays XP. Each way to earn is an [[xp_rules]] row; each award is an [[xp_events]] row, paid at most once per thing.",
+        "A user's total sits in [[user_xp]]. Their level is the highest [[levels]] row it reaches, and each level unlocks an alias from [[titles]], recorded in [[user_titles]]."
+      ],
+      "tables": [
+        "xp_rules",
+        "xp_events",
+        "user_xp",
+        "levels",
+        "titles",
+        "user_titles"
       ]
     },
     {
@@ -5775,7 +6543,7 @@
     {
       "id": "migrations",
       "title": "Migrations",
-      "desc": "The eight SQL files and the rules for adding more",
+      "desc": "The nine SQL files and the rules for adding more",
       "sections": [
         {
           "table": {
@@ -5815,6 +6583,10 @@
               [
                 "`…007_learn-areas.sql`",
                 "A learn area on `topics` and `courses`, so the same chips filter Learn, Practice, Explore and Research"
+              ],
+              [
+                "`…008_xp-levels-titles.sql`",
+                "XP, levels and aliases: 6 new tables with their starting rows, quiz runs, and `title_unlocked` notifications"
               ]
             ],
             "prose": [
@@ -5876,6 +6648,10 @@
               [
                 "One database role with full rights",
                 "An app role with DML only, a migration role with DDL"
+              ],
+              [
+                "XP comes only from Learn and Practice",
+                "New [[xp_rules]] rows, plus the code that awards them: reading passes, trails, practice streaks. Achievements as another `user_titles.source`"
               ]
             ],
             "prose": [

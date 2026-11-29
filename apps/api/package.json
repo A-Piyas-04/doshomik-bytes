@@ -16,7 +16,8 @@
     "db:migrate": "node-pg-migrate up --envPath .env -m migrations",
     "db:migrate:down": "node-pg-migrate down --envPath .env -m migrations",
     "db:types": "kysely-codegen --env-file .env",
-    "db:seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts",
+    "db:xp-backfill": "tsx --env-file-if-exists=.env src/scripts/xp-backfill.ts"
   },
   "dependencies": {
     "@doshomik/shared": "workspace:*",

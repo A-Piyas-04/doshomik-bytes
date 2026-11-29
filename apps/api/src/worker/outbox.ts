@@ -176,6 +176,24 @@ const handlers: Record<OutboxEventType, Handler> = {
     ];
   },
 
+  /** One notification per level-up, for the highest level reached. Levels are reached once: aliases are never taken back. */
+  'xp.level_up': async (trx, event) => {
+    const { title_id } = payloadOf<'xp.level_up'>(event);
+    return [await notify(trx, { userId: event.entity_id, actorId: event.entity_id, type: 'title_unlocked', titleId: title_id })];
+  },
+
+  'title.granted': async (trx, event) => {
+    const { title_id } = payloadOf<'title.granted'>(event);
+    const held = await trx
+      .selectFrom('user_titles')
+      .select('title_id')
+      .where('user_id', '=', event.entity_id)
+      .where('title_id', '=', title_id)
+      .executeTakeFirst();
+    if (!held) return []; // revoked before we got here
+    return [await notify(trx, { userId: event.entity_id, actorId: event.entity_id, type: 'title_unlocked', titleId: title_id })];
+  },
+
   // Kept for the Elasticsearch indexer, which doesn't exist yet: nothing to do for now.
   'search.sync': async () => [],
 };

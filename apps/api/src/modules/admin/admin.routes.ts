@@ -5,6 +5,7 @@ import { moderationRoutes } from './moderation.routes';
 import { adminPracticeRoutes } from './practice.routes';
 import { adminResearchRoutes } from './research.routes';
 import { staffRoutes } from './staff.routes';
+import { adminXpRoutes } from './xp.routes';
 
 /**
  * The admin panel API. Staff need two-factor sign-in. Moderators work the reports queue;
@@ -23,5 +24,6 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     await admins.register(adminPracticeRoutes);
     await admins.register(adminResearchRoutes);
     await admins.register(staffRoutes);
+    await admins.register(adminXpRoutes);
   });
 };

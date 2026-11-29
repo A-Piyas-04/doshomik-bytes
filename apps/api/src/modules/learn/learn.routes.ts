@@ -35,6 +35,16 @@ export const learnRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => learn.saveProgress(request.auth.userId, request.params.id, request.body.last_position),
   );
 
+  /** A free outside course (external_url, no steps): "I finished this". Pays XP once. */
+  app.put('/courses/:id/complete', { schema: { params: idParams } }, async (request) =>
+    learn.completeExternalCourse(request.auth.userId, request.params.id),
+  );
+
+  app.delete('/courses/:id/complete', { schema: { params: idParams } }, async (request, reply) => {
+    await learn.uncompleteExternalCourse(request.auth.userId, request.params.id);
+    return reply.status(204).send();
+  });
+
   app.get('/me/courses', { schema: { querystring: pageQuery } }, async (request) =>
     learn.listMyCourses(request.auth.userId, request.query),
   );

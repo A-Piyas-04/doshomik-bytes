@@ -141,6 +141,12 @@ export interface LearnItems {
   updated_by: number | null;
 }
 
+export interface Levels {
+  level: number;
+  min_xp: number;
+  title_id: number;
+}
+
 export interface MediaAssets {
   created_at: Generated<Timestamp>;
   duration_ms: number | null;
@@ -171,6 +177,7 @@ export interface Notifications {
   is_read: Generated<boolean>;
   post_id: number | null;
   public_id: Generated<string>;
+  title_id: number | null;
   type: string;
   user_id: number;
 }
@@ -312,6 +319,7 @@ export interface QuestionAttempts {
   id: Generated<number>;
   is_correct: boolean;
   question_id: number;
+  quiz_attempt_id: number | null;
   user_id: number;
 }
 
@@ -329,6 +337,18 @@ export interface Questions {
   topic_id: number;
   updated_at: Generated<Timestamp>;
   updated_by: number | null;
+}
+
+export interface QuizAttempts {
+  answered_count: number | null;
+  correct_count: number | null;
+  created_at: Generated<Timestamp>;
+  finished_at: Timestamp | null;
+  id: Generated<number>;
+  public_id: Generated<string>;
+  question_count: number | null;
+  quiz_id: number;
+  user_id: number;
 }
 
 export interface QuizQuestions {
@@ -411,6 +431,18 @@ export interface Sessions {
   user_id: number;
 }
 
+export interface Titles {
+  created_at: Generated<Timestamp>;
+  description: string | null;
+  description_bn: string | null;
+  id: Generated<number>;
+  name: string;
+  name_bn: string;
+  slug: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: number | null;
+}
+
 export interface Topics {
   field_id: number | null;
   id: Generated<number>;
@@ -480,6 +512,50 @@ export interface Users {
   username: string;
 }
 
+export interface UserTitles {
+  granted_by: number | null;
+  source: string;
+  title_id: number;
+  unlocked_at: Generated<Timestamp>;
+  user_id: number;
+}
+
+export interface UserXp {
+  title_id: number | null;
+  total_xp: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  user_id: number;
+}
+
+export interface XpEvents {
+  amount: number;
+  course_id: number | null;
+  created_at: Generated<Timestamp>;
+  dedupe_key: string;
+  granted_by: number | null;
+  id: Generated<number>;
+  learn_item_id: number | null;
+  note: string | null;
+  public_id: Generated<string>;
+  question_id: number | null;
+  quiz_id: number | null;
+  rule_id: number;
+  user_id: number;
+}
+
+export interface XpRules {
+  code: string;
+  created_at: Generated<Timestamp>;
+  daily_cap: number | null;
+  id: Generated<number>;
+  is_active: Generated<boolean>;
+  name: string;
+  name_bn: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: number | null;
+  xp: number;
+}
+
 export interface DB {
   audit_log: AuditLog;
   auth_identities: AuthIdentities;
@@ -493,6 +569,7 @@ export interface DB {
   follows: Follows;
   learn_item_completions: LearnItemCompletions;
   learn_items: LearnItems;
+  levels: Levels;
   media_assets: MediaAssets;
   notifications: Notifications;
   outbox_events: OutboxEvents;
@@ -508,6 +585,7 @@ export interface DB {
   posts: Posts;
   question_attempts: QuestionAttempts;
   questions: Questions;
+  quiz_attempts: QuizAttempts;
   quiz_questions: QuizQuestions;
   quizzes: Quizzes;
   reading_passes: ReadingPasses;
@@ -516,11 +594,16 @@ export interface DB {
   roadmap_steps: RoadmapSteps;
   saved_posts: SavedPosts;
   sessions: Sessions;
+  titles: Titles;
   topics: Topics;
   trail_items: TrailItems;
   trails: Trails;
   user_fields: UserFields;
   user_known_topics: UserKnownTopics;
   user_papers: UserPapers;
+  user_titles: UserTitles;
+  user_xp: UserXp;
   users: Users;
+  xp_events: XpEvents;
+  xp_rules: XpRules;
 }
