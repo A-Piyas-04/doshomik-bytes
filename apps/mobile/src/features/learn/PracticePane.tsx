@@ -76,7 +76,7 @@ export function PracticePane({ field }: { field: string | undefined }) {
       {quizzes.isPending ? <RowsSkeleton rows={2} /> : null}
       {!quizzes.isPending && quizzes.items.length === 0 ? (
         <AppText variant="body" tone="textSecondary" style={styles.pad}>
-          {t('practice.empty')}
+          {field ? t('practice.noQuizzes') : t('practice.empty')}
         </AppText>
       ) : null}
       {quizzes.items.length ? (

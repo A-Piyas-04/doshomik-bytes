@@ -115,7 +115,7 @@ const ReelItem = memo(function ReelItem({ post, height, state, muted, onToggleMu
         <RailButton
           label={post.saved_by_me ? t('post.unsave') : t('post.save')}
           onPress={() => save.mutate({ id: post.id, save: !post.saved_by_me })}
-          icon={<BookmarkSimple size={28} weight="fill" color={post.saved_by_me ? '#5BC9A1' : WHITE} />}
+          icon={<BookmarkSimple size={28} weight="fill" color={post.saved_by_me ? '#4CA0A3' : WHITE} />}
         />
         <RailButton
           label={t('post.options')}
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   author: { alignSelf: 'flex-start', paddingVertical: space.xs },
   topic: { alignSelf: 'flex-start', paddingVertical: space.xs },
   white: { color: WHITE },
-  mint: { color: '#5BC9A1' },
+  mint: { color: '#4CA0A3' },
   flash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   mute: { position: 'absolute', top: space.x5 + space.lg, right: space.sm, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.25)' },

@@ -185,7 +185,7 @@ describe('migration 007', () => {
 
 describe('migration 008', () => {
   it('adds XP, levels and aliases with their starting rows, and rolls back cleanly', { timeout: 60_000 }, async () => {
-    await migrate('down', 1);
+    await migrate('down', 2); // 009, then 008
     // The old shape: a notification and a practice answer.
     await client.query(`
       INSERT INTO notifications (user_id, actor_id, type) VALUES (1, 2, 'follow');
@@ -238,5 +238,16 @@ describe('migration 008', () => {
     ).toEqual([]);
     expect(await rows('SELECT count(*)::int AS n FROM question_attempts')).toEqual([{ n: 2 }]); // answers outlive their run
     await migrate('up');
+  });
+});
+
+describe('migration 009', () => {
+  it('pays 1 XP for an outside course, and rolls back to 40', { timeout: 60_000 }, async () => {
+    const xp = async () => (await rows<{ xp: number }>(`SELECT xp FROM xp_rules WHERE code = 'external_course.completed'`))[0]!.xp;
+    expect(await xp()).toBe(1);
+    await migrate('down', 1);
+    expect(await xp()).toBe(40);
+    await migrate('up', 1);
+    expect(await xp()).toBe(1);
   });
 });

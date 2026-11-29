@@ -128,7 +128,7 @@ describe('earning XP in Learn', () => {
     const ours = await course(admin, 1);
 
     const done = await ok(ali, 'PUT', `/v1/courses/${outside}/complete`);
-    expect(done).toMatchObject({ id: outside, xp: { awarded: 40, total: 40 } });
+    expect(done).toMatchObject({ id: outside, xp: { awarded: 1, total: 1 } });
     expect(done.completed_at).not.toBeNull();
     const mine = await ok(ali, 'GET', '/v1/me/courses');
     expect(mine.items).toHaveLength(1);
@@ -138,7 +138,7 @@ describe('earning XP in Learn', () => {
     expect((await ok(ali, 'PUT', `/v1/courses/${outside}/complete`)).xp).toMatchObject({ awarded: 0 });
     expect((await call(ctx.app, ali, 'DELETE', `/v1/courses/${outside}/complete`)).status).toBe(204);
     expect((await ok(ali, 'GET', '/v1/me/courses')).items).toHaveLength(0);
-    expect((await ok(ali, 'PUT', `/v1/courses/${outside}/complete`)).xp).toMatchObject({ awarded: 0, total: 40 });
+    expect((await ok(ali, 'PUT', `/v1/courses/${outside}/complete`)).xp).toMatchObject({ awarded: 0, total: 1 });
 
     const notOutside = await call(ctx.app, ali, 'PUT', `/v1/courses/${ours}/complete`);
     expect(notOutside).toMatchObject({ status: 400, body: { error: { code: 'NOT_EXTERNAL' } } });

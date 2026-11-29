@@ -2,9 +2,11 @@
  * Design tokens. Every colour, size and radius in the app comes from here; components never use
  * literals.
  *
- * Colour theme: the owner's mockups (2026-11-26). Light-first: a warm light-grey page, white
- * surfaces, near-black ink text, a deep teal primary, mint-wash tags, and amber as the second
- * accent (active-tab dot, badges, highlights). The dark theme uses the same hues on the logo's ink.
+ * Colour theme: the owner's palette of 30 Nov 2026: ink #151820, deep teal #285763, teal #4CA0A3,
+ * gold #D2A452, cream #F1E0C5. Light-first: a light cream page, white surfaces, ink text, deep teal
+ * for actions and progress, gold for XP and reward, cream for tracks and the gold wash. The dark
+ * theme sits on the ink with cream text and the lighter teal. Red stays only for errors, likes and
+ * wrong answers; the learn areas keep their own colours (below).
  */
 
 export type SchemeName = 'dark' | 'light';
@@ -48,62 +50,63 @@ export interface Palette {
 }
 
 const brand = {
-  ink: '#16191F',
-  cream: '#F4F1E8',
-  mint: '#5BC9A1',
-  teal: '#12755E',
-  amber: '#F2A20C',
+  ink: '#151820',
+  cream: '#F1E0C5',
+  /** The lighter teal: the accent on ink (dark theme), washes in light. */
+  mint: '#4CA0A3',
+  teal: '#285763',
+  amber: '#D2A452',
 };
 
 export const palettes: Record<SchemeName, Palette> = {
   light: {
-    bg: '#F1F2EE',
+    bg: '#F8F0E2',
     surface: '#FFFFFF',
-    elevated: '#EAECE7',
-    border: '#DCDFD8',
-    divider: '#E4E7E1',
-    text: '#15181E',
-    textSecondary: '#4B5057',
-    textTertiary: '#787D83',
+    elevated: brand.cream,
+    border: '#E3D6C1',
+    divider: '#ECE2D2',
+    text: brand.ink,
+    textSecondary: '#4A4F58',
+    textTertiary: '#7A7F86',
     accent: brand.teal,
     onAccent: '#FFFFFF',
-    accentWash: '#DDF1E9',
+    accentWash: '#DFEEEE',
     highlight: brand.amber,
-    highlightWash: '#FCEFD4',
-    highlightText: '#8A5600',
+    highlightWash: brand.cream,
+    highlightText: '#7D5A1A',
     inverse: brand.ink,
-    onInverse: '#FFFFFF',
+    onInverse: brand.cream,
     banner: brand.ink,
-    onBanner: '#FFFFFF',
+    onBanner: brand.cream,
     like: '#E5484D',
     danger: '#D33A40',
-    warning: '#B26A00',
+    warning: '#9A6A12',
     success: brand.teal,
     alert: '#EF5350',
-    scrim: 'rgba(21, 24, 30, 0.45)',
+    scrim: 'rgba(21, 24, 32, 0.45)',
   },
   dark: {
     bg: brand.ink,
-    surface: '#1E2128',
-    elevated: '#282C34',
-    border: '#30343D',
-    divider: '#262A31',
+    surface: '#1D2129',
+    elevated: '#272C35',
+    border: '#2F3540',
+    divider: '#252A33',
     text: brand.cream,
-    textSecondary: '#ABADA8',
-    textTertiary: '#808480',
+    textSecondary: '#B5AC9D',
+    textTertiary: '#857E73',
     accent: brand.mint,
     onAccent: brand.ink,
-    accentWash: 'rgba(91, 201, 161, 0.14)',
-    highlight: '#F5A524',
-    highlightWash: 'rgba(245, 165, 36, 0.16)',
-    highlightText: '#F6B84A',
+    accentWash: 'rgba(76, 160, 163, 0.16)',
+    highlight: brand.amber,
+    highlightWash: 'rgba(210, 164, 82, 0.16)',
+    highlightText: '#E2BE7C',
     inverse: brand.cream,
     onInverse: brand.ink,
-    banner: '#262B35',
+    banner: brand.teal,
     onBanner: brand.cream,
     like: '#F2545B',
     danger: '#EF5A5F',
-    warning: '#F5A524',
+    warning: '#E2BE7C',
     success: brand.mint,
     alert: '#F2545B',
     scrim: 'rgba(8, 9, 12, 0.62)',

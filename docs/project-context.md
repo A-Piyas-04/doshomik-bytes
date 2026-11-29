@@ -110,7 +110,7 @@ So layout, navigation, gestures, affordance placement and information density sh
 
 - **Home › Feed** — posts (text, image, reel) from people you follow, newest first. Reels show a poster that opens the full-screen viewer. With few follows, "Suggested for you" and a way into Research.
 - **Home › Research** — the main attraction: your desk (one contextual row: Up next, this month, pick your fields, or start a roadmap), reading paths (Roadmaps, Trails), then papers by area with search. Pushes Paper, Learn first, Roadmaps, Trails, Trail, Library.
-- **Learn** — the level and XP in the header (opens Progress), then `Study · Practice` and a text strip of areas (ML fundamentals, Deep learning, Computer vision, Transformers, LLMs). Study: the next step (one ink block), our courses, free courses elsewhere, concepts. Practice: accuracy and streak, a set of 10 questions (by area or Random), named quizzes (scored on the server), history. Redesigned 29 Nov 2026: [frontend notes §8](frontend-implementation-notes.md#8-learn-and-xp-redesign-29-nov-2026).
+- **Learn** — the level and XP in the header (opens Progress), then `Study · Practice`. Study has its own tabs, `Courses · External free · Concepts`. The areas (ML fundamentals, Deep learning, Computer vision, Transformers, LLMs) are a **filter**, not tabs: a funnel button on each bar, with 'Showing <area> · Clear' under it while one is on. Courses: the next step (one ink block) and our courses; External free: free courses on other sites (1 XP for "I finished this", self-reported). Practice: accuracy and streak, a set of 10 questions (by area or Random), named quizzes (scored on the server), history. Redesigned 29 Nov 2026: [frontend notes §8](frontend-implementation-notes.md#8-learn-and-xp-redesign-29-nov-2026).
 - **Explore** — one search box for people, papers, lessons, courses, topics and posts (results in Top · Papers · Learn · People · Posts); while not searching, a grid of posts filtered by area.
 - **Reels** — reel posts only, full-height vertical paging; the tab bar stays.
 - **Profile** — avatar, name, bio, counts, Edit profile or Follow, then `Posts · Research` (reading counts and published trails). Settings from the gear.
@@ -122,7 +122,7 @@ The tab bar has labels; the active tab gets a filled icon, full-strength label a
 
 ### 2.3 Visual language
 
-**Light-first**, in the owner's colour theme (mockups of 26 Nov 2026): a warm light-grey page, white surfaces, ink text, a deep teal primary, mint washes and amber as the second accent. Dark is a full first-class theme on the logo's ink. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
+**Light-first**, in the owner's palette of 30 Nov 2026: ink `#151820`, deep teal `#285763`, teal `#4CA0A3`, gold `#D2A452`, cream `#F1E0C5`. A light cream page, white surfaces, ink text, deep teal for actions and progress, gold for XP and reward, cream for tracks and the gold wash. Dark is a full first-class theme on the ink, with cream text and the lighter teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
 
 **Energy comes from the five learn areas.** Each area owns one vivid colour, and that colour follows its content everywhere: area chips, the feed's area circles, text posts set on a colour block, Explore tiles, course covers, the paper screen's header, the roadmap header. The chrome stays calm (grey page, white cards, ink text); the content is what is colourful. This is the owner's "Instagram formula for education": the page should pull people in, never read like a dull professional network.
 
@@ -130,22 +130,23 @@ The tab bar has labels; the active tab gets a filled icon, full-strength label a
 
 ```ts
 // Light theme (default)
-bg            #F1F2EE   // page
-surface       #FFFFFF   // cards, sheets, inputs
-elevated      #EAECE7   // pressed, skeletons, search field, progress track
-border        #DCDFD8   // card outlines: visible, so cards never run together
-divider       #E4E7E1   // hairlines inside a card
-text          #15181E
-textSecondary #4B5057
-textTertiary  #787D83
-accent        #12755E   // deep teal: primary actions, links, bookmarks, progress, reading dots
-accentWash    #DDF1E9   // mint wash behind accent badges
-highlight     #F2A20C   // amber: active-tab dot, New/Trending badges
-inverse       #16191F   // ink: selected chip, "Up next" banner
+bg            #F8F0E2   // page: light cream
+surface       #FFFFFF   // cards, rows, sheets, inputs
+elevated      #F1E0C5   // cream: pressed, skeletons, progress track, the gold wash
+border        #E3D6C1   // card outlines
+divider       #ECE2D2   // hairlines between rows
+text          #151820   // ink
+textSecondary #4A4F58
+textTertiary  #7A7F86
+accent        #285763   // deep teal: primary actions, links, progress, done
+accentWash    #DFEEEE   // the lighter teal (#4CA0A3) as a wash
+highlight     #D2A452   // gold: XP, levels, reward marks, active-tab dot
+highlightText #7D5A1A   // gold for text on light (readable)
+inverse       #151820   // ink: the Up next block (text in cream)
 
 // Dark theme
-bg #16191F · surface #1E2128 · elevated #282C34 · border #30343D
-text #F4F1E8 · accent #5BC9A1 (the logo's mint) · highlight #F5A524
+bg #151820 · surface #1D2129 · elevated #272C35 · border #2F3540
+text #F1E0C5 · accent #4CA0A3 · highlight #D2A452 · Up next block #285763
 
 // Semantic
 like #E5484D · danger #D33A40 · alert (unread dot) #EF5350

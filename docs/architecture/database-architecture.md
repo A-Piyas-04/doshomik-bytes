@@ -1,6 +1,6 @@
 # Database architecture
 
-Status as of Nov 29, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…008`, XP, levels and aliases; the database refactoring was `…006`: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
+Status as of Nov 30, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…009`, outside courses paying 1 XP; XP, levels and aliases came in `…008`; the database refactoring was `…006`: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
 
 Related: [Backend architecture](backend-architecture.md) · [Implementation notes and decisions](../prototype-2-implementation-notes.md) · [API reference](../../apps/api/README.md)
 
@@ -169,7 +169,7 @@ Not shown: `created_by` and `updated_by` on team content, `paper_cards.updated_b
 
 ## 4. Tables by domain
 
-Columns are listed as they are **after all nine migrations**. PK = primary key, FK = foreign key, U = unique. Columns added by a later migration are marked with its number, such as **(005)** or **(008)**.
+Columns are listed as they are **after all ten migrations**. PK = primary key, FK = foreign key, U = unique. Columns added by a later migration are marked with its number, such as **(005)** or **(008)**.
 
 ### 4.1 Accounts and authentication
 
@@ -615,6 +615,7 @@ The worker's hourly maintenance ([`src/worker/maintenance.ts`](../../apps/api/sr
 | `1795305600006_papers-split-and-block-toggle.sql` | Database refactoring: `blocks.is_active` and `updated_at` (toggle rows); `paper_metadata`, `paper_metrics`, `paper_sync` split off `papers` with their indexes and checks; the Prototype 2 summary columns moved into `paper_cards` (four new card columns; conflicts archived in `audit_log`); `refresh_paper_search()` reads the cards. 3 new tables |
 | `1795305600007_learn-areas.sql` | Learn areas: `topics.field_id` and `courses.field_id` (nullable FK to `fields`, `ON DELETE SET NULL`, partial indexes), so one set of area chips filters Research, Learn, Practice and Explore (implementation notes §2.10) |
 | `1795305600008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events`, `user_xp`, `levels`, `titles`, `user_titles`, with the starting 9 rules and 13 levels and aliases; quiz runs (`quiz_attempts`, `question_attempts.quiz_attempt_id`); `notifications.title_id` and the `title_unlocked` type (the one changed constraint). 7 new tables (implementation notes §2.11) |
+| `1795305600009_outside-course-xp.sql` | Data only: `external_course.completed` pays 1 XP instead of 40, because finishing an outside course is self-reported (implementation notes §2.12) |
 
 Rules:
 

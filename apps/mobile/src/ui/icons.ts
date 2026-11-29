@@ -26,6 +26,7 @@ export { ChatsCircleIcon as ChatsCircle } from 'phosphor-react-native/src/icons/
 export { CompassIcon as Compass } from 'phosphor-react-native/src/icons/Compass';
 export { EyeIcon as Eye } from 'phosphor-react-native/src/icons/Eye';
 export { FireIcon as Fire } from 'phosphor-react-native/src/icons/Fire';
+export { FunnelSimpleIcon as FunnelSimple } from 'phosphor-react-native/src/icons/FunnelSimple';
 export { LightningIcon as Lightning } from 'phosphor-react-native/src/icons/Lightning';
 export { TrendUpIcon as TrendUp } from 'phosphor-react-native/src/icons/TrendUp';
 export { CircleIcon as Circle } from 'phosphor-react-native/src/icons/Circle';

@@ -1,7 +1,7 @@
 {
   "project": {
     "name": "Doshomik",
-    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all nine)",
+    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all ten)",
     "code": [
       "sql",
       "kysely"
@@ -6058,7 +6058,7 @@
   ],
   "highlight": {
     "label": "new",
-    "short": "added in migration 005, 006, 007 or 008",
+    "short": "added in migration 005 to 009",
     "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, or by XP, levels and aliases in `…008`.",
     "tables": [
       "paper_cards",
@@ -6543,7 +6543,7 @@
     {
       "id": "migrations",
       "title": "Migrations",
-      "desc": "The nine SQL files and the rules for adding more",
+      "desc": "The ten SQL files and the rules for adding more",
       "sections": [
         {
           "table": {
@@ -6587,6 +6587,10 @@
               [
                 "`…008_xp-levels-titles.sql`",
                 "XP, levels and aliases: 6 new tables with their starting rows, quiz runs, and `title_unlocked` notifications"
+              ],
+              [
+                "`…009_outside-course-xp.sql`",
+                "Data only: an outside course pays 1 XP instead of 40, since finishing one is self-reported"
               ]
             ],
             "prose": [

@@ -8,20 +8,23 @@ import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
-import { Article, CaretRight, GraduationCap } from '@/ui/icons';
+import { Article, CaretRight, Globe, GraduationCap } from '@/ui/icons';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ProgressBar } from '../xp/LevelMeter';
 import { fieldName } from '../fields';
 import { AreaName, CourseRow } from './rows';
-import { Heading, Rows } from './Section';
+import { Rows } from './Section';
+
+export type StudyView = 'courses' | 'external' | 'concepts';
 
 /**
- * Study: where you left off (or where to start), our courses, free courses elsewhere, then the
- * concepts that have lessons. Lists are rows on one surface; the single ink block is the next step.
+ * Study, one sub-tab at a time. Courses: where you left off (or where to start), then our
+ * courses. External free: free courses on other sites. Concepts: the concepts that have lessons.
+ * Lists are rows on one surface; the single ink block is the next step.
  */
-export function StudyPane({ field }: { field: string | undefined }) {
+export function StudyPane({ view, field }: { view: StudyView; field: string | undefined }) {
   const t = useT();
   const colors = useColors();
   const mine = useMyCourses();
@@ -30,10 +33,17 @@ export function StudyPane({ field }: { field: string | undefined }) {
 
   const ours = courses.items.filter((course) => !course.external_url);
   const outside = courses.items.filter((course) => !!course.external_url);
-  const resume = mine.items.find((course) => !course.external_url && !course.my_progress?.completed_at && (course.my_progress?.last_position ?? 0) > 0);
+  // The course in progress, within the area filter (so it never contradicts the list under it).
+  const resume = mine.items.find(
+    (course) =>
+      !course.external_url &&
+      !course.my_progress?.completed_at &&
+      (course.my_progress?.last_position ?? 0) > 0 &&
+      (!field || course.field?.slug === field),
+  );
   const startWith = resume ? undefined : ours.find((course) => !course.my_progress);
-
   const concepts = useMemo(() => groupByConcept(items.items), [items.items]);
+  const list = view === 'external' ? outside : ours;
 
   return (
     <ScrollView
@@ -50,54 +60,42 @@ export function StudyPane({ field }: { field: string | undefined }) {
         />
       }
     >
-      {resume ? <UpNext course={resume} /> : startWith ? <UpNext course={startWith} fresh /> : null}
-
-      {courses.isPending ? <RowsSkeleton rows={3} /> : null}
-      {courses.isError ? <ErrorState onRetry={() => void courses.refetch()} /> : null}
-
-      {ours.length ? (
+      {view === 'concepts' ? (
         <>
-          <Heading label={t('learn.courses')} />
-          <Rows>
-            {ours.map((course, index) => (
-              <View key={course.id}>
-                {index > 0 ? <Divider /> : null}
-                <CourseRow course={course} />
-              </View>
-            ))}
-          </Rows>
+          {items.isPending ? <RowsSkeleton rows={4} /> : null}
+          {items.isError ? <ErrorState onRetry={() => void items.refetch()} /> : null}
+          {!items.isPending && !items.isError && concepts.length === 0 ? <EmptyState icon={Article} message={t('learn.empty')} /> : null}
+          {concepts.length ? (
+            <Rows>
+              {concepts.map((concept, index) => (
+                <View key={concept.slug ?? 'none'}>
+                  {index > 0 ? <Divider /> : null}
+                  <ConceptRow concept={concept} />
+                </View>
+              ))}
+            </Rows>
+          ) : null}
         </>
-      ) : null}
-
-      {outside.length ? (
+      ) : (
         <>
-          <Heading label={t('learn.freeElsewhere')} />
-          <Rows>
-            {outside.map((course, index) => (
-              <View key={course.id}>
-                {index > 0 ? <Divider /> : null}
-                <CourseRow course={course} />
-              </View>
-            ))}
-          </Rows>
+          {view === 'courses' ? resume ? <UpNext course={resume} /> : startWith ? <UpNext course={startWith} fresh /> : null : null}
+          {courses.isPending ? <RowsSkeleton rows={4} /> : null}
+          {courses.isError ? <ErrorState onRetry={() => void courses.refetch()} /> : null}
+          {!courses.isPending && !courses.isError && list.length === 0 ? (
+            <EmptyState icon={view === 'external' ? Globe : GraduationCap} message={t(view === 'external' ? 'learn.noExternal' : 'learn.noCourses')} />
+          ) : null}
+          {list.length ? (
+            <Rows>
+              {list.map((course, index) => (
+                <View key={course.id}>
+                  {index > 0 ? <Divider /> : null}
+                  <CourseRow course={course} />
+                </View>
+              ))}
+            </Rows>
+          ) : null}
         </>
-      ) : null}
-
-      {!courses.isPending && !courses.isError && courses.items.length === 0 ? <EmptyState icon={GraduationCap} message={t('learn.noCourses')} /> : null}
-
-      <Heading label={t('learn.concepts')} />
-      {items.isPending ? <RowsSkeleton rows={3} /> : null}
-      {!items.isPending && concepts.length === 0 ? <EmptyState icon={Article} message={t('learn.empty')} /> : null}
-      {concepts.length ? (
-        <Rows>
-          {concepts.map((concept, index) => (
-            <View key={concept.slug ?? 'none'}>
-              {index > 0 ? <Divider /> : null}
-              <ConceptRow concept={concept} />
-            </View>
-          ))}
-        </Rows>
-      ) : null}
+      )}
     </ScrollView>
   );
 }
@@ -199,10 +197,10 @@ function ConceptRow({ concept }: { concept: Concept }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: space.x5 },
+  scroll: { paddingTop: space.md, paddingBottom: space.x5 },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
-  upNext: { marginHorizontal: layout.screenPadding, marginTop: space.lg, padding: space.lg, borderRadius: radius.md, gap: space.xs },
+  upNext: { marginHorizontal: layout.screenPadding, marginBottom: space.lg, padding: space.lg, borderRadius: radius.md, gap: space.xs },
   upNextFoot: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm },
   go: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   concept: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },

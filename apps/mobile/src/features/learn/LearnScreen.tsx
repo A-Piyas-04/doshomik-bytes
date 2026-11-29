@@ -1,29 +1,32 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useT } from '@/i18n';
+import { useFields } from '@/api/research';
+import { useLang, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { layout } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { LevelMeter } from '../xp/LevelMeter';
-import { ALL } from '../fields';
-import { AreaStrip } from './AreaStrip';
+import { ALL, fieldName } from '../fields';
+import { AreaFilter, FilterNote } from './AreaFilter';
 import { PracticePane } from './PracticePane';
-import { StudyPane } from './StudyPane';
+import { StudyPane, type StudyView } from './StudyPane';
 
 type Pane = 'study' | 'practice';
 
 /**
- * The Learn tab: the title with your level (opens Progress), Study | Practice, and the area strip
- * both panes share.
+ * The Learn tab: the title with your level (opens Progress), then Study | Practice. Study has its
+ * own tabs (Courses, External free, Concepts). The area is a filter, not a tab: one button on
+ * the right of each pane's bar, kept when switching tabs.
  */
 export function LearnScreen() {
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [pane, setPane] = useState<Pane>('study');
+  const [view, setView] = useState<StudyView>('courses');
   const [area, setArea] = useState(ALL);
   const field = area === ALL ? undefined : area;
 
@@ -43,9 +46,48 @@ export function LearnScreen() {
         value={pane}
         onChange={setPane}
       />
-      <AreaStrip value={area} onChange={setArea} />
-      <View style={[styles.rule, { backgroundColor: colors.divider }]} />
-      {pane === 'study' ? <StudyPane field={field} /> : <PracticePane field={field} />}
+      {pane === 'study' ? (
+        <>
+          <View style={[styles.bar, { borderBottomColor: colors.divider }]}>
+            <SegmentedTabs
+              stretch={false}
+              style={styles.subTabs}
+              options={[
+                { value: 'courses', label: t('learn.courses') },
+                { value: 'external', label: t('learn.externalFree') },
+                { value: 'concepts', label: t('learn.concepts') },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+            <AreaFilter value={area} onChange={setArea} />
+          </View>
+          <FilterNote value={area} onClear={() => setArea(ALL)} />
+          <StudyPane view={view} field={field} />
+        </>
+      ) : (
+        <>
+          <PracticeBar area={area} onArea={setArea} />
+          <PracticePane field={field} />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Practice's bar: what the questions are drawn from, and the area filter. */
+function PracticeBar({ area, onArea }: { area: string; onArea: (area: string) => void }) {
+  const t = useT();
+  const lang = useLang();
+  const colors = useColors();
+  const fields = useFields();
+  const current = fields.data?.find((f) => f.slug === area);
+  return (
+    <View style={[styles.bar, styles.practiceBar, { borderBottomColor: colors.divider }]}>
+      <AppText variant="label" tone="textSecondary" style={styles.flex}>
+        {current ? t('practice.fromArea', { area: fieldName(current, lang) }) : t('practice.fromAll')}
+      </AppText>
+      <AreaFilter value={area} onChange={onArea} />
     </View>
   );
 }
@@ -58,8 +100,7 @@ export function PracticeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('practice.title')} divider={false} />
-      <AreaStrip value={area} onChange={setArea} />
-      <View style={[styles.rule, { backgroundColor: colors.divider }]} />
+      <PracticeBar area={area} onArea={setArea} />
       <PracticePane field={area === ALL ? undefined : area} />
     </View>
   );
@@ -67,6 +108,9 @@ export function PracticeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, height: 58 },
-  rule: { height: StyleSheet.hairlineWidth },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingRight: layout.screenPadding, borderBottomWidth: StyleSheet.hairlineWidth },
+  subTabs: { flex: 1, borderBottomWidth: 0 },
+  practiceBar: { paddingLeft: layout.screenPadding, height: 52, gap: space.md },
 });
