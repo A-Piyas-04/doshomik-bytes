@@ -81,7 +81,7 @@ and FFmpeg on `PATH`.
 
 The phone and this computer must be on the same Wi-Fi. `EXPO_PUBLIC_API_URL` in
 `apps/mobile/.env` and `PUBLIC_URL` in `apps/api/.env` must both point at this computer's LAN IP
-(currently `http://192.168.0.100:3000`). If the IP changes after a reboot, run `ipconfig` and update
+(currently `http://192.168.0.101:3000`). If the IP changes after a reboot, run `ipconfig` and update
 both. If the app loads but cannot reach the API, allow the ports once in an Administrator
 PowerShell:
 
