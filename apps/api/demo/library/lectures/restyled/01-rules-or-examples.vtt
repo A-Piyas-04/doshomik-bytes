@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.500
+Nobody wrote the rules for
+
+2
+00:00:01.500 --> 00:00:03.240
+spotting a cat in a photo.
+
+3
+00:00:03.240 --> 00:00:05.040
+Not one line of them.
+
+4
+00:00:05.401 --> 00:00:06.781
+See, a normal program
+
+5
+00:00:06.781 --> 00:00:08.661
+works like a recipe.
+
+6
+00:00:08.661 --> 00:00:10.321
+A person writes the rules,
+
+7
+00:00:10.321 --> 00:00:11.821
+the computer follows them,
+
+8
+00:00:11.821 --> 00:00:13.621
+and out comes an answer.
+
+9
+00:00:14.096 --> 00:00:14.776
+Machine learning
+
+10
+00:00:14.776 --> 00:00:16.496
+flips that around.
+
+11
+00:00:16.496 --> 00:00:17.696
+You give it examples with the
+
+12
+00:00:17.696 --> 00:00:19.396
+right answers attached,
+
+13
+00:00:19.396 --> 00:00:20.096
+and it works out the
+
+14
+00:00:20.096 --> 00:00:21.596
+rules by itself.
+
+15
+00:00:22.175 --> 00:00:23.555
+Show a model ten thousand
+
+16
+00:00:23.555 --> 00:00:24.415
+photos labelled
+
+17
+00:00:24.415 --> 00:00:26.415
+cat or not cat.
+
+18
+00:00:26.415 --> 00:00:28.155
+Every time it guesses wrong,
+
+19
+00:00:28.155 --> 00:00:29.515
+it adjusts a little.
+
+20
+00:00:29.910 --> 00:00:31.290
+After enough examples,
+
+21
+00:00:31.290 --> 00:00:32.710
+it can label a photo it has
+
+22
+00:00:32.710 --> 00:00:34.170
+never seen before.
+
+23
+00:00:34.170 --> 00:00:35.590
+That's the real goal:
+
+24
+00:00:35.590 --> 00:00:37.290
+doing well on new data.
+
+25
+00:00:37.862 --> 00:00:39.442
+Nobody writes the rules.
+
+26
+00:00:39.442 --> 00:00:40.382
+They're learned.
+
+27
+00:00:40.382 --> 00:00:41.782
+And that's exactly why it's
+
+28
+00:00:41.782 --> 00:00:43.082
+called machine learning!

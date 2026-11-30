@@ -1,0 +1,137 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.540
+Slide a three by three filter
+
+2
+00:00:01.540 --> 00:00:03.480
+over a five by five image,
+
+3
+00:00:03.480 --> 00:00:04.560
+and the output shrinks
+
+4
+00:00:04.560 --> 00:00:05.940
+to three by three.
+
+5
+00:00:05.940 --> 00:00:06.820
+Why?
+
+6
+00:00:07.300 --> 00:00:08.260
+The filter can't hang
+
+7
+00:00:08.260 --> 00:00:09.320
+off the edge,
+
+8
+00:00:09.320 --> 00:00:10.520
+so it only fits in three
+
+9
+00:00:10.520 --> 00:00:11.800
+positions across,
+
+10
+00:00:11.800 --> 00:00:13.020
+and three down.
+
+11
+00:00:13.498 --> 00:00:14.998
+Padding fixes that.
+
+12
+00:00:14.998 --> 00:00:16.378
+Add a border of zeros,
+
+13
+00:00:16.378 --> 00:00:17.578
+and the filter can sit on
+
+14
+00:00:17.578 --> 00:00:19.258
+the edge pixels too.
+
+15
+00:00:19.258 --> 00:00:20.318
+Now the output stays
+
+16
+00:00:20.318 --> 00:00:21.958
+five by five.
+
+17
+00:00:22.458 --> 00:00:24.358
+Stride is the step size.
+
+18
+00:00:24.358 --> 00:00:25.658
+With a stride of one,
+
+19
+00:00:25.658 --> 00:00:26.698
+the filter moves one
+
+20
+00:00:26.698 --> 00:00:28.298
+pixel at a time.
+
+21
+00:00:28.691 --> 00:00:29.931
+With a stride of two,
+
+22
+00:00:29.931 --> 00:00:31.431
+it jumps two pixels,
+
+23
+00:00:31.431 --> 00:00:32.591
+and the output is about
+
+24
+00:00:32.591 --> 00:00:33.991
+half as wide.
+
+25
+00:00:33.991 --> 00:00:34.971
+That's a cheap way
+
+26
+00:00:34.971 --> 00:00:36.291
+to shrink an image.
+
+27
+00:00:36.943 --> 00:00:38.783
+The output size is the input,
+
+28
+00:00:38.783 --> 00:00:40.203
+plus twice the padding,
+
+29
+00:00:40.203 --> 00:00:41.723
+minus the filter size,
+
+30
+00:00:41.723 --> 00:00:42.983
+divided by the stride,
+
+31
+00:00:42.983 --> 00:00:44.023
+plus one.
+
+32
+00:00:44.023 --> 00:00:44.843
+Two knobs,
+
+33
+00:00:44.843 --> 00:00:45.863
+and you control the shape
+
+34
+00:00:45.863 --> 00:00:47.143
+of every layer!

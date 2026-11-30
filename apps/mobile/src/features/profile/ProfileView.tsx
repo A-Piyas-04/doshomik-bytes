@@ -26,6 +26,7 @@ import { PostTile } from '../explore/PostTile';
 import { STEP_LABEL } from '../research/ReadingDots';
 import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
+import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
 
 type Tab = 'posts' | 'research';
@@ -180,20 +181,28 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   );
 }
 
-/** "Level 3 · Explorer": the level and the alias the person shows. Yours opens Progress. */
+/** The emblem of the alias the person shows, then "Level 3 · Explorer". Yours opens Progress. */
 function LevelLine({ xp, mine }: { xp: XpSummary; mine: boolean }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
-  const line = (
+  const text = (
     <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
       {t('xp.levelLine', { n: xp.level, alias: localName(xp.title, lang) })}
     </AppText>
   );
-  if (!mine) return line;
+  const emblem = <Emblem slug={xp.title.slug} size={28} />;
+  if (!mine)
+    return (
+      <View style={styles.levelLine}>
+        {emblem}
+        {text}
+      </View>
+    );
   return (
     <Tap onPress={go.progress} hitSlop={8} style={styles.levelLine} accessibilityLabel={t('xp.openProgress', { n: xp.level, xp: xp.total })}>
-      {line}
+      {emblem}
+      {text}
       <CaretRight size={12} weight="bold" color={colors.highlightText} />
     </Tap>
   );
@@ -287,7 +296,7 @@ const styles = StyleSheet.create({
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center' },
   bio: { gap: 2 },
-  levelLine: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
+  levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', marginVertical: space.xxs },
   cell: { paddingHorizontal: GAP / 2 },
   research: { paddingBottom: space.x4 },
   statsRow: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space.lg },

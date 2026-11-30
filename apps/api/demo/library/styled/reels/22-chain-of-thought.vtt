@@ -1,0 +1,81 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.960
+A tricky maths question.
+
+2
+00:00:01.960 --> 00:00:03.840
+The model answers instantly,
+
+3
+00:00:03.840 --> 00:00:05.260
+and gets it wrong.
+
+4
+00:00:05.758 --> 00:00:06.958
+Now ask it to think
+
+5
+00:00:06.958 --> 00:00:08.178
+step by step,
+
+6
+00:00:08.178 --> 00:00:09.638
+before it answers.
+
+7
+00:00:10.262 --> 00:00:11.362
+It writes out the steps
+
+8
+00:00:11.362 --> 00:00:12.382
+in between,
+
+9
+00:00:12.382 --> 00:00:13.682
+and each step builds
+
+10
+00:00:13.682 --> 00:00:14.922
+on the last.
+
+11
+00:00:15.436 --> 00:00:16.656
+Accuracy on reasoning
+
+12
+00:00:16.656 --> 00:00:18.216
+problems jumps,
+
+13
+00:00:18.216 --> 00:00:19.956
+sometimes dramatically!
+
+14
+00:00:20.672 --> 00:00:22.132
+Writing the steps gives
+
+15
+00:00:22.132 --> 00:00:23.032
+the model more
+
+16
+00:00:23.032 --> 00:00:24.572
+room to compute,
+
+17
+00:00:24.572 --> 00:00:26.432
+one token at a time.
+
+18
+00:00:27.086 --> 00:00:28.066
+Sometimes the best
+
+19
+00:00:28.066 --> 00:00:28.986
+prompt is simply:
+
+20
+00:00:28.986 --> 00:00:31.066
+think step by step.

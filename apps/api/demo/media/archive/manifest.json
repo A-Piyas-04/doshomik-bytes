@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "principal-component-analysis",
+    "title": "PCA: keep what matters, drop the rest",
+    "topic": "Principal component analysis",
+    "body": "PCA finds the directions where data spreads the most. Keeping the top few keeps most of the information in far fewer numbers.",
+    "video": "archive/principal-component-analysis.mp4",
+    "poster": "archive/principal-component-analysis.jpg",
+    "width": 864,
+    "height": 1080,
+    "duration_ms": 32236,
+    "size_bytes": 2916549
+  }
+]

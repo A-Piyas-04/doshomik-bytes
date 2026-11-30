@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.620
+One attention head can
+
+2
+00:00:01.620 --> 00:00:03.100
+only focus on one kind of
+
+3
+00:00:03.100 --> 00:00:04.980
+relationship at a time.
+
+4
+00:00:04.980 --> 00:00:06.960
+So Transformers use many.
+
+5
+00:00:07.387 --> 00:00:08.467
+Multi-head attention
+
+6
+00:00:08.467 --> 00:00:10.127
+runs several attention
+
+7
+00:00:10.127 --> 00:00:12.287
+heads side by side.
+
+8
+00:00:12.287 --> 00:00:13.607
+The original Transformer
+
+9
+00:00:13.607 --> 00:00:14.847
+used eight.
+
+10
+00:00:15.245 --> 00:00:17.165
+Each head has its own query,
+
+11
+00:00:17.165 --> 00:00:18.905
+key and value weights,
+
+12
+00:00:18.905 --> 00:00:20.265
+so each one learns to look
+
+13
+00:00:20.265 --> 00:00:21.725
+for something different.
+
+14
+00:00:22.253 --> 00:00:23.173
+One head might link
+
+15
+00:00:23.173 --> 00:00:24.973
+a verb to its subject.
+
+16
+00:00:24.973 --> 00:00:26.013
+Another might track the
+
+17
+00:00:26.013 --> 00:00:27.533
+word right before.
+
+18
+00:00:27.533 --> 00:00:28.853
+Another, which noun
+
+19
+00:00:28.853 --> 00:00:30.713
+a pronoun points to.
+
+20
+00:00:31.151 --> 00:00:32.011
+Each head works in
+
+21
+00:00:32.011 --> 00:00:33.331
+a smaller space,
+
+22
+00:00:33.331 --> 00:00:35.051
+so eight small heads cost about
+
+23
+00:00:35.051 --> 00:00:37.011
+the same as one big one.
+
+24
+00:00:37.560 --> 00:00:38.580
+Their outputs are joined
+
+25
+00:00:38.580 --> 00:00:39.260
+back together,
+
+26
+00:00:39.260 --> 00:00:41.420
+and mixed by one more layer.
+
+27
+00:00:41.420 --> 00:00:42.100
+Many views,
+
+28
+00:00:42.100 --> 00:00:43.820
+combined into one!

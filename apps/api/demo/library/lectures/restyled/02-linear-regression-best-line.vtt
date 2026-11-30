@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.020
+Bigger flats cost more rent.
+
+2
+00:00:02.020 --> 00:00:03.520
+Can a computer learn exactly
+
+3
+00:00:03.520 --> 00:00:04.840
+how much more?
+
+4
+00:00:05.226 --> 00:00:06.766
+Put every flat on a chart:
+
+5
+00:00:06.766 --> 00:00:08.246
+size along the bottom,
+
+6
+00:00:08.246 --> 00:00:09.486
+rent going up.
+
+7
+00:00:09.486 --> 00:00:10.766
+The dots drift upward,
+
+8
+00:00:10.766 --> 00:00:12.226
+roughly in a line.
+
+9
+00:00:12.640 --> 00:00:13.420
+Linear regression
+
+10
+00:00:13.420 --> 00:00:15.000
+finds that line.
+
+11
+00:00:15.000 --> 00:00:18.280
+y = w·x + b.
+
+12
+00:00:18.280 --> 00:00:20.140
+The weight w is the slope,
+
+13
+00:00:20.140 --> 00:00:21.000
+and b is where the
+
+14
+00:00:21.000 --> 00:00:22.120
+line starts.
+
+15
+00:00:22.668 --> 00:00:24.188
+Training tries a line,
+
+16
+00:00:24.188 --> 00:00:25.368
+measures how far each
+
+17
+00:00:25.368 --> 00:00:26.308
+dot sits from it,
+
+18
+00:00:26.308 --> 00:00:28.348
+then nudges w and b to
+
+19
+00:00:28.348 --> 00:00:29.788
+shrink those gaps.
+
+20
+00:00:30.283 --> 00:00:31.103
+Repeat that a few
+
+21
+00:00:31.103 --> 00:00:32.143
+hundred times,
+
+22
+00:00:32.143 --> 00:00:33.243
+and the line settles
+
+23
+00:00:33.243 --> 00:00:34.123
+right through the middle
+
+24
+00:00:34.123 --> 00:00:35.243
+of the cloud.
+
+25
+00:00:35.859 --> 00:00:37.739
+Now give it a new flat size,
+
+26
+00:00:37.739 --> 00:00:38.319
+read the answer
+
+27
+00:00:38.319 --> 00:00:39.339
+off the line,
+
+28
+00:00:39.339 --> 00:00:41.039
+and you've got a prediction.
+
+29
+00:00:41.039 --> 00:00:42.159
+Simple, and still used
+
+30
+00:00:42.159 --> 00:00:43.099
+everywhere!

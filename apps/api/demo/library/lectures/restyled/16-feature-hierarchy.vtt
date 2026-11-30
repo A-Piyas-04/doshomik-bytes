@@ -1,0 +1,97 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.680
+Nobody tells a CNN
+
+2
+00:00:01.680 --> 00:00:02.960
+to look for eyes.
+
+3
+00:00:02.960 --> 00:00:04.420
+It finds them anyway.
+
+4
+00:00:04.832 --> 00:00:05.992
+Researchers looked inside
+
+5
+00:00:05.992 --> 00:00:07.812
+trained networks to see what
+
+6
+00:00:07.812 --> 00:00:09.532
+makes each filter fire.
+
+7
+00:00:09.964 --> 00:00:11.044
+The first layers respond
+
+8
+00:00:11.044 --> 00:00:12.444
+to simple things:
+
+9
+00:00:12.444 --> 00:00:13.964
+edges, lines,
+
+10
+00:00:13.964 --> 00:00:15.404
+and patches of colour.
+
+11
+00:00:15.830 --> 00:00:16.790
+The middle layers combine
+
+12
+00:00:16.790 --> 00:00:17.770
+those edges into
+
+13
+00:00:17.770 --> 00:00:19.330
+textures and shapes,
+
+14
+00:00:19.330 --> 00:00:20.350
+like fur,
+
+15
+00:00:20.350 --> 00:00:22.744
+wheels, circles and grids.
+
+16
+00:00:23.044 --> 00:00:24.164
+The deepest layers respond
+
+17
+00:00:24.164 --> 00:00:26.064
+to whole parts and objects:
+
+18
+00:00:26.064 --> 00:00:27.184
+eyes, faces,
+
+19
+00:00:27.184 --> 00:00:29.144
+the door of a car.
+
+20
+00:00:29.699 --> 00:00:31.419
+Each layer builds on the last,
+
+21
+00:00:31.419 --> 00:00:33.360
+from edges up to objects.
+
+22
+00:00:33.360 --> 00:00:34.439
+That hierarchy is learned
+
+23
+00:00:34.439 --> 00:00:35.720
+from data alone,
+
+24
+00:00:35.720 --> 00:00:38.399
+and it's why CNNs work so well!

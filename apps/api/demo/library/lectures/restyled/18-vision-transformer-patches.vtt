@@ -1,0 +1,117 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.240
+In 2020,
+
+2
+00:00:01.240 --> 00:00:02.420
+researchers fed images
+
+3
+00:00:02.420 --> 00:00:03.720
+to a Transformer,
+
+4
+00:00:03.720 --> 00:00:05.420
+the model built for text.
+
+5
+00:00:05.420 --> 00:00:06.520
+And it worked!
+
+6
+00:00:07.003 --> 00:00:08.163
+The trick is to cut the
+
+7
+00:00:08.163 --> 00:00:09.883
+image into patches.
+
+8
+00:00:09.883 --> 00:00:12.283
+A 224 pixel image becomes
+
+9
+00:00:12.283 --> 00:00:13.223
+a grid of fourteen
+
+10
+00:00:13.223 --> 00:00:15.183
+by fourteen patches,
+
+11
+00:00:15.183 --> 00:00:17.343
+each sixteen pixels wide.
+
+12
+00:00:17.810 --> 00:00:19.310
+Each patch is flattened and
+
+13
+00:00:19.310 --> 00:00:20.730
+turned into a vector,
+
+14
+00:00:20.730 --> 00:00:22.130
+just like a word becomes
+
+15
+00:00:22.130 --> 00:00:23.862
+a token embedding.
+
+16
+00:00:24.212 --> 00:00:25.452
+Then a position is added
+
+17
+00:00:25.452 --> 00:00:26.392
+to each one,
+
+18
+00:00:26.392 --> 00:00:27.592
+so the model knows where
+
+19
+00:00:27.592 --> 00:00:29.172
+that patch came from.
+
+20
+00:00:29.515 --> 00:00:31.335
+Now attention lets every patch
+
+21
+00:00:31.335 --> 00:00:32.955
+look at every other patch,
+
+22
+00:00:32.955 --> 00:00:34.155
+even ones on the far
+
+23
+00:00:34.155 --> 00:00:35.495
+side of the image.
+
+24
+00:00:36.168 --> 00:00:37.568
+With enough training data,
+
+25
+00:00:37.568 --> 00:00:38.748
+these Vision Transformers
+
+26
+00:00:38.748 --> 00:00:41.368
+match or beat CNNs.
+
+27
+00:00:41.368 --> 00:00:42.368
+An image really is
+
+28
+00:00:42.368 --> 00:00:43.328
+worth sixteen by
+
+29
+00:00:43.328 --> 00:00:44.588
+sixteen words!

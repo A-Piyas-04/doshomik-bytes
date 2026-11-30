@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:00.940
+Nobody labelled
+
+2
+00:00:00.940 --> 00:00:02.080
+these points.
+
+3
+00:00:02.080 --> 00:00:03.080
+Can a computer still
+
+4
+00:00:03.080 --> 00:00:04.360
+find the groups?
+
+5
+00:00:04.844 --> 00:00:06.244
+K-means starts by dropping
+
+6
+00:00:06.244 --> 00:00:08.244
+k centres at random.
+
+7
+00:00:08.244 --> 00:00:09.984
+Here, three of them.
+
+8
+00:00:10.363 --> 00:00:12.103
+Every point joins the centre
+
+9
+00:00:12.103 --> 00:00:14.053
+that is closest to it.
+
+10
+00:00:14.403 --> 00:00:16.083
+Then each centre moves to
+
+11
+00:00:16.083 --> 00:00:17.523
+the middle of its group.
+
+12
+00:00:17.925 --> 00:00:18.945
+Join, move,
+
+13
+00:00:18.945 --> 00:00:20.345
+join, move.
+
+14
+00:00:20.345 --> 00:00:21.425
+After a few rounds,
+
+15
+00:00:21.425 --> 00:00:23.045
+nothing changes anymore.
+
+16
+00:00:23.778 --> 00:00:24.878
+Three clean groups,
+
+17
+00:00:24.878 --> 00:00:26.698
+found without a single label.
+
+18
+00:00:26.698 --> 00:00:27.758
+That's unsupervised
+
+19
+00:00:27.758 --> 00:00:28.638
+learning!

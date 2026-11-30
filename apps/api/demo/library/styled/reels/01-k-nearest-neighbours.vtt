@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.840
+Want to know what something is?
+
+2
+00:00:01.840 --> 00:00:03.900
+Look at what sits closest to it.
+
+3
+00:00:04.269 --> 00:00:06.149
+That is k-nearest neighbours.
+
+4
+00:00:06.149 --> 00:00:07.249
+Every example you know
+
+5
+00:00:07.249 --> 00:00:08.189
+sits on a map,
+
+6
+00:00:08.189 --> 00:00:09.769
+placed by its features.
+
+7
+00:00:10.329 --> 00:00:11.629
+A new point arrives.
+
+8
+00:00:11.629 --> 00:00:13.549
+We find the k closest examples.
+
+9
+00:00:13.549 --> 00:00:14.929
+Say, five of them.
+
+10
+00:00:15.321 --> 00:00:16.221
+Three of them are circles,
+
+11
+00:00:16.221 --> 00:00:17.961
+two are triangles.
+
+12
+00:00:17.961 --> 00:00:19.001
+The majority wins,
+
+13
+00:00:19.001 --> 00:00:20.901
+so the new point is a circle.
+
+14
+00:00:21.445 --> 00:00:22.665
+Pick k too small,
+
+15
+00:00:22.665 --> 00:00:23.565
+and one odd neighbour
+
+16
+00:00:23.565 --> 00:00:24.805
+can fool you.
+
+17
+00:00:24.805 --> 00:00:25.985
+Pick it too large,
+
+18
+00:00:25.985 --> 00:00:27.025
+and the far away crowd
+
+19
+00:00:27.025 --> 00:00:28.645
+drowns out the locals.
+
+20
+00:00:29.393 --> 00:00:30.513
+No training at all,
+
+21
+00:00:30.513 --> 00:00:31.353
+just remembering and
+
+22
+00:00:31.353 --> 00:00:32.573
+measuring distance.
+
+23
+00:00:32.573 --> 00:00:34.753
+Simple, and surprisingly good!

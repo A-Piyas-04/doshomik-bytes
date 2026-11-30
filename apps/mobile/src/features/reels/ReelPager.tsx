@@ -2,7 +2,7 @@ import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useDeletePost, useMe, useToggleLike, useToggleSavePost } from '@/api/social';
@@ -27,7 +27,8 @@ const WHITE = '#FFFFFF';
  * app goes to the background.
  */
 export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEndReached?: () => void; header?: React.ReactNode }) {
-  const [height, setHeight] = useState(0);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const { width, height } = frame;
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(false);
   const focused = useIsFocused();
@@ -46,17 +47,24 @@ export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEn
     ({ item, index }: { item: Post; index: number }) => (
       <ReelItem
         post={item}
+        width={width}
         height={height}
         state={Math.abs(index - active) > 1 ? 'far' : index === active && focused && foreground ? 'playing' : 'ready'}
         muted={muted}
         onToggleMute={() => setMuted((m) => !m)}
       />
     ),
-    [active, focused, foreground, height, muted],
+    [active, focused, foreground, width, height, muted],
   );
 
   return (
-    <View style={styles.root} onLayout={(e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height)}>
+    <View
+      style={styles.root}
+      onLayout={(e: LayoutChangeEvent) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setFrame((f) => (f.width === w && f.height === h ? f : { width: w, height: h }));
+      }}
+    >
       {height > 0 ? (
         <FlatList
           data={posts}
@@ -83,7 +91,7 @@ export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEn
 
 type ItemState = 'playing' | 'ready' | 'far';
 
-const ReelItem = memo(function ReelItem({ post, height, state, muted, onToggleMute }: { post: Post; height: number; state: ItemState; muted: boolean; onToggleMute: () => void }) {
+const ReelItem = memo(function ReelItem({ post, width, height, state, muted, onToggleMute }: { post: Post; width: number; height: number; state: ItemState; muted: boolean; onToggleMute: () => void }) {
   const t = useT();
   const me = useMe();
   const like = useToggleLike();
@@ -93,11 +101,22 @@ const ReelItem = memo(function ReelItem({ post, height, state, muted, onToggleMu
   const name = post.author.display_name ?? post.author.username;
   const url = post.media?.url;
   const poster = post.media?.thumbnail_url;
+  const stage = useStage(post.media?.width, post.media?.height, width, height);
 
   return (
-    <View style={{ height, backgroundColor: '#000' }}>
-      {poster ? <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      {url && state !== 'far' ? <ReelVideo uri={url} playing={state === 'playing'} muted={muted} onToggleMute={onToggleMute} /> : null}
+    <View style={{ width, height, backgroundColor: '#000' }}>
+      {poster ? (
+        <>
+          {/* The reel's own frame, blurred, fills whatever the video does not cover: a 4:5 clip in a
+              taller screen would otherwise sit between dead black bars. */}
+          <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
+          <View style={styles.backdropShade} pointerEvents="none" />
+          <View style={styles.stage} pointerEvents="none">
+            <Image source={{ uri: poster }} style={stage} contentFit="cover" />
+          </View>
+        </>
+      ) : null}
+      {url && state !== 'far' ? <ReelVideo uri={url} stage={stage} playing={state === 'playing'} muted={muted} onToggleMute={onToggleMute} /> : null}
 
       <View style={[styles.scrim, { experimental_backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0))' }]} pointerEvents="none" />
 
@@ -162,7 +181,21 @@ function RailButton({ icon, label, count, onPress }: { icon: React.ReactNode; la
   );
 }
 
-function ReelVideo({ uri, playing, muted, onToggleMute }: { uri: string; playing: boolean; muted: boolean; onToggleMute: () => void }) {
+/**
+ * The box a clip plays in: the largest rectangle of the clip's own shape that fits the screen, so
+ * nothing is ever cropped. A 9:16 clip fills the screen exactly; a 4:5 one keeps its full width and
+ * leaves room above and below for the blurred backdrop. Falls back to 4:5, the shape the reels in
+ * this app are produced at, when a clip's dimensions have not been read yet.
+ */
+function useStage(mediaWidth: number | null | undefined, mediaHeight: number | null | undefined, width: number, height: number) {
+  return useMemo(() => {
+    const aspect = mediaWidth && mediaHeight ? mediaWidth / mediaHeight : 0.8;
+    if (!(width > 0 && height > 0) || !Number.isFinite(aspect) || aspect <= 0) return { width, height };
+    return aspect > width / height ? { width, height: width / aspect } : { width: height * aspect, height };
+  }, [mediaWidth, mediaHeight, width, height]);
+}
+
+function ReelVideo({ uri, stage, playing, muted, onToggleMute }: { uri: string; stage: { width: number; height: number }; playing: boolean; muted: boolean; onToggleMute: () => void }) {
   const t = useT();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
@@ -199,7 +232,9 @@ function ReelVideo({ uri, playing, muted, onToggleMute }: { uri: string; playing
 
   return (
     <>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} surfaceType="textureView" />
+      <View style={styles.stage} pointerEvents="none">
+        <VideoView player={player} style={stage} contentFit="cover" nativeControls={false} surfaceType="textureView" />
+      </View>
       <Tap feedback="none" onPress={toggle} style={StyleSheet.absoluteFill} accessibilityLabel={paused ? t('reels.play') : t('reels.pause')}>
         <Animated.View style={[styles.flash, flashStyle]} pointerEvents="none">
           {paused ? <Pause size={56} weight="fill" color={WHITE} /> : <Play size={56} weight="fill" color={WHITE} />}
@@ -217,6 +252,8 @@ function ReelVideo({ uri, playing, muted, onToggleMute }: { uri: string; playing
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
+  stage: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  backdropShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 },
   rail: { position: 'absolute', right: space.sm, bottom: space.x4, alignItems: 'center', gap: space.lg },
   railButton: { alignItems: 'center', minWidth: 44, minHeight: 44, justifyContent: 'center', gap: 2 },

@@ -1,0 +1,85 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.940
+To understand a sentence,
+
+2
+00:00:01.940 --> 00:00:02.780
+you have to remember
+
+3
+00:00:02.780 --> 00:00:04.340
+the words before.
+
+4
+00:00:04.828 --> 00:00:06.268
+A recurrent neural network
+
+5
+00:00:06.268 --> 00:00:08.248
+reads one word at a time,
+
+6
+00:00:08.248 --> 00:00:10.088
+and keeps a hidden state:
+
+7
+00:00:10.088 --> 00:00:11.548
+a small memory.
+
+8
+00:00:12.049 --> 00:00:13.189
+Each new word updates
+
+9
+00:00:13.189 --> 00:00:14.409
+that memory,
+
+10
+00:00:14.409 --> 00:00:15.609
+and the memory is passed
+
+11
+00:00:15.609 --> 00:00:17.349
+on to the next step.
+
+12
+00:00:17.886 --> 00:00:19.626
+But over long sentences,
+
+13
+00:00:19.626 --> 00:00:21.986
+the early words fade away.
+
+14
+00:00:21.986 --> 00:00:22.986
+The gradients vanish
+
+15
+00:00:22.986 --> 00:00:24.506
+on the way back.
+
+16
+00:00:24.946 --> 00:00:26.786
+LSTMs added gates that
+
+17
+00:00:26.786 --> 00:00:28.246
+decide what to keep,
+
+18
+00:00:28.246 --> 00:00:29.686
+and what to forget.
+
+19
+00:00:30.260 --> 00:00:31.240
+Transformers replaced
+
+20
+00:00:31.240 --> 00:00:32.820
+them for most text,
+
+21
+00:00:32.820 --> 00:00:35.560
+but the idea of memory lives on!

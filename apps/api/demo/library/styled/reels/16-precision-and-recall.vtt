@@ -1,0 +1,105 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.600
+Your model found ten cats.
+
+2
+00:00:01.600 --> 00:00:02.220
+Eight of them really
+
+3
+00:00:02.220 --> 00:00:03.060
+were cats.
+
+4
+00:00:03.060 --> 00:00:04.160
+Is that good?
+
+5
+00:00:04.633 --> 00:00:05.413
+Precision asks:
+
+6
+00:00:05.413 --> 00:00:06.833
+of everything I flagged,
+
+7
+00:00:06.833 --> 00:00:07.833
+how much was right?
+
+8
+00:00:07.833 --> 00:00:09.473
+Here, eight out of ten.
+
+9
+00:00:09.955 --> 00:00:10.775
+Recall asks:
+
+10
+00:00:10.775 --> 00:00:12.075
+of all the real cats,
+
+11
+00:00:12.075 --> 00:00:13.395
+how many did I find?
+
+12
+00:00:13.395 --> 00:00:14.575
+If there were sixteen,
+
+13
+00:00:14.575 --> 00:00:15.835
+that's only half.
+
+14
+00:00:16.445 --> 00:00:17.225
+Push for one,
+
+15
+00:00:17.225 --> 00:00:18.765
+and the other often drops.
+
+16
+00:00:18.765 --> 00:00:19.865
+Flag everything,
+
+17
+00:00:19.865 --> 00:00:21.205
+and recall is perfect,
+
+18
+00:00:21.205 --> 00:00:22.725
+but precision crashes.
+
+19
+00:00:23.354 --> 00:00:24.454
+A cancer screen cares
+
+20
+00:00:24.454 --> 00:00:25.954
+most about recall.
+
+21
+00:00:25.954 --> 00:00:27.414
+A spam filter cares most
+
+22
+00:00:27.414 --> 00:00:28.594
+about precision.
+
+23
+00:00:29.332 --> 00:00:30.552
+Always ask which mistake
+
+24
+00:00:30.552 --> 00:00:31.612
+costs more.
+
+25
+00:00:31.612 --> 00:00:32.232
+That's how you pick
+
+26
+00:00:32.232 --> 00:00:33.192
+your metric!

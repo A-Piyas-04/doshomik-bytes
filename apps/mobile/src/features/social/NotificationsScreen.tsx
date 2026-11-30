@@ -17,6 +17,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
 
 const TEXT: Record<string, MessageKey> = {
@@ -114,7 +115,8 @@ const NotificationRow = memo(function NotificationRow({ n, onOpen }: { n: Notifi
       : t(key, { name: n.actor.username });
   return (
     <Tap feedback="fill" onPress={() => onOpen(n)} style={[styles.row, { backgroundColor: n.is_read ? colors.surface : colors.accentWash }]} accessibilityLabel={text}>
-      <Avatar url={n.actor.avatar_url} name={name} size={48} />
+      {/* A level or alias is yours, so its emblem stands where the actor's avatar would. */}
+      {n.type === 'title_unlocked' && n.title ? <Emblem slug={n.title.slug} level={n.title.level} size={48} /> : <Avatar url={n.actor.avatar_url} name={name} size={48} />}
       <View style={styles.flex}>
         <AppText variant="body" weight={n.is_read ? 'regular' : 'medium'} numberOfLines={3}>
           {text}

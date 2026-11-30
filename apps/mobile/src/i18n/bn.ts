@@ -487,6 +487,11 @@ export const bn: Record<MessageKey, string> = {
   'xp.fromTeam': 'টিমের পক্ষ থেকে',
   'xp.aliasSaved': 'উপাধি বদলানো হয়েছে',
   'xp.openProgress': 'লেভেল {n}, {xp} XP। আপনার অগ্রগতি খোলে',
+  'xp.congrats': 'অভিনন্দন!',
+  'xp.levelUpA11y': 'অভিনন্দন! লেভেল {n}: {alias}',
+  'xp.gainedToNext': '+{n} XP · লেভেল {level}-এ যেতে আরও {left} XP',
+  'xp.reachedLevel': 'লেভেল {n}-এ পৌঁছেছেন',
+  'xp.levelCaption': 'লেভেল {n} · {xp} XP',
 
   // ----- Explore and search -----
   'explore.title': 'এক্সপ্লোর',

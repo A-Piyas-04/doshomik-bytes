@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.000
+How does a computer
+
+2
+00:00:01.000 --> 00:00:02.140
+know that king and
+
+3
+00:00:02.140 --> 00:00:03.960
+queen are related?
+
+4
+00:00:04.537 --> 00:00:06.397
+Each word becomes a vector:
+
+5
+00:00:06.397 --> 00:00:06.957
+an arrow,
+
+6
+00:00:06.957 --> 00:00:09.217
+pointing somewhere in space.
+
+7
+00:00:09.852 --> 00:00:11.932
+Cosine similarity measures the
+
+8
+00:00:11.932 --> 00:00:14.152
+angle between two arrows.
+
+9
+00:00:14.152 --> 00:00:16.392
+It ignores how long they are.
+
+10
+00:00:16.747 --> 00:00:17.647
+Pointing the same
+
+11
+00:00:17.647 --> 00:00:18.787
+way gives one.
+
+12
+00:00:18.787 --> 00:00:20.927
+At a right angle gives zero.
+
+13
+00:00:20.927 --> 00:00:23.147
+Opposite gives minus one.
+
+14
+00:00:23.616 --> 00:00:24.976
+King and queen point almost
+
+15
+00:00:24.976 --> 00:00:26.296
+the same way.
+
+16
+00:00:26.296 --> 00:00:27.536
+King and banana,
+
+17
+00:00:27.536 --> 00:00:28.816
+not so much.
+
+18
+00:00:29.509 --> 00:00:30.169
+That one number
+
+19
+00:00:30.169 --> 00:00:31.369
+powers search,
+
+20
+00:00:31.369 --> 00:00:31.849
+recommendations
+
+21
+00:00:31.849 --> 00:00:33.529
+and retrieval.
+
+22
+00:00:33.529 --> 00:00:34.549
+Rather elegant,
+
+23
+00:00:34.549 --> 00:00:35.489
+isn’t it?

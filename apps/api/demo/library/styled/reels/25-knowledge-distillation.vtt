@@ -1,0 +1,81 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.840
+A giant model is brilliant,
+
+2
+00:00:01.840 --> 00:00:02.760
+but far too slow
+
+3
+00:00:02.760 --> 00:00:03.960
+for your phone.
+
+4
+00:00:04.434 --> 00:00:06.194
+Knowledge distillation trains
+
+5
+00:00:06.194 --> 00:00:07.514
+a small student model
+
+6
+00:00:07.514 --> 00:00:09.494
+to copy a big teacher.
+
+7
+00:00:09.940 --> 00:00:11.100
+The student doesn't just
+
+8
+00:00:11.100 --> 00:00:12.740
+learn the right answer.
+
+9
+00:00:12.740 --> 00:00:13.960
+It learns the teacher's
+
+10
+00:00:13.960 --> 00:00:15.300
+full probabilities.
+
+11
+00:00:16.038 --> 00:00:17.518
+Those soft answers hold
+
+12
+00:00:17.518 --> 00:00:18.758
+hidden knowledge:
+
+13
+00:00:18.758 --> 00:00:19.778
+a cat picture looks
+
+14
+00:00:19.778 --> 00:00:21.018
+a bit like a dog,
+
+15
+00:00:21.018 --> 00:00:22.658
+and nothing like a car.
+
+16
+00:00:23.137 --> 00:00:24.637
+The student ends up far better
+
+17
+00:00:24.637 --> 00:00:26.517
+than if it had learned alone.
+
+18
+00:00:27.201 --> 00:00:28.081
+A big teacher,
+
+19
+00:00:28.081 --> 00:00:29.181
+and a small student who
+
+20
+00:00:29.181 --> 00:00:30.641
+is nearly as smart!

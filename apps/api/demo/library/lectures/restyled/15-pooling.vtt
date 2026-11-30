@@ -1,0 +1,117 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.000
+A cat is still a cat if it moves
+
+2
+00:00:02.000 --> 00:00:03.780
+two pixels to the left.
+
+3
+00:00:03.780 --> 00:00:04.860
+Pooling helps a network
+
+4
+00:00:04.860 --> 00:00:06.260
+understand that.
+
+5
+00:00:06.658 --> 00:00:07.558
+Max pooling looks
+
+6
+00:00:07.558 --> 00:00:08.778
+at small windows,
+
+7
+00:00:08.778 --> 00:00:10.418
+usually two by two,
+
+8
+00:00:10.418 --> 00:00:11.558
+and keeps only the biggest
+
+9
+00:00:11.558 --> 00:00:12.998
+value in each.
+
+10
+00:00:13.430 --> 00:00:14.090
+Here: one,
+
+11
+00:00:14.090 --> 00:00:14.490
+three, five,
+
+12
+00:00:14.490 --> 00:00:16.510
+two. The biggest is five,
+
+13
+00:00:16.510 --> 00:00:18.330
+so five is all that survives.
+
+14
+00:00:19.023 --> 00:00:20.083
+Slide across the whole
+
+15
+00:00:20.083 --> 00:00:21.103
+feature map,
+
+16
+00:00:21.103 --> 00:00:22.543
+and it shrinks to half the width
+
+17
+00:00:22.543 --> 00:00:24.063
+and half the height.
+
+18
+00:00:24.063 --> 00:00:25.443
+A quarter of the numbers,
+
+19
+00:00:25.443 --> 00:00:27.583
+but the strongest signals stay.
+
+20
+00:00:27.995 --> 00:00:29.075
+Average pooling keeps
+
+21
+00:00:29.075 --> 00:00:30.715
+the mean instead.
+
+22
+00:00:30.715 --> 00:00:31.895
+It's common right at the
+
+23
+00:00:31.895 --> 00:00:33.035
+end of a network,
+
+24
+00:00:33.035 --> 00:00:34.495
+to squash each feature map
+
+25
+00:00:34.495 --> 00:00:36.015
+down to one number.
+
+26
+00:00:36.584 --> 00:00:37.604
+Less to compute,
+
+27
+00:00:37.604 --> 00:00:38.904
+and a small shift in the image
+
+28
+00:00:38.904 --> 00:00:40.584
+doesn't change the answer.
+
+29
+00:00:40.584 --> 00:00:42.104
+Pooling gives you both!

@@ -1,0 +1,117 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.120
+Before a network learns anything,
+
+2
+00:00:02.120 --> 00:00:02.840
+you have to pick its
+
+3
+00:00:02.840 --> 00:00:04.220
+starting weights.
+
+4
+00:00:04.220 --> 00:00:05.340
+Get that wrong,
+
+5
+00:00:05.340 --> 00:00:07.460
+and it might never learn at all.
+
+6
+00:00:07.978 --> 00:00:09.678
+Set every weight to zero,
+
+7
+00:00:09.678 --> 00:00:11.258
+and every neuron computes
+
+8
+00:00:11.258 --> 00:00:12.638
+the same thing.
+
+9
+00:00:12.638 --> 00:00:14.598
+They stay identical forever.
+
+10
+00:00:15.145 --> 00:00:17.165
+So we start with random weights.
+
+11
+00:00:17.165 --> 00:00:18.405
+But how big?
+
+12
+00:00:18.405 --> 00:00:19.265
+Too large,
+
+13
+00:00:19.265 --> 00:00:20.725
+and signals explode as they
+
+14
+00:00:20.725 --> 00:00:22.445
+pass through each layer.
+
+15
+00:00:22.445 --> 00:00:23.305
+Too small,
+
+16
+00:00:23.305 --> 00:00:24.685
+and they fade to nothing.
+
+17
+00:00:25.210 --> 00:00:28.110
+The fix is to scale by layer size.
+
+18
+00:00:28.110 --> 00:00:30.450
+Xavier and He initialisation draw
+
+19
+00:00:30.450 --> 00:00:31.610
+weights with a spread of
+
+20
+00:00:31.610 --> 00:00:33.370
+about one over the square root
+
+21
+00:00:33.370 --> 00:00:34.870
+of the number of inputs.
+
+22
+00:00:35.448 --> 00:00:36.548
+That keeps the signal at
+
+23
+00:00:36.548 --> 00:00:38.348
+roughly the same size,
+
+24
+00:00:38.348 --> 00:00:39.608
+layer after layer,
+
+25
+00:00:39.608 --> 00:00:40.928
+all the way through.
+
+26
+00:00:41.536 --> 00:00:42.776
+It's one line of code in
+
+27
+00:00:42.776 --> 00:00:43.896
+most frameworks,
+
+28
+00:00:43.896 --> 00:00:45.416
+and it quietly decides whether
+
+29
+00:00:45.416 --> 00:00:47.556
+a deep network trains at all!

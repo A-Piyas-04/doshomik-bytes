@@ -8,6 +8,7 @@ import { useColors } from '@/theme/theme';
 import { motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tap } from '@/ui/Tap';
+import { Emblem } from './Emblem';
 
 /**
  * A thin progress bar: teal on the light track. The one motion in Learn: it fills to its new
@@ -43,8 +44,9 @@ export function ProgressBar({
 }
 
 /**
- * The level in the Learn header: "LEVEL 3 · 340 XP" over a short bar to the next level. Opens
- * Progress. Hidden until the first load, so the header never jumps from a placeholder.
+ * The level in the Learn header: the level's emblem beside "LEVEL 3 · 340 XP" over a short bar to
+ * the next level. Opens Progress. Hidden until the first load, so the header never jumps from a
+ * placeholder.
  */
 export function LevelMeter() {
   const t = useT();
@@ -54,15 +56,18 @@ export function LevelMeter() {
   const { level, total, progress } = xp.data;
   return (
     <Tap onPress={go.progress} hitSlop={8} accessibilityLabel={t('xp.openProgress', { n: level.level, xp: total })} style={styles.meter}>
-      <View style={styles.line}>
-        <AppText variant="meta" style={{ color: colors.highlightText }}>
-          {t('xp.levelN', { n: level.level })}
-        </AppText>
-        <AppText variant="meta" tone="textSecondary">
-          {` · ${t('xp.amount', { n: total })}`}
-        </AppText>
+      <Emblem slug={level.title.slug} level={level.level} size={30} />
+      <View style={styles.stack}>
+        <View style={styles.line}>
+          <AppText variant="meta" style={{ color: colors.highlightText }}>
+            {t('xp.levelN', { n: level.level })}
+          </AppText>
+          <AppText variant="meta" tone="textSecondary">
+            {` · ${t('xp.amount', { n: total })}`}
+          </AppText>
+        </View>
+        <ProgressBar value={progress} height={3} style={styles.bar} />
       </View>
-      <ProgressBar value={progress} height={3} style={styles.bar} />
     </Tap>
   );
 }
@@ -70,7 +75,8 @@ export function LevelMeter() {
 const styles = StyleSheet.create({
   track: { borderRadius: radius.xs, overflow: 'hidden', width: '100%' },
   fill: { height: '100%' },
-  meter: { alignItems: 'flex-end', gap: space.xs, paddingVertical: space.xs },
+  meter: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },
+  stack: { alignItems: 'flex-end', gap: space.xs },
   line: { flexDirection: 'row', alignItems: 'center' },
   bar: { width: 88 },
 });

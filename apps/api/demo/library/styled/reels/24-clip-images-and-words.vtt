@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.180
+How does an image search
+
+2
+00:00:01.180 --> 00:00:02.220
+understand a photo
+
+3
+00:00:02.220 --> 00:00:03.920
+of a dog on a beach?
+
+4
+00:00:04.425 --> 00:00:05.845
+CLIP trains two encoders
+
+5
+00:00:05.845 --> 00:00:06.525
+together:
+
+6
+00:00:06.525 --> 00:00:07.605
+one for images,
+
+7
+00:00:07.605 --> 00:00:08.965
+and one for text.
+
+8
+00:00:09.495 --> 00:00:10.595
+It learns from hundreds
+
+9
+00:00:10.595 --> 00:00:12.175
+of millions of photos,
+
+10
+00:00:12.175 --> 00:00:12.875
+with their captions
+
+11
+00:00:12.875 --> 00:00:14.195
+from the web.
+
+12
+00:00:14.660 --> 00:00:15.820
+Matching pairs are pulled
+
+13
+00:00:15.820 --> 00:00:16.560
+close together
+
+14
+00:00:16.560 --> 00:00:18.060
+in the same space.
+
+15
+00:00:18.060 --> 00:00:18.880
+Mismatched pairs
+
+16
+00:00:18.880 --> 00:00:20.260
+are pushed apart.
+
+17
+00:00:20.812 --> 00:00:22.112
+Now any text can find
+
+18
+00:00:22.112 --> 00:00:23.492
+matching images,
+
+19
+00:00:23.492 --> 00:00:24.472
+even for labels it
+
+20
+00:00:24.472 --> 00:00:25.907
+was never taught!
+
+21
+00:00:26.407 --> 00:00:27.187
+Pictures and words,
+
+22
+00:00:27.187 --> 00:00:28.527
+in one shared space.
+
+23
+00:00:28.527 --> 00:00:29.727
+That's CLIP!

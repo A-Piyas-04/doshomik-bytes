@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.320
+Recognising a cat is one thing.
+
+2
+00:00:02.320 --> 00:00:03.320
+Finding every cat
+
+3
+00:00:03.320 --> 00:00:04.140
+in the picture,
+
+4
+00:00:04.140 --> 00:00:05.200
+and where each one is,
+
+5
+00:00:05.200 --> 00:00:06.140
+is another.
+
+6
+00:00:07.114 --> 00:00:08.554
+Object detection draws a
+
+7
+00:00:08.554 --> 00:00:10.134
+box around each object,
+
+8
+00:00:10.134 --> 00:00:11.454
+and labels it.
+
+9
+00:00:12.356 --> 00:00:13.456
+The model predicts many
+
+10
+00:00:13.456 --> 00:00:14.917
+candidate boxes,
+
+11
+00:00:14.917 --> 00:00:16.077
+each with a class and
+
+12
+00:00:16.077 --> 00:00:17.557
+a confidence score.
+
+13
+00:00:18.565 --> 00:00:19.925
+Overlapping boxes for the
+
+14
+00:00:19.925 --> 00:00:21.645
+same object are merged,
+
+15
+00:00:21.645 --> 00:00:22.545
+keeping only the most
+
+16
+00:00:22.545 --> 00:00:23.945
+confident one.
+
+17
+00:00:24.493 --> 00:00:25.813
+Modern detectors do this
+
+18
+00:00:25.813 --> 00:00:27.453
+dozens of times a second,
+
+19
+00:00:27.453 --> 00:00:28.753
+on live video!
+
+20
+00:00:29.906 --> 00:00:31.186
+That's how cars spot people
+
+21
+00:00:31.186 --> 00:00:32.286
+crossing the road,
+
+22
+00:00:32.286 --> 00:00:32.966
+and how your camera
+
+23
+00:00:32.966 --> 00:00:34.386
+finds faces!

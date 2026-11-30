@@ -489,6 +489,11 @@ export const en = {
   'xp.fromTeam': 'From the team',
   'xp.aliasSaved': 'Alias updated',
   'xp.openProgress': 'Level {n}, {xp} XP. Opens your progress',
+  'xp.congrats': 'Congratulations!',
+  'xp.levelUpA11y': 'Congratulations! Level {n}: {alias}',
+  'xp.gainedToNext': '+{n} XP · {left} XP to level {level}',
+  'xp.reachedLevel': 'Reached level {n}',
+  'xp.levelCaption': 'Level {n} · {xp} XP',
 
   // ----- Explore and search -----
   'explore.title': 'Explore',

@@ -1,0 +1,109 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.380
+Many lines can separate
+
+2
+00:00:01.380 --> 00:00:02.380
+two groups.
+
+3
+00:00:02.380 --> 00:00:03.640
+Which one is best?
+
+4
+00:00:04.157 --> 00:00:05.317
+A support vector machine
+
+5
+00:00:05.317 --> 00:00:06.437
+picks the line with
+
+6
+00:00:06.437 --> 00:00:07.697
+the widest gap,
+
+7
+00:00:07.697 --> 00:00:08.877
+like the widest street
+
+8
+00:00:08.877 --> 00:00:09.517
+between two
+
+9
+00:00:09.517 --> 00:00:10.660
+neighbourhoods.
+
+10
+00:00:11.010 --> 00:00:12.310
+The points sitting right on
+
+11
+00:00:12.310 --> 00:00:13.350
+the edges of that street
+
+12
+00:00:13.350 --> 00:00:15.190
+are the support vectors.
+
+13
+00:00:15.190 --> 00:00:16.410
+Only they decide where
+
+14
+00:00:16.410 --> 00:00:17.670
+the line goes.
+
+15
+00:00:18.167 --> 00:00:18.947
+When the groups can't
+
+16
+00:00:18.947 --> 00:00:19.507
+be split by
+
+17
+00:00:19.507 --> 00:00:20.667
+a straight line,
+
+18
+00:00:20.667 --> 00:00:21.627
+a kernel trick lifts
+
+19
+00:00:21.627 --> 00:00:22.847
+the data into a higher
+
+20
+00:00:22.847 --> 00:00:23.887
+dimension,
+
+21
+00:00:23.887 --> 00:00:25.067
+where they can!
+
+22
+00:00:25.514 --> 00:00:26.494
+It works well even
+
+23
+00:00:26.494 --> 00:00:27.894
+with few examples and
+
+24
+00:00:27.894 --> 00:00:29.014
+many features.
+
+25
+00:00:29.724 --> 00:00:30.924
+Wide margins mean
+
+26
+00:00:30.924 --> 00:00:31.704
+safer predictions
+
+27
+00:00:31.704 --> 00:00:33.044
+on new data!

@@ -1,0 +1,97 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.260
+One decision tree can
+
+2
+00:00:01.260 --> 00:00:02.620
+be fooled easily.
+
+3
+00:00:02.620 --> 00:00:04.540
+So why not ask a whole forest?
+
+4
+00:00:05.068 --> 00:00:06.388
+A random forest trains
+
+5
+00:00:06.388 --> 00:00:07.828
+hundreds of trees,
+
+6
+00:00:07.828 --> 00:00:09.128
+each on a random sample
+
+7
+00:00:09.128 --> 00:00:10.248
+of the data.
+
+8
+00:00:10.681 --> 00:00:12.001
+Each tree also looks at
+
+9
+00:00:12.001 --> 00:00:13.601
+only a random few features
+
+10
+00:00:13.601 --> 00:00:15.041
+at every split,
+
+11
+00:00:15.041 --> 00:00:16.061
+so the trees disagree
+
+12
+00:00:16.061 --> 00:00:17.621
+in useful ways.
+
+13
+00:00:18.107 --> 00:00:18.867
+To predict,
+
+14
+00:00:18.867 --> 00:00:19.907
+every tree votes,
+
+15
+00:00:19.907 --> 00:00:21.327
+and the majority wins.
+
+16
+00:00:21.784 --> 00:00:22.884
+Their individual mistakes
+
+17
+00:00:22.884 --> 00:00:24.064
+cancel out,
+
+18
+00:00:24.064 --> 00:00:25.264
+and the forest is far
+
+19
+00:00:25.264 --> 00:00:26.224
+more accurate than
+
+20
+00:00:26.224 --> 00:00:27.684
+any single tree.
+
+21
+00:00:28.224 --> 00:00:29.464
+Many simple trees make
+
+22
+00:00:29.464 --> 00:00:30.844
+one strong model.
+
+23
+00:00:30.844 --> 00:00:31.484
+That's the power
+
+24
+00:00:31.484 --> 00:00:32.664
+of an ensemble!

@@ -438,8 +438,8 @@ async function main() {
   // Safe to repeat, so it also runs on a database seeded before the demo content existed.
   if (!isProduction) {
     const demo = await db.transaction().execute((trx) => seedDemoContent(trx, adminId));
-    if (demo.videos + demo.lessons + demo.courses > 0) {
-      console.log(`Demo content: ${demo.videos} videos, ${demo.lessons} interactive and diagram lessons, ${demo.courses} courses added or refreshed.`);
+    if (demo.videos + demo.lessons + demo.courses + demo.reels > 0) {
+      console.log(`Demo content: ${demo.videos} videos, ${demo.lessons} lessons and topics, ${demo.courses} courses, ${demo.reels} reels added or refreshed.`);
     }
   }
 }

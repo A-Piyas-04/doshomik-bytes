@@ -1,0 +1,133 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.620
+A student who sees the exam
+
+2
+00:00:01.620 --> 00:00:02.700
+questions in advance
+
+3
+00:00:02.700 --> 00:00:04.480
+will score a hundred.
+
+4
+00:00:04.480 --> 00:00:05.260
+But did they actually
+
+5
+00:00:05.260 --> 00:00:06.520
+learn anything?
+
+6
+00:00:06.995 --> 00:00:07.835
+Models have the
+
+7
+00:00:07.835 --> 00:00:09.155
+same problem.
+
+8
+00:00:09.155 --> 00:00:10.215
+That's why we split our
+
+9
+00:00:10.215 --> 00:00:11.895
+data into three piles before
+
+10
+00:00:11.895 --> 00:00:13.215
+training starts.
+
+11
+00:00:13.769 --> 00:00:14.449
+The training set
+
+12
+00:00:14.449 --> 00:00:15.809
+is for learning.
+
+13
+00:00:15.809 --> 00:00:17.289
+The model sees these examples
+
+14
+00:00:17.289 --> 00:00:18.649
+again and again,
+
+15
+00:00:18.649 --> 00:00:20.269
+and adjusts its weights.
+
+16
+00:00:20.807 --> 00:00:21.807
+The validation set
+
+17
+00:00:21.807 --> 00:00:23.447
+is for choices.
+
+18
+00:00:23.447 --> 00:00:24.267
+We use it to compare
+
+19
+00:00:24.267 --> 00:00:25.207
+settings,
+
+20
+00:00:25.207 --> 00:00:26.207
+like the learning rate
+
+21
+00:00:26.207 --> 00:00:27.727
+or the model size,
+
+22
+00:00:27.727 --> 00:00:29.727
+and to decide when to stop.
+
+23
+00:00:30.280 --> 00:00:31.800
+The test set stays locked
+
+24
+00:00:31.800 --> 00:00:33.820
+away until the very end.
+
+25
+00:00:33.820 --> 00:00:34.920
+You use it once,
+
+26
+00:00:34.920 --> 00:00:35.940
+to get an honest score
+
+27
+00:00:35.940 --> 00:00:37.080
+on data the model
+
+28
+00:00:37.080 --> 00:00:38.580
+has never touched.
+
+29
+00:00:39.117 --> 00:00:40.757
+A common split is 70,
+
+30
+00:00:40.757 --> 00:00:42.157
+15, 15.
+
+31
+00:00:42.157 --> 00:00:43.397
+Keep the piles separate,
+
+32
+00:00:43.397 --> 00:00:44.337
+and your score actually
+
+33
+00:00:44.337 --> 00:00:45.537
+means something!

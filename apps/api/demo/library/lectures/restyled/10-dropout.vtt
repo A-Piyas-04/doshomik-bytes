@@ -1,0 +1,109 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.600
+One of the best ways to stop
+
+2
+00:00:01.600 --> 00:00:03.280
+a network memorising is to
+
+3
+00:00:03.280 --> 00:00:05.120
+switch off half its neurons,
+
+4
+00:00:05.120 --> 00:00:06.180
+at random,
+
+5
+00:00:06.180 --> 00:00:07.920
+on every training step.
+
+6
+00:00:08.320 --> 00:00:09.600
+That's dropout.
+
+7
+00:00:09.600 --> 00:00:10.600
+On each step,
+
+8
+00:00:10.600 --> 00:00:12.300
+every neuron has a chance,
+
+9
+00:00:12.300 --> 00:00:13.620
+often fifty percent,
+
+10
+00:00:13.620 --> 00:00:14.820
+of being dropped.
+
+11
+00:00:15.406 --> 00:00:17.326
+See, without dropout,
+
+12
+00:00:17.326 --> 00:00:19.626
+neurons learn to lean on each other,
+
+13
+00:00:19.626 --> 00:00:20.946
+and the network memorises
+
+14
+00:00:20.946 --> 00:00:22.486
+its training data.
+
+15
+00:00:22.916 --> 00:00:24.076
+With dropout,
+
+16
+00:00:24.076 --> 00:00:25.736
+no neuron can count on a partner
+
+17
+00:00:25.736 --> 00:00:27.436
+always being there.
+
+18
+00:00:27.436 --> 00:00:28.656
+Each one has to learn something
+
+19
+00:00:28.656 --> 00:00:30.276
+useful on its own.
+
+20
+00:00:30.678 --> 00:00:32.458
+It's like training thousands of smaller
+
+21
+00:00:32.458 --> 00:00:34.558
+networks that share their weights,
+
+22
+00:00:34.558 --> 00:00:36.018
+and averaging them.
+
+23
+00:00:36.546 --> 00:00:37.486
+At test time,
+
+24
+00:00:37.486 --> 00:00:39.446
+every neuron switches back on,
+
+25
+00:00:39.446 --> 00:00:41.746
+with the outputs scaled to match.
+
+26
+00:00:41.746 --> 00:00:43.606
+The result is less overfitting,
+
+27
+00:00:43.606 --> 00:00:45.786
+and better scores on new data!

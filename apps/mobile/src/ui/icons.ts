@@ -78,4 +78,18 @@ export { WifiHighIcon as WifiHigh } from 'phosphor-react-native/src/icons/WifiHi
 export { WifiSlashIcon as WifiSlash } from 'phosphor-react-native/src/icons/WifiSlash';
 export { XCircleIcon as XCircle } from 'phosphor-react-native/src/icons/XCircle';
 export { XIcon as X } from 'phosphor-react-native/src/icons/X';
+// Alias emblems (features/xp/emblems.ts): one glyph per level alias.
+export { BinocularsIcon as Binoculars } from 'phosphor-react-native/src/icons/Binoculars';
+export { FlagBannerIcon as FlagBanner } from 'phosphor-react-native/src/icons/FlagBanner';
+export { FlameIcon as Flame } from 'phosphor-react-native/src/icons/Flame';
+export { HammerIcon as Hammer } from 'phosphor-react-native/src/icons/Hammer';
+export { LighthouseIcon as Lighthouse } from 'phosphor-react-native/src/icons/Lighthouse';
+export { LightbulbIcon as Lightbulb } from 'phosphor-react-native/src/icons/Lightbulb';
+export { PlantIcon as Plant } from 'phosphor-react-native/src/icons/Plant';
+export { PuzzlePieceIcon as PuzzlePiece } from 'phosphor-react-native/src/icons/PuzzlePiece';
+export { SignpostIcon as Signpost } from 'phosphor-react-native/src/icons/Signpost';
+export { SpiralIcon as Spiral } from 'phosphor-react-native/src/icons/Spiral';
+export { StarFourIcon as StarFour } from 'phosphor-react-native/src/icons/StarFour';
+export { SunIcon as Sun } from 'phosphor-react-native/src/icons/Sun';
+export { TreeIcon as Tree } from 'phosphor-react-native/src/icons/Tree';
 export type { Icon as IconComponent, IconProps, IconWeight } from 'phosphor-react-native';

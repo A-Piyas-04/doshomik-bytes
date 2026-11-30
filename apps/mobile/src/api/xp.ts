@@ -17,12 +17,14 @@ export const useMyXp = () =>
 /** The XP ledger, newest first. Each page size keeps its own cache (Progress shows 5, history 30). */
 export const useXpEvents = (limit = 30) => useCursorList<XpEvent>([...keys.xpEvents, limit], '/me/xp/events', {}, { limit });
 
-export const useLevels = () =>
+/** The ladder. `enabled` false still reads (and follows) the cache, without fetching. */
+export const useLevels = (enabled = true) =>
   useQuery({
     queryKey: keys.levels,
     queryFn: ({ signal }) => api.get<{ items: Level[] }>('/levels', undefined, signal).then((r) => r.items),
     staleTime: 30 * 60_000,
     meta: { persist: true },
+    enabled,
   });
 
 export const useXpRules = () =>
@@ -62,14 +64,15 @@ interface LevelUpState {
   pending: { level: number; title: TitleRef } | null;
 }
 
-/** The level-up to show (LevelUpSheet reads it); set by onXpGain. */
+/** The level-up to celebrate (LevelUpCelebration reads it); set by onXpGain. */
 export const useLevelUp = create<LevelUpState>(() => ({ pending: null }));
 
 export const dismissLevelUp = () => useLevelUp.setState({ pending: null });
 
 /**
- * The one reaction to XP: refresh what shows totals, then either open the level-up sheet or show
- * a short "+10 XP". Nothing happens when the action paid nothing (already paid, or capped).
+ * The one reaction to XP: refresh what shows totals, then either open the level-up celebration or
+ * show a short "+10 XP · 40 XP to level 4". Nothing happens when the action paid nothing (already
+ * paid, or capped).
  */
 export function onXpGain(gain: XpGain | undefined): void {
   if (!gain) return;
@@ -84,5 +87,19 @@ export function onXpGain(gain: XpGain | undefined): void {
     useLevelUp.setState({ pending: gain.level_up });
     return;
   }
-  toast(translate('xp.gained', { n: gain.awarded }));
+  toast(gainMessage(gain));
+}
+
+/** "+10 XP · 40 XP to level 4" when the next level is in the cache, else "+10 XP". */
+function gainMessage(gain: XpGain): string {
+  const next = nextLevelAfter(gain.level);
+  if (!next || next.min_xp <= gain.total) return translate('xp.gained', { n: gain.awarded });
+  return translate('xp.gainedToNext', { n: gain.awarded, left: next.min_xp - gain.total, level: next.level });
+}
+
+/** Thresholds never change, so a cached Progress or ladder from before this award still holds. */
+function nextLevelAfter(level: number): { level: number; min_xp: number } | undefined {
+  const fromMine = queryClient.getQueryData<MyXp>(keys.myXp)?.next_level;
+  if (fromMine?.level === level + 1) return fromMine;
+  return queryClient.getQueryData<Level[]>(keys.levels)?.find((l) => l.level === level + 1);
 }

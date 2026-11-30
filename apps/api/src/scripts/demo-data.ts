@@ -13,7 +13,82 @@ export interface DemoHtmlLesson {
   body: string;
 }
 
+/**
+ * Concepts the demo content needs beyond the starter set (seed-data.ts). The starter seed only adds
+ * topics to an empty database, so these are added here, when missing, on every run.
+ */
+export const demoTopics: { field: string; name: string; summary: string }[] = [
+  { field: 'ML fundamentals', name: 'Logistic regression', summary: 'A weighted sum passed through the sigmoid, giving the probability that an example belongs to a class.' },
+  { field: 'ML fundamentals', name: 'Support vector machines', summary: 'Classifiers that pick the boundary with the widest margin between classes; kernels let the boundary curve.' },
+  { field: 'ML fundamentals', name: 'Random forests', summary: 'Many decision trees, each trained on a random sample with random features, voting together.' },
+  { field: 'ML fundamentals', name: 'Naive Bayes', summary: 'A classifier that multiplies per-feature probabilities, assuming the features are independent.' },
+  { field: 'ML fundamentals', name: 'Principal component analysis', summary: 'Finds the directions where data varies most, so it can be described with fewer numbers.' },
+  // Topics of the archive lectures and reels (apps/api/demo/library).
+  { field: 'ML fundamentals', name: 'Machine learning basics', summary: 'Learning rules from labelled examples instead of writing them by hand, judged on data the model has never seen.' },
+  { field: 'ML fundamentals', name: 'Linear regression', summary: 'Fitting a straight line, y = w·x + b, by shrinking the gaps between the line and the data.' },
+  { field: 'ML fundamentals', name: 'Loss functions', summary: 'One number for how wrong a model is, such as mean squared error or cross-entropy; training pushes it down.' },
+  { field: 'ML fundamentals', name: 'K-nearest neighbours', summary: 'Labels a new example by a vote of the k closest known examples.' },
+  { field: 'ML fundamentals', name: 'Clustering', summary: 'Finding groups in data without labels, for example with k-means.' },
+  { field: 'ML fundamentals', name: 'Decision trees', summary: 'A model that answers by asking yes-or-no questions about the features, one after another.' },
+  { field: 'ML fundamentals', name: 'Reinforcement learning', summary: 'An agent learns which actions pay off from rewards and penalties, without being shown answers.' },
+  { field: 'ML fundamentals', name: 'Model evaluation', summary: 'Measuring how good a model is: accuracy, precision, recall and the trade-offs between them.' },
+  { field: 'Deep learning', name: 'Normalisation', summary: 'Rescaling activations inside a network, as batch norm and layer norm do, to keep training stable.' },
+  { field: 'Deep learning', name: 'Generative models', summary: 'Models that create new data, such as GANs and diffusion models.' },
+  { field: 'Deep learning', name: 'Recurrent neural networks', summary: 'Networks that read a sequence one step at a time, carrying a hidden state forward.' },
+  { field: 'Deep learning', name: 'Autoencoders', summary: 'An encoder squeezes the input into a few numbers and a decoder rebuilds it from them.' },
+  { field: 'Deep learning', name: 'Model compression', summary: 'Making models smaller and faster, by quantization or by distilling a big model into a small one.' },
+  { field: 'Computer vision', name: 'Object detection', summary: 'Finding every object in an image and drawing a labelled box around each one.' },
+  { field: 'Computer vision', name: 'Multimodal models', summary: 'Models that connect images and text in one shared space, such as CLIP.' },
+  { field: 'LLMs', name: 'Language modelling', summary: 'Predicting the next token, again and again: how a language model reads, writes and is trained.' },
+  { field: 'LLMs', name: 'Retrieval-augmented generation', summary: 'Finding relevant passages and putting them in the prompt, so answers come from real sources.' },
+  { field: 'LLMs', name: 'AI agents', summary: 'A language model in a loop with tools: it thinks, acts, observes the result and repeats.' },
+  { field: 'LLMs', name: 'Mixture of experts', summary: 'Layers of many expert networks where a router sends each token to only a few of them.' },
+];
+
+/** Short text lessons the demo courses use, added when missing and kept up to date (matched by title). */
+export const demoNotes: { topic: string; title: string; body: string }[] = [
+  {
+    topic: 'Logistic regression',
+    title: 'Logistic regression, in short',
+    body: 'Multiply each feature by a weight, add a bias, and pass the total through the sigmoid: 1 / (1 + e^−z). The result is a probability between 0 and 1. Above 0.5 the model picks the positive class, so the decision boundary is where the weighted sum is 0. Training adjusts the weights to make the probabilities match the true labels (it minimises cross-entropy).',
+  },
+  {
+    topic: 'Support vector machines',
+    title: 'Support vector machines, in short',
+    body: 'Of all the lines that separate two classes, an SVM picks the one with the widest margin: the widest empty street between them. Only the points on the edge of the street, the support vectors, decide where it goes. A kernel lets the boundary curve by comparing points as if they were mapped into more dimensions. SVMs do well with few examples and many features.',
+  },
+  {
+    topic: 'Random forests',
+    title: 'Random forests, in short',
+    body: 'Train many decision trees (often 100 to 500). Each tree sees a random sample of the rows, drawn with replacement, and at every split it may only use a few randomly chosen features. To predict, the trees vote (or average, for numbers). Single trees overfit in different ways, so their errors cancel out in the vote. Random forests need little tuning and are a strong first choice for table data.',
+  },
+  {
+    topic: 'Naive Bayes',
+    title: 'Naive Bayes, in short',
+    body: 'Count how often each word appears in each class, for example spam and normal mail. For a new message, multiply the class’s base rate by the chance of each word given that class, and pick the class with the bigger result. It is “naive” because it treats words as independent, which is rarely true, yet it trains in one pass over the data and works well for text.',
+  },
+  {
+    topic: 'Principal component analysis',
+    title: 'PCA, in short',
+    body: 'Centre the data, then find the direction in which it varies most: the first principal component. The second is the direction of the next largest variation, at right angles to the first, and so on. Keeping only the first few components describes each example with far fewer numbers while keeping most of the variation. It is used to speed up models and to plot high-dimensional data in 2D.',
+  },
+];
+
 export const demoHtmlLessons: DemoHtmlLesson[] = [
+  {
+    file: 'interactive-logistic-regression',
+    kind: 'interactive',
+    topic: 'Logistic regression',
+    title: 'Logistic regression: move the boundary',
+    body: 'Move the weight and the bias. Watch the sigmoid and the boundary shift, and find the setting that labels the most emails right.',
+  },
+  {
+    file: 'diagram-random-forest-vote',
+    kind: 'diagram',
+    topic: 'Random forests',
+    title: 'How a random forest votes',
+    body: 'Random samples, random features, one tree each, then a vote: the four steps behind a random forest.',
+  },
   {
     file: 'interactive-build-a-neuron',
     kind: 'interactive',
@@ -126,6 +201,8 @@ export const demoCourses: DemoCourse[] = [
     field: 'ML fundamentals',
     description: 'The training loop, gradient descent, softmax and overfitting. Each idea gets a short video and something to try or study.',
     steps: [
+      'video:rules-or-examples',
+      'video:loss-functions-measuring-mistakes',
       'html:diagram-training-loop',
       'video:gradient-descent-one-step-at-a-time',
       'html:interactive-gradient-descent',
@@ -133,6 +210,7 @@ export const demoCourses: DemoCourse[] = [
       'video:softmax-scores-to-probabilities',
       'html:interactive-softmax-temperature',
       'note:Softmax, step by step',
+      'video:train-validation-test',
       'video:overfitting-in-two-curves',
       'html:diagram-overfitting-field-guide',
       'note:Overfitting, and how to spot it',
@@ -145,6 +223,7 @@ export const demoCourses: DemoCourse[] = [
     steps: [
       'video:what-a-neuron-computes',
       'html:interactive-build-a-neuron',
+      'video:layers-and-the-forward-pass',
       'video:activation-functions-compared',
       'note:Neural networks as stacked functions',
       'video:backpropagation-and-the-chain-rule',
@@ -152,6 +231,7 @@ export const demoCourses: DemoCourse[] = [
       'html:diagram-training-loop',
       'video:why-deep-networks-need-shortcuts',
       'note:Why residual connections help',
+      'video:dropout',
     ],
   },
   {
@@ -159,10 +239,12 @@ export const demoCourses: DemoCourse[] = [
     field: 'Computer vision',
     description: 'From a single convolution to a full network, and the residual connections behind most vision models.',
     steps: [
+      'video:images-as-numbers',
       'video:how-a-convolution-slides',
       'html:interactive-convolution-explorer',
       'note:Convolutions by hand',
       'html:diagram-cnn-pipeline',
+      'video:feature-hierarchy',
       'video:why-deep-networks-need-shortcuts',
       'note:Why residual connections help',
       'html:diagram-overfitting-field-guide',
@@ -176,12 +258,33 @@ export const demoCourses: DemoCourse[] = [
       'video:softmax-scores-to-probabilities',
       'note:Softmax, step by step',
       'video:attention-in-one-picture',
+      'video:queries-keys-values',
       'html:diagram-attention-head',
       'html:interactive-who-attends-to-whom',
       'note:What attention does',
       'video:positional-encoding-where-is-each-word',
       'note:Positional encoding in plain words',
       'html:diagram-transformer-block',
+    ],
+  },
+  {
+    // The videos are lesson cuts of styled reels 11–15 (demo/library/styled/course).
+    title: 'The classic ML toolbox',
+    field: 'ML fundamentals',
+    description: 'Five models every beginner should know, one short video each: logistic regression, support vector machines, random forests, naive Bayes and PCA.',
+    steps: [
+      'video:logistic-regression',
+      'html:interactive-logistic-regression',
+      'note:Logistic regression, in short',
+      'video:support-vector-machines',
+      'note:Support vector machines, in short',
+      'video:random-forests',
+      'html:diagram-random-forest-vote',
+      'note:Random forests, in short',
+      'video:naive-bayes',
+      'note:Naive Bayes, in short',
+      'video:principal-component-analysis',
+      'note:PCA, in short',
     ],
   },
   {
@@ -192,8 +295,40 @@ export const demoCourses: DemoCourse[] = [
       'video:how-text-becomes-tokens',
       'note:What a token is',
       'html:diagram-text-to-vectors',
+      'video:next-token-prediction',
       'video:words-as-points-in-space',
       'note:Word vectors and analogies',
+      'html:diagram-pretrain-finetune',
+      'note:Pre-training, then fine-tuning',
+      'video:instruction-tuning-and-rlhf',
+    ],
+  },
+  {
+    // The ten archive lectures picked as course lessons (demo/library/lectures/course), each with
+    // something to try or study and a note, as every course has.
+    title: 'AI from zero: ten ideas to start with',
+    field: 'ML fundamentals',
+    description: 'Ten one-minute lectures, from how a machine learns at all to how a chatbot writes its answers. Start here if you are new.',
+    steps: [
+      'video:rules-or-examples',
+      'video:loss-functions-measuring-mistakes',
+      'html:interactive-gradient-descent',
+      'video:train-validation-test',
+      'html:diagram-overfitting-field-guide',
+      'video:layers-and-the-forward-pass',
+      'html:interactive-build-a-neuron',
+      'note:Neural networks as stacked functions',
+      'video:dropout',
+      'note:Overfitting, and how to spot it',
+      'video:images-as-numbers',
+      'video:feature-hierarchy',
+      'html:diagram-cnn-pipeline',
+      'video:queries-keys-values',
+      'html:interactive-who-attends-to-whom',
+      'note:What attention does',
+      'video:next-token-prediction',
+      'note:What a token is',
+      'video:instruction-tuning-and-rlhf',
       'html:diagram-pretrain-finetune',
       'note:Pre-training, then fine-tuning',
     ],

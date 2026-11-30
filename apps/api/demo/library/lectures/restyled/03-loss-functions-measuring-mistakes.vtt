@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.620
+Your model guessed seven.
+
+2
+00:00:01.620 --> 00:00:03.140
+The real answer was ten.
+
+3
+00:00:03.140 --> 00:00:04.040
+How wrong is that,
+
+4
+00:00:04.040 --> 00:00:04.960
+exactly?
+
+5
+00:00:05.501 --> 00:00:07.161
+A loss function turns every
+
+6
+00:00:07.161 --> 00:00:09.041
+mistake into one number.
+
+7
+00:00:09.041 --> 00:00:10.041
+A bigger number means
+
+8
+00:00:10.041 --> 00:00:11.421
+a worse model.
+
+9
+00:00:11.799 --> 00:00:12.839
+The most common one is
+
+10
+00:00:12.839 --> 00:00:14.339
+mean squared error.
+
+11
+00:00:14.339 --> 00:00:15.279
+Take each error,
+
+12
+00:00:15.279 --> 00:00:16.039
+square it,
+
+13
+00:00:16.039 --> 00:00:17.552
+then average them all.
+
+14
+00:00:17.902 --> 00:00:19.322
+Here the error is three,
+
+15
+00:00:19.322 --> 00:00:21.462
+so the squared error is nine.
+
+16
+00:00:21.462 --> 00:00:22.622
+Squaring makes every
+
+17
+00:00:22.622 --> 00:00:23.862
+error positive,
+
+18
+00:00:23.862 --> 00:00:25.202
+and it punishes big misses
+
+19
+00:00:25.202 --> 00:00:27.182
+far more than small ones.
+
+20
+00:00:27.615 --> 00:00:29.255
+Training has one mission:
+
+21
+00:00:29.255 --> 00:00:30.875
+push this number down.
+
+22
+00:00:30.875 --> 00:00:32.495
+Gradient descent asks which
+
+23
+00:00:32.495 --> 00:00:33.955
+way the loss drops,
+
+24
+00:00:33.955 --> 00:00:35.635
+and takes a step that way.
+
+25
+00:00:36.180 --> 00:00:36.920
+When people say a
+
+26
+00:00:36.920 --> 00:00:38.080
+model is learning,
+
+27
+00:00:38.080 --> 00:00:39.600
+what they really mean is:
+
+28
+00:00:39.600 --> 00:00:41.380
+its loss is going down!

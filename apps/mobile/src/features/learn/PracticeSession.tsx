@@ -18,6 +18,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { TextField } from '@/ui/TextField';
+import { Emblem } from '../xp/Emblem';
 import { ProgressBar } from '../xp/LevelMeter';
 
 const LETTERS = 'ABCDEFGH';
@@ -355,15 +356,18 @@ function Results({
           ) : null}
           {xp.data ? (
             <View style={styles.level}>
-              <View style={styles.levelLine}>
-                <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
-                  {t('xp.levelN', { n: xp.data.level.level })}
-                </AppText>
-                <AppText variant="label" tone="textSecondary">
-                  {xp.data.next_level ? t('xp.toNext', { n: xp.data.next_level.xp_to_go, level: xp.data.next_level.level }) : t('xp.topLevel')}
-                </AppText>
+              <Emblem slug={xp.data.level.title.slug} level={xp.data.level.level} size={40} />
+              <View style={styles.levelBody}>
+                <View style={styles.levelLine}>
+                  <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
+                    {t('xp.levelN', { n: xp.data.level.level })}
+                  </AppText>
+                  <AppText variant="label" tone="textSecondary" style={styles.flexText}>
+                    {xp.data.next_level ? t('xp.toNext', { n: xp.data.next_level.xp_to_go, level: xp.data.next_level.level }) : t('xp.topLevel')}
+                  </AppText>
+                </View>
+                <ProgressBar value={xp.data.progress} />
               </View>
-              <ProgressBar value={xp.data.progress} />
             </View>
           ) : null}
         </View>
@@ -423,8 +427,10 @@ const styles = StyleSheet.create({
   bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
   resultActions: { flexDirection: 'row', gap: space.sm },
   score: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.sm },
-  level: { gap: space.sm, marginTop: space.md },
+  level: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
+  levelBody: { flex: 1, gap: space.sm },
   levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  flexText: { flexShrink: 1 },
   reviewHead: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
   review: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },

@@ -1,0 +1,101 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:00.740
+To a computer,
+
+2
+00:00:00.740 --> 00:00:02.700
+this photo isn't a face.
+
+3
+00:00:02.700 --> 00:00:04.220
+It's a grid of numbers.
+
+4
+00:00:04.783 --> 00:00:06.143
+Zoom in far enough,
+
+5
+00:00:06.143 --> 00:00:07.223
+and every image is
+
+6
+00:00:07.223 --> 00:00:08.883
+made of pixels.
+
+7
+00:00:08.883 --> 00:00:09.783
+Each pixel stores
+
+8
+00:00:09.783 --> 00:00:11.143
+how bright it is,
+
+9
+00:00:11.143 --> 00:00:12.063
+from zero for black
+
+10
+00:00:12.063 --> 00:00:14.523
+to 255 for white.
+
+11
+00:00:14.962 --> 00:00:15.922
+Colour photos stack
+
+12
+00:00:15.922 --> 00:00:17.382
+three of these grids:
+
+13
+00:00:17.382 --> 00:00:18.402
+one for red,
+
+14
+00:00:18.402 --> 00:00:19.242
+one for green,
+
+15
+00:00:19.242 --> 00:00:20.562
+and one for blue.
+
+16
+00:00:20.959 --> 00:00:22.819
+So even a small photo,
+
+17
+00:00:22.819 --> 00:00:25.799
+224 by 224 pixels,
+
+18
+00:00:25.799 --> 00:00:28.619
+is about 150,000 numbers.
+
+19
+00:00:29.168 --> 00:00:30.748
+Before a model sees them,
+
+20
+00:00:30.748 --> 00:00:31.948
+we usually scale those
+
+21
+00:00:31.948 --> 00:00:33.088
+numbers down to between
+
+22
+00:00:33.088 --> 00:00:34.628
+zero and one.
+
+23
+00:00:35.141 --> 00:00:36.401
+Every vision model you'll ever
+
+24
+00:00:36.401 --> 00:00:37.781
+meet starts right here,
+
+25
+00:00:37.781 --> 00:00:39.281
+with a stack of numbers!

@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.640
+One neuron can only draw
+
+2
+00:00:01.640 --> 00:00:03.040
+a straight line.
+
+3
+00:00:03.040 --> 00:00:04.680
+Stack a few hundred of them,
+
+4
+00:00:04.680 --> 00:00:05.440
+and they can recognise
+
+5
+00:00:05.440 --> 00:00:06.580
+faces.
+
+6
+00:00:07.160 --> 00:00:09.340
+Neurons sit in layers.
+
+7
+00:00:09.340 --> 00:00:10.380
+Every neuron in a layer
+
+8
+00:00:10.380 --> 00:00:11.820
+takes all the outputs of
+
+9
+00:00:11.820 --> 00:00:13.429
+the layer before it.
+
+10
+00:00:13.779 --> 00:00:14.919
+Data enters at the
+
+11
+00:00:14.919 --> 00:00:16.159
+input layer.
+
+12
+00:00:16.159 --> 00:00:17.659
+Here, it is four numbers
+
+13
+00:00:17.659 --> 00:00:19.279
+describing a flower.
+
+14
+00:00:19.816 --> 00:00:21.176
+Each hidden layer mixes
+
+15
+00:00:21.176 --> 00:00:22.296
+those numbers with
+
+16
+00:00:22.296 --> 00:00:22.896
+its own weights,
+
+17
+00:00:22.896 --> 00:00:24.836
+then passes them through
+
+18
+00:00:24.836 --> 00:00:25.936
+an activation.
+
+19
+00:00:26.694 --> 00:00:27.754
+The output layer gives
+
+20
+00:00:27.754 --> 00:00:28.274
+the answer:
+
+21
+00:00:28.274 --> 00:00:29.774
+a score for each
+
+22
+00:00:29.774 --> 00:00:30.874
+kind of flower.
+
+23
+00:00:30.874 --> 00:00:32.794
+One trip from input to output
+
+24
+00:00:32.794 --> 00:00:34.774
+is called the forward pass.
+
+25
+00:00:35.446 --> 00:00:36.406
+Each layer builds on
+
+26
+00:00:36.406 --> 00:00:37.366
+the one before,
+
+27
+00:00:37.366 --> 00:00:38.746
+so the deeper you go,
+
+28
+00:00:38.746 --> 00:00:39.726
+the more abstract the
+
+29
+00:00:39.726 --> 00:00:41.026
+features become.
+
+30
+00:00:41.026 --> 00:00:42.566
+That's deep learning!

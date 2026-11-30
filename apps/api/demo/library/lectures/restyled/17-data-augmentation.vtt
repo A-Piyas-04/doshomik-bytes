@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.400
+Only five hundred photos
+
+2
+00:00:01.400 --> 00:00:02.580
+to train on?
+
+3
+00:00:02.580 --> 00:00:03.480
+You can turn them into
+
+4
+00:00:03.480 --> 00:00:04.952
+fifty thousand.
+
+5
+00:00:05.302 --> 00:00:07.342
+Data augmentation makes new
+
+6
+00:00:07.342 --> 00:00:09.142
+training images by changing
+
+7
+00:00:09.142 --> 00:00:11.102
+the ones you already have.
+
+8
+00:00:11.553 --> 00:00:13.253
+Flip a photo left to right.
+
+9
+00:00:13.253 --> 00:00:14.493
+Crop it a little.
+
+10
+00:00:14.493 --> 00:00:16.013
+Rotate it a few degrees.
+
+11
+00:00:16.013 --> 00:00:16.873
+Make it brighter,
+
+12
+00:00:16.873 --> 00:00:17.833
+or darker.
+
+13
+00:00:18.380 --> 00:00:18.940
+To us,
+
+14
+00:00:18.940 --> 00:00:21.040
+it's the same cat every time.
+
+15
+00:00:21.040 --> 00:00:22.200
+But to the model,
+
+16
+00:00:22.200 --> 00:00:23.420
+every version is a brand
+
+17
+00:00:23.420 --> 00:00:24.980
+new set of pixels.
+
+18
+00:00:25.607 --> 00:00:26.727
+So it has to learn what
+
+19
+00:00:26.727 --> 00:00:28.107
+really makes a cat,
+
+20
+00:00:28.107 --> 00:00:29.247
+instead of memorising
+
+21
+00:00:29.247 --> 00:00:31.007
+one exact photo.
+
+22
+00:00:31.007 --> 00:00:33.047
+That means less overfitting.
+
+23
+00:00:33.630 --> 00:00:34.330
+One rule:
+
+24
+00:00:34.330 --> 00:00:35.170
+the change must keep
+
+25
+00:00:35.170 --> 00:00:36.350
+the label true.
+
+26
+00:00:36.350 --> 00:00:38.030
+Flipping a cat is fine.
+
+27
+00:00:38.030 --> 00:00:39.750
+But turn a six upside down,
+
+28
+00:00:39.750 --> 00:00:41.190
+and it becomes a nine!

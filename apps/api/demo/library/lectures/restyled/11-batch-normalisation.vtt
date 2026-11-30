@@ -1,0 +1,109 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.580
+Halfway through a deep network,
+
+2
+00:00:01.580 --> 00:00:04.000
+the numbers can drift anywhere:
+
+3
+00:00:04.000 --> 00:00:05.400
+tiny, huge,
+
+4
+00:00:05.400 --> 00:00:06.740
+all over the place.
+
+5
+00:00:07.308 --> 00:00:08.128
+That makes training
+
+6
+00:00:08.128 --> 00:00:09.668
+slow and fragile,
+
+7
+00:00:09.668 --> 00:00:11.028
+because every layer keeps
+
+8
+00:00:11.028 --> 00:00:13.008
+chasing a moving target.
+
+9
+00:00:13.407 --> 00:00:15.567
+Batch norm fixes the scale.
+
+10
+00:00:15.567 --> 00:00:16.567
+For each feature,
+
+11
+00:00:16.567 --> 00:00:17.527
+it takes the batch's
+
+12
+00:00:17.527 --> 00:00:18.907
+mean and spread,
+
+13
+00:00:18.907 --> 00:00:20.267
+subtracts the mean,
+
+14
+00:00:20.267 --> 00:00:22.007
+and divides by the spread.
+
+15
+00:00:22.520 --> 00:00:24.640
+Now the values sit around zero,
+
+16
+00:00:24.640 --> 00:00:26.420
+with a spread of about one.
+
+17
+00:00:26.883 --> 00:00:28.463
+Then two learned numbers,
+
+18
+00:00:28.463 --> 00:00:29.803
+gamma and beta,
+
+19
+00:00:29.803 --> 00:00:31.643
+rescale and shift them,
+
+20
+00:00:31.643 --> 00:00:32.903
+so the network can still pick
+
+21
+00:00:32.903 --> 00:00:34.683
+the range it likes best.
+
+22
+00:00:35.363 --> 00:00:36.523
+With batch norm,
+
+23
+00:00:36.523 --> 00:00:37.583
+networks handle higher
+
+24
+00:00:37.583 --> 00:00:38.843
+learning rates and train
+
+25
+00:00:38.843 --> 00:00:40.663
+in far fewer steps.
+
+26
+00:00:40.663 --> 00:00:41.803
+One small layer makes
+
+27
+00:00:41.803 --> 00:00:42.963
+a big difference!

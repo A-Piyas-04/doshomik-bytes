@@ -1,0 +1,101 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.060
+Will this email be spam?
+
+2
+00:00:02.060 --> 00:00:02.820
+Logistic regression
+
+3
+00:00:02.820 --> 00:00:04.480
+answers yes or no,
+
+4
+00:00:04.480 --> 00:00:05.580
+with a probability.
+
+5
+00:00:06.266 --> 00:00:08.506
+It starts like linear regression:
+
+6
+00:00:08.506 --> 00:00:09.626
+multiply each feature
+
+7
+00:00:09.626 --> 00:00:10.546
+by a weight,
+
+8
+00:00:10.546 --> 00:00:11.766
+and add them up.
+
+9
+00:00:12.168 --> 00:00:13.388
+Then it squeezes that score
+
+10
+00:00:13.388 --> 00:00:14.728
+through the sigmoid,
+
+11
+00:00:14.728 --> 00:00:16.308
+an S-shaped curve,
+
+12
+00:00:16.308 --> 00:00:17.808
+so the answer always lands
+
+13
+00:00:17.808 --> 00:00:19.708
+between zero and one.
+
+14
+00:00:20.104 --> 00:00:20.984
+Above one half,
+
+15
+00:00:20.984 --> 00:00:22.104
+it says spam.
+
+16
+00:00:22.104 --> 00:00:23.724
+Below, not spam.
+
+17
+00:00:23.724 --> 00:00:24.724
+That cut-off is the
+
+18
+00:00:24.724 --> 00:00:25.984
+decision boundary.
+
+19
+00:00:26.536 --> 00:00:28.036
+Training nudges the weights
+
+20
+00:00:28.036 --> 00:00:29.896
+until the predicted probabilities
+
+21
+00:00:29.896 --> 00:00:31.756
+match the real labels.
+
+22
+00:00:32.393 --> 00:00:33.493
+Simple, fast,
+
+23
+00:00:33.493 --> 00:00:35.013
+and easy to explain.
+
+24
+00:00:35.013 --> 00:00:35.973
+It's often the first model
+
+25
+00:00:35.973 --> 00:00:37.193
+worth trying!

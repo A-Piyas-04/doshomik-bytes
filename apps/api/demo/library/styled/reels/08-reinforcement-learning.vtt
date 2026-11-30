@@ -1,0 +1,105 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.480
+Nobody tells this little
+
+2
+00:00:01.480 --> 00:00:02.640
+robot how to reach
+
+3
+00:00:02.640 --> 00:00:03.480
+the treasure.
+
+4
+00:00:03.480 --> 00:00:05.280
+It has to figure it out.
+
+5
+00:00:05.701 --> 00:00:06.381
+In reinforcement
+
+6
+00:00:06.381 --> 00:00:07.241
+learning,
+
+7
+00:00:07.241 --> 00:00:08.421
+an agent takes actions
+
+8
+00:00:08.421 --> 00:00:09.401
+in a world,
+
+9
+00:00:09.401 --> 00:00:10.681
+and gets rewards.
+
+10
+00:00:11.428 --> 00:00:12.388
+Fall into a trap:
+
+11
+00:00:12.388 --> 00:00:13.428
+minus ten.
+
+12
+00:00:13.428 --> 00:00:14.408
+Every wasted step:
+
+13
+00:00:14.408 --> 00:00:15.748
+minus one.
+
+14
+00:00:16.123 --> 00:00:16.783
+Find the treasure:
+
+15
+00:00:16.783 --> 00:00:18.363
+plus one hundred!
+
+16
+00:00:18.823 --> 00:00:20.003
+At first it wanders
+
+17
+00:00:20.003 --> 00:00:20.983
+at random.
+
+18
+00:00:20.983 --> 00:00:22.003
+But it remembers which
+
+19
+00:00:22.003 --> 00:00:23.663
+moves led to rewards,
+
+20
+00:00:23.663 --> 00:00:25.243
+and does more of those.
+
+21
+00:00:25.929 --> 00:00:27.409
+After thousands of games,
+
+22
+00:00:27.409 --> 00:00:28.109
+it walks straight
+
+23
+00:00:28.109 --> 00:00:29.149
+to the treasure.
+
+24
+00:00:29.149 --> 00:00:30.389
+The same idea taught
+
+25
+00:00:30.389 --> 00:00:31.309
+computers to beat
+
+26
+00:00:31.309 --> 00:00:32.629
+world champions!

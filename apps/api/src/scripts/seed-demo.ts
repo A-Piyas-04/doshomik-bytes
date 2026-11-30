@@ -12,8 +12,8 @@ async function main() {
   if (!admin) throw new Error('No admin account yet. Run "pnpm db:seed" first.');
 
   const result = await db.transaction().execute((trx) => seedDemoContent(trx, admin.id));
-  if (result.videos + result.lessons + result.courses === 0) console.log('Demo content is already up to date.');
-  else console.log(`Demo content: ${result.videos} videos, ${result.lessons} interactive and diagram lessons, ${result.courses} courses added or refreshed.`);
+  if (result.videos + result.lessons + result.courses + result.reels === 0) console.log('Demo content is already up to date.');
+  else console.log(`Demo content: ${result.videos} videos, ${result.lessons} lessons and topics, ${result.courses} courses, ${result.reels} reels added or refreshed.`);
 }
 
 try {

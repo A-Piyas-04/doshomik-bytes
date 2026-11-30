@@ -1,0 +1,109 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:00.800
+Some of the biggest
+
+2
+00:00:00.800 --> 00:00:01.720
+language models
+
+3
+00:00:01.720 --> 00:00:02.820
+use only a small
+
+4
+00:00:02.820 --> 00:00:03.700
+part of their brain
+
+5
+00:00:03.700 --> 00:00:05.000
+for each word.
+
+6
+00:00:05.405 --> 00:00:06.325
+A mixture of experts
+
+7
+00:00:06.325 --> 00:00:07.305
+layer holds many
+
+8
+00:00:07.305 --> 00:00:08.245
+small networks,
+
+9
+00:00:08.245 --> 00:00:09.425
+called experts.
+
+10
+00:00:10.033 --> 00:00:10.933
+A router looks at
+
+11
+00:00:10.933 --> 00:00:11.973
+each token,
+
+12
+00:00:11.973 --> 00:00:12.813
+and sends it to just
+
+13
+00:00:12.813 --> 00:00:13.893
+two of them.
+
+14
+00:00:14.262 --> 00:00:15.222
+So the model can have
+
+15
+00:00:15.222 --> 00:00:15.842
+a huge number
+
+16
+00:00:15.842 --> 00:00:16.922
+of parameters,
+
+17
+00:00:16.922 --> 00:00:18.102
+while each token only
+
+18
+00:00:18.102 --> 00:00:19.482
+pays for a few.
+
+19
+00:00:19.886 --> 00:00:21.406
+The experts even specialise
+
+20
+00:00:21.406 --> 00:00:22.286
+on their own:
+
+21
+00:00:22.286 --> 00:00:23.186
+some on code,
+
+22
+00:00:23.186 --> 00:00:24.206
+some on punctuation,
+
+23
+00:00:24.206 --> 00:00:25.366
+some on numbers.
+
+24
+00:00:26.045 --> 00:00:26.945
+More capacity at
+
+25
+00:00:26.945 --> 00:00:28.005
+the same speed.
+
+26
+00:00:28.005 --> 00:00:29.205
+That's the trick behind many
+
+27
+00:00:29.205 --> 00:00:30.665
+of the biggest models!

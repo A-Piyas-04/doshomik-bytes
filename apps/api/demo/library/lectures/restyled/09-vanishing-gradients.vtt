@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.160
+For years,
+
+2
+00:00:01.160 --> 00:00:02.220
+deep networks had a
+
+3
+00:00:02.220 --> 00:00:03.760
+strange problem:
+
+4
+00:00:03.760 --> 00:00:04.940
+their first layers barely
+
+5
+00:00:04.940 --> 00:00:06.280
+learned anything.
+
+6
+00:00:06.812 --> 00:00:08.092
+Backpropagation sends
+
+7
+00:00:08.092 --> 00:00:09.612
+the error backwards,
+
+8
+00:00:09.612 --> 00:00:11.452
+multiplying by each layer's
+
+9
+00:00:11.452 --> 00:00:13.312
+gradient along the way.
+
+10
+00:00:13.725 --> 00:00:14.985
+With a sigmoid,
+
+11
+00:00:14.985 --> 00:00:15.785
+that gradient is
+
+12
+00:00:15.785 --> 00:00:18.405
+at most 0.25.
+
+13
+00:00:18.405 --> 00:00:21.045
+Multiply 0.25 by itself
+
+14
+00:00:21.045 --> 00:00:22.545
+ten times,
+
+15
+00:00:22.545 --> 00:00:23.385
+and you get less than
+
+16
+00:00:23.385 --> 00:00:24.725
+one in a million.
+
+17
+00:00:25.344 --> 00:00:26.724
+By the time the signal reaches
+
+18
+00:00:26.724 --> 00:00:28.184
+the early layers,
+
+19
+00:00:28.184 --> 00:00:29.904
+it has almost vanished.
+
+20
+00:00:29.904 --> 00:00:31.824
+Their weights hardly move.
+
+21
+00:00:32.289 --> 00:00:34.329
+The fixes are standard now:
+
+22
+00:00:34.329 --> 00:00:36.089
+ReLU activations,
+
+23
+00:00:36.089 --> 00:00:37.529
+whose gradient is exactly
+
+24
+00:00:37.529 --> 00:00:39.709
+one for positive inputs,
+
+25
+00:00:39.709 --> 00:00:41.589
+careful weight initialisation,
+
+26
+00:00:41.589 --> 00:00:43.289
+and residual shortcuts.
+
+27
+00:00:44.093 --> 00:00:45.513
+Together, they let the gradient
+
+28
+00:00:45.513 --> 00:00:47.393
+travel all the way back.
+
+29
+00:00:47.393 --> 00:00:48.913
+That's what finally made really
+
+30
+00:00:48.913 --> 00:00:50.753
+deep networks trainable!

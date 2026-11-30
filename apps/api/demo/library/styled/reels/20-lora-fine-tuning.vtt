@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.720
+Fine-tuning a giant model
+
+2
+00:00:01.720 --> 00:00:02.940
+means updating billions
+
+3
+00:00:02.940 --> 00:00:03.960
+of weights.
+
+4
+00:00:03.960 --> 00:00:05.020
+Or does it?
+
+5
+00:00:05.387 --> 00:00:07.287
+LoRA freezes the original
+
+6
+00:00:07.287 --> 00:00:08.767
+model completely.
+
+7
+00:00:09.339 --> 00:00:10.259
+Next to each big
+
+8
+00:00:10.259 --> 00:00:11.239
+weight matrix,
+
+9
+00:00:11.239 --> 00:00:13.379
+it adds two thin matrices.
+
+10
+00:00:13.379 --> 00:00:14.919
+Their product is a small,
+
+11
+00:00:14.919 --> 00:00:16.479
+low-rank update.
+
+12
+00:00:16.952 --> 00:00:18.412
+Only those thin matrices
+
+13
+00:00:18.412 --> 00:00:19.632
+are trained.
+
+14
+00:00:19.632 --> 00:00:21.192
+Often less than one percent
+
+15
+00:00:21.192 --> 00:00:22.332
+of the parameters!
+
+16
+00:00:23.044 --> 00:00:23.784
+You can keep many
+
+17
+00:00:23.784 --> 00:00:25.104
+tiny adapters,
+
+18
+00:00:25.104 --> 00:00:26.224
+one for each task,
+
+19
+00:00:26.224 --> 00:00:27.944
+and swap them in seconds.
+
+20
+00:00:28.660 --> 00:00:29.540
+Cheap to train,
+
+21
+00:00:29.540 --> 00:00:30.760
+and easy to share.
+
+22
+00:00:30.760 --> 00:00:31.780
+That's why LoRA
+
+23
+00:00:31.780 --> 00:00:33.060
+is everywhere!

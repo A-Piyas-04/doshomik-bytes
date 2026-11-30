@@ -1,0 +1,133 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.280
+There's a tiny division
+
+2
+00:00:01.280 --> 00:00:02.520
+in the attention formula
+
+3
+00:00:02.520 --> 00:00:04.440
+that's easy to miss.
+
+4
+00:00:04.440 --> 00:00:05.300
+Without it,
+
+5
+00:00:05.300 --> 00:00:07.100
+training falls apart.
+
+6
+00:00:07.615 --> 00:00:08.695
+Attention scores are
+
+7
+00:00:08.695 --> 00:00:09.835
+dot products between
+
+8
+00:00:09.835 --> 00:00:11.755
+queries and keys.
+
+9
+00:00:11.755 --> 00:00:12.635
+Each one adds up
+
+10
+00:00:12.635 --> 00:00:13.695
+d products,
+
+11
+00:00:13.695 --> 00:00:15.515
+one for every dimension.
+
+12
+00:00:16.062 --> 00:00:17.562
+With random vectors,
+
+13
+00:00:17.562 --> 00:00:19.142
+the size of that sum grows
+
+14
+00:00:19.142 --> 00:00:21.362
+with the square root of d.
+
+15
+00:00:21.362 --> 00:00:23.162
+At sixty four dimensions,
+
+16
+00:00:23.162 --> 00:00:24.602
+scores can easily reach
+
+17
+00:00:24.602 --> 00:00:26.002
+eight or more.
+
+18
+00:00:26.530 --> 00:00:28.110
+Big scores make softmax
+
+19
+00:00:28.110 --> 00:00:29.450
+extreme.
+
+20
+00:00:29.450 --> 00:00:30.510
+One word gets almost
+
+21
+00:00:30.510 --> 00:00:31.710
+all the weight,
+
+22
+00:00:31.710 --> 00:00:32.770
+and the gradients for the
+
+23
+00:00:32.770 --> 00:00:34.550
+rest nearly vanish.
+
+24
+00:00:35.080 --> 00:00:36.340
+So the scores are divided
+
+25
+00:00:36.340 --> 00:00:38.200
+by the square root of d,
+
+26
+00:00:38.200 --> 00:00:40.080
+before the softmax.
+
+27
+00:00:40.080 --> 00:00:41.020
+That brings them back
+
+28
+00:00:41.020 --> 00:00:42.780
+to a sensible size.
+
+29
+00:00:43.496 --> 00:00:44.616
+One small division keeps
+
+30
+00:00:44.616 --> 00:00:46.116
+the softmax gentle,
+
+31
+00:00:46.116 --> 00:00:47.736
+and training stable.
+
+32
+00:00:47.736 --> 00:00:48.516
+Now you know why
+
+33
+00:00:48.516 --> 00:00:49.596
+it is there!

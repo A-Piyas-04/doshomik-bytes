@@ -1,0 +1,117 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.520
+Your model is ninety percent
+
+2
+00:00:01.520 --> 00:00:03.340
+sure this photo is a dog.
+
+3
+00:00:03.340 --> 00:00:04.520
+It is a dog.
+
+4
+00:00:04.520 --> 00:00:06.180
+How much should we punish it?
+
+5
+00:00:06.180 --> 00:00:07.480
+Barely at all.
+
+6
+00:00:07.860 --> 00:00:09.300
+Cross-entropy is the loss
+
+7
+00:00:09.300 --> 00:00:11.540
+most classifiers use.
+
+8
+00:00:11.540 --> 00:00:13.280
+It looks at just one number:
+
+9
+00:00:13.280 --> 00:00:14.820
+the probability the model gave
+
+10
+00:00:14.820 --> 00:00:16.320
+to the right answer.
+
+11
+00:00:16.787 --> 00:00:18.307
+The loss is minus the log
+
+12
+00:00:18.307 --> 00:00:19.847
+of that probability.
+
+13
+00:00:19.847 --> 00:00:21.267
+At ninety percent,
+
+14
+00:00:21.267 --> 00:00:22.707
+the loss is tiny,
+
+15
+00:00:22.707 --> 00:00:24.607
+about 0.1.
+
+16
+00:00:24.993 --> 00:00:26.293
+At fifty percent,
+
+17
+00:00:26.293 --> 00:00:28.533
+it is about 0.7.
+
+18
+00:00:28.533 --> 00:00:30.013
+But if the model was only one
+
+19
+00:00:30.013 --> 00:00:31.633
+percent sure of the truth,
+
+20
+00:00:31.633 --> 00:00:34.133
+the loss jumps to 4.6!
+
+21
+00:00:34.718 --> 00:00:35.958
+See the curve?
+
+22
+00:00:35.958 --> 00:00:37.418
+Being confident and wrong
+
+23
+00:00:37.418 --> 00:00:38.918
+is punished hard.
+
+24
+00:00:38.918 --> 00:00:40.618
+That teaches the model never to
+
+25
+00:00:40.618 --> 00:00:42.538
+be sure of a wrong answer.
+
+26
+00:00:43.169 --> 00:00:44.589
+Pair it with softmax,
+
+27
+00:00:44.589 --> 00:00:45.549
+and you have the standard
+
+28
+00:00:45.549 --> 00:00:47.009
+recipe for training almost
+
+29
+00:00:47.009 --> 00:00:48.689
+every classifier!

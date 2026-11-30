@@ -1,0 +1,85 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.440
+Ask a model about a book
+
+2
+00:00:01.440 --> 00:00:02.740
+that doesn't exist,
+
+3
+00:00:02.740 --> 00:00:03.580
+and it might describe
+
+4
+00:00:03.580 --> 00:00:04.880
+it in detail.
+
+5
+00:00:05.476 --> 00:00:06.856
+A language model is trained
+
+6
+00:00:06.856 --> 00:00:08.516
+to produce likely text,
+
+7
+00:00:08.516 --> 00:00:09.976
+not true text.
+
+8
+00:00:10.472 --> 00:00:11.612
+When it doesn't know,
+
+9
+00:00:11.612 --> 00:00:13.172
+the most likely continuation
+
+10
+00:00:13.172 --> 00:00:14.612
+can still sound completely
+
+11
+00:00:14.612 --> 00:00:15.772
+confident.
+
+12
+00:00:16.312 --> 00:00:17.572
+It has no built-in sense
+
+13
+00:00:17.572 --> 00:00:18.232
+of where its
+
+14
+00:00:18.232 --> 00:00:19.532
+knowledge ends.
+
+15
+00:00:19.998 --> 00:00:21.758
+Grounding it in real sources,
+
+16
+00:00:21.758 --> 00:00:22.518
+and letting it say
+
+17
+00:00:22.518 --> 00:00:23.358
+I don't know,
+
+18
+00:00:23.358 --> 00:00:24.718
+both help a lot.
+
+19
+00:00:25.317 --> 00:00:26.817
+Fluent doesn't mean correct.
+
+20
+00:00:26.817 --> 00:00:27.957
+Always check the facts
+
+21
+00:00:27.957 --> 00:00:29.037
+that matter!

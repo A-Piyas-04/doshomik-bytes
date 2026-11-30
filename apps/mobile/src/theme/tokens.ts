@@ -40,6 +40,8 @@ export interface Palette {
   /** The "Up next" banner: ink on the light page, a raised block on the dark one. */
   banner: string;
   onBanner: string;
+  /** The empty part of a bar on the banner: the cream, faint. */
+  bannerTrack: string;
   like: string;
   danger: string;
   warning: string;
@@ -78,6 +80,7 @@ export const palettes: Record<SchemeName, Palette> = {
     onInverse: brand.cream,
     banner: brand.ink,
     onBanner: brand.cream,
+    bannerTrack: 'rgba(241, 224, 197, 0.2)',
     like: '#E5484D',
     danger: '#D33A40',
     warning: '#9A6A12',
@@ -104,6 +107,7 @@ export const palettes: Record<SchemeName, Palette> = {
     onInverse: brand.ink,
     banner: brand.teal,
     onBanner: brand.cream,
+    bannerTrack: 'rgba(241, 224, 197, 0.22)',
     like: '#F2545B',
     danger: '#EF5A5F',
     warning: '#E2BE7C',
@@ -197,5 +201,5 @@ export const layout = {
   maxTextWidth: 640,
 } as const;
 
-/** Motion durations (ms). Springs only for the like pop and sheet drag. */
+/** Motion durations (ms). Springs only for the like pop, sheet drag and the level-up emblem. */
 export const motion = { tap: 150, state: 200, screen: 260, loader: 220 } as const;

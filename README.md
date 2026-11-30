@@ -80,10 +80,19 @@ and FFmpeg on `PATH`.
 ### Connecting a phone
 
 The phone and this computer must be on the same Wi-Fi. `EXPO_PUBLIC_API_URL` in
-`apps/mobile/.env` and `PUBLIC_URL` in `apps/api/.env` must both point at this computer's LAN IP
-(currently `http://192.168.0.101:3000`). If the IP changes after a reboot, run `ipconfig` and update
-both. If the app loads but cannot reach the API, allow the ports once in an Administrator
-PowerShell:
+`apps/mobile/.env`, and `PUBLIC_URL` and `CORS_ORIGINS` in `apps/api/.env`, must all point at this
+computer's LAN IP. The router hands out a new one often enough that a stale value is the usual
+cause of `ERR_CONNECTION_TIMED_OUT` on every request while the API is running fine, so instead of
+editing the three values by hand:
+
+```powershell
+pnpm dev:host                 # detect the current LAN IP and rewrite all three
+pnpm dev:host 10.0.2.2        # or set an explicit host (Android emulator)
+```
+
+Then restart the API (`PUBLIC_URL` and `CORS_ORIGINS` are read at boot) and Expo with a cleared
+cache (`pnpm mobile -- -c`), because `EXPO_PUBLIC_*` is inlined at bundle time. If the app loads but
+cannot reach the API, allow the ports once in an Administrator PowerShell:
 
 ```powershell
 New-NetFirewallRule -DisplayName "Doshomik dev" -Direction Inbound -Protocol TCP -LocalPort 3000,8081 -Action Allow -Profile Private

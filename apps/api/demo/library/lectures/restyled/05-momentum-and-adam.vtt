@@ -1,0 +1,125 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.320
+Plain gradient descent
+
+2
+00:00:01.320 --> 00:00:02.340
+zigzags.
+
+3
+00:00:02.340 --> 00:00:03.260
+Watch it bounce across
+
+4
+00:00:03.260 --> 00:00:04.180
+this valley,
+
+5
+00:00:04.180 --> 00:00:05.440
+wasting steps.
+
+6
+00:00:05.951 --> 00:00:07.231
+Momentum fixes that
+
+7
+00:00:07.231 --> 00:00:08.731
+by remembering.
+
+8
+00:00:08.731 --> 00:00:09.851
+Each step keeps a bit of
+
+9
+00:00:09.851 --> 00:00:11.171
+the steps before it,
+
+10
+00:00:11.171 --> 00:00:12.631
+like a ball rolling downhill
+
+11
+00:00:12.631 --> 00:00:14.311
+and picking up speed.
+
+12
+00:00:14.958 --> 00:00:16.377
+The zigzags cancel out,
+
+13
+00:00:16.377 --> 00:00:17.138
+and the steady direction
+
+14
+00:00:17.138 --> 00:00:18.038
+builds up.
+
+15
+00:00:18.038 --> 00:00:19.238
+Much faster!
+
+16
+00:00:19.821 --> 00:00:21.961
+Adam goes one step further.
+
+17
+00:00:21.961 --> 00:00:23.461
+It also tracks how big each
+
+18
+00:00:23.461 --> 00:00:24.781
+gradient usually is,
+
+19
+00:00:24.781 --> 00:00:26.781
+for every single weight.
+
+20
+00:00:27.243 --> 00:00:28.303
+Weights with big,
+
+21
+00:00:28.303 --> 00:00:29.323
+jumpy gradients get
+
+22
+00:00:29.323 --> 00:00:30.743
+smaller steps.
+
+23
+00:00:30.743 --> 00:00:32.603
+Quiet weights get bigger ones.
+
+24
+00:00:32.603 --> 00:00:33.783
+So every weight gets its
+
+25
+00:00:33.783 --> 00:00:35.123
+own learning rate.
+
+26
+00:00:35.523 --> 00:00:37.003
+That's why Adam is the default
+
+27
+00:00:37.003 --> 00:00:38.183
+choice for training most
+
+28
+00:00:38.183 --> 00:00:39.943
+deep networks today:
+
+29
+00:00:39.943 --> 00:00:40.803
+momentum and
+
+30
+00:00:40.803 --> 00:00:42.023
+adaptive steps,
+
+31
+00:00:42.023 --> 00:00:43.663
+in one optimiser.

@@ -1,0 +1,129 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.100
+A million training
+
+2
+00:00:01.100 --> 00:00:02.040
+examples.
+
+3
+00:00:02.040 --> 00:00:03.320
+Do you really need all of them
+
+4
+00:00:03.320 --> 00:00:05.000
+for every single step?
+
+5
+00:00:05.547 --> 00:00:06.827
+Plain gradient descent
+
+6
+00:00:06.827 --> 00:00:08.147
+says yes.
+
+7
+00:00:08.147 --> 00:00:09.447
+It reads the whole dataset
+
+8
+00:00:09.447 --> 00:00:10.487
+before each update,
+
+9
+00:00:10.487 --> 00:00:12.827
+and that is painfully slow.
+
+10
+00:00:13.327 --> 00:00:14.767
+Stochastic gradient descent
+
+11
+00:00:14.767 --> 00:00:16.327
+takes a shortcut.
+
+12
+00:00:16.327 --> 00:00:17.307
+It grabs a small
+
+13
+00:00:17.307 --> 00:00:18.447
+random batch,
+
+14
+00:00:18.447 --> 00:00:20.007
+say 32 examples,
+
+15
+00:00:20.007 --> 00:00:21.607
+and updates right away.
+
+16
+00:00:22.107 --> 00:00:23.787
+Each step is a little noisy,
+
+17
+00:00:23.787 --> 00:00:25.067
+because a batch is only
+
+18
+00:00:25.067 --> 00:00:26.487
+a rough sample.
+
+19
+00:00:26.487 --> 00:00:27.427
+But you get thousands
+
+20
+00:00:27.427 --> 00:00:28.847
+of steps in the time one
+
+21
+00:00:28.847 --> 00:00:30.547
+full pass would take.
+
+22
+00:00:30.959 --> 00:00:32.359
+One full trip through all the
+
+23
+00:00:32.359 --> 00:00:34.379
+data is called an epoch.
+
+24
+00:00:34.379 --> 00:00:35.419
+Models usually train
+
+25
+00:00:35.419 --> 00:00:36.979
+for many epochs.
+
+26
+00:00:37.495 --> 00:00:38.455
+And that noise actually
+
+27
+00:00:38.455 --> 00:00:39.135
+helps,
+
+28
+00:00:39.135 --> 00:00:39.895
+shaking the model
+
+29
+00:00:39.895 --> 00:00:41.315
+out of bad spots.
+
+30
+00:00:41.315 --> 00:00:42.455
+Small batches,
+
+31
+00:00:42.455 --> 00:00:43.275
+lots of steps,
+
+32
+00:00:43.275 --> 00:00:44.255
+and it works!

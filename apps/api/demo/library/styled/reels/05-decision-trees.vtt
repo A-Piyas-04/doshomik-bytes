@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:02.360
+Will it rain tomorrow?
+
+2
+00:00:02.360 --> 00:00:05.100
+Ask one question at a time.
+
+3
+00:00:05.520 --> 00:00:08.560
+A decision tree splits the data with
+
+4
+00:00:08.560 --> 00:00:12.720
+simple yes or no questions.
+
+5
+00:00:12.720 --> 00:00:14.600
+Is the sky cloudy?
+
+6
+00:00:15.182 --> 00:00:16.622
+Each answer leads
+
+7
+00:00:16.622 --> 00:00:18.802
+to a new question.
+
+8
+00:00:18.802 --> 00:00:21.042
+Is the humidity above
+
+9
+00:00:21.042 --> 00:00:22.582
+eighty percent?
+
+10
+00:00:23.141 --> 00:00:24.181
+At the end of each
+
+11
+00:00:24.181 --> 00:00:26.461
+path is a leaf,
+
+12
+00:00:26.461 --> 00:00:29.221
+and the leaf gives the answer.
+
+13
+00:00:29.720 --> 00:00:32.200
+Training picks the question that
+
+14
+00:00:32.200 --> 00:00:34.520
+separates the data best,
+
+15
+00:00:34.520 --> 00:00:36.760
+again and again.
+
+16
+00:00:37.371 --> 00:00:38.491
+Easy to read,
+
+17
+00:00:38.491 --> 00:00:41.551
+and easy to explain.
+
+18
+00:00:41.551 --> 00:00:43.531
+Sometimes the simplest
+
+19
+00:00:43.531 --> 00:00:45.831
+model is the right one.

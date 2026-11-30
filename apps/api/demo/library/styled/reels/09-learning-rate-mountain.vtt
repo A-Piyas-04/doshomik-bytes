@@ -1,0 +1,97 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.440
+Training a model is like
+
+2
+00:00:01.440 --> 00:00:02.540
+walking down a mountain
+
+3
+00:00:02.540 --> 00:00:03.940
+in thick fog.
+
+4
+00:00:04.427 --> 00:00:05.847
+You can only feel the slope
+
+5
+00:00:05.847 --> 00:00:06.987
+under your feet.
+
+6
+00:00:06.987 --> 00:00:08.087
+So you step downhill,
+
+7
+00:00:08.087 --> 00:00:09.127
+and the learning rate
+
+8
+00:00:09.127 --> 00:00:10.767
+is your step size.
+
+9
+00:00:11.433 --> 00:00:12.193
+Too small,
+
+10
+00:00:12.193 --> 00:00:13.073
+and you crawl.
+
+11
+00:00:13.073 --> 00:00:14.013
+It takes forever to
+
+12
+00:00:14.013 --> 00:00:15.333
+reach the bottom.
+
+13
+00:00:15.939 --> 00:00:16.639
+Too big,
+
+14
+00:00:16.639 --> 00:00:17.399
+and you leap right
+
+15
+00:00:17.399 --> 00:00:18.279
+over the valley,
+
+16
+00:00:18.279 --> 00:00:18.899
+bouncing from
+
+17
+00:00:18.899 --> 00:00:20.359
+side to side.
+
+18
+00:00:20.829 --> 00:00:21.489
+Just right,
+
+19
+00:00:21.489 --> 00:00:22.049
+and you stride
+
+20
+00:00:22.049 --> 00:00:22.989
+down quickly,
+
+21
+00:00:22.989 --> 00:00:24.509
+and settle in the valley.
+
+22
+00:00:25.089 --> 00:00:26.109
+Picking the learning rate
+
+23
+00:00:26.109 --> 00:00:27.569
+is often the most important
+
+24
+00:00:27.569 --> 00:00:29.189
+choice in training!
