@@ -1,10 +1,9 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useCompleteLearnItem, useCourse, useLearnItem, useSaveProgress } from '@/api/learn';
-import type { LearnItem } from '@/api/types';
+import type { LearnItem, LearnItemDetail } from '@/api/types';
 import { useT } from '@/i18n';
 import { hostOf, openExternal } from '@/lib/share';
 import { go } from '@/shell/nav';
@@ -18,14 +17,20 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { HtmlLesson } from './HtmlLesson';
+import { LessonVideo } from './LessonVideo';
 import { KIND_LABEL, useKindLine } from './rows';
 
 /** True when the URL is a file a player can stream (our HLS, or an mp4 link). */
 const playable = (url: string) => /\.(m3u8|mp4|webm|mov)(\?|$)/i.test(url);
 
+/** Interactive and diagram lessons are an HTML page; the item's text is what to try or look for. */
+const isPage = (item: LearnItemDetail): item is LearnItemDetail & { html: string } => (item.kind === 'interactive' || item.kind === 'diagram') && !!item.html;
+
 /**
- * One lesson or note: the concept it belongs to, the title, the media, the text. At the bottom,
- * Mark as done (which pays XP the first time), or inside a course, Previous · 4 of 8 · Next.
+ * One lesson or note: the concept it belongs to, the title, the media, the text. An interactive
+ * or diagram lesson puts its text first, as the instruction, then its page at full width. At the
+ * bottom, Mark as done (which pays XP the first time), or inside a course, Previous · 4 of 8 · Next.
  */
 export function LessonScreen({ id, courseId, step }: { id: string; courseId?: string; step?: number }) {
   const t = useT();
@@ -82,12 +87,25 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
             {kindLine(data)}
           </AppText>
         </View>
-        <Media item={data} />
-        {data.body ? (
-          <View style={styles.body}>
-            <AppText variant="reading">{data.body}</AppText>
-          </View>
-        ) : null}
+        {isPage(data) ? (
+          <>
+            {data.body ? (
+              <View style={styles.instruction}>
+                <AppText variant="body">{data.body}</AppText>
+              </View>
+            ) : null}
+            <HtmlLesson html={data.html} title={data.title} />
+          </>
+        ) : (
+          <>
+            <Media item={data} />
+            {data.body ? (
+              <View style={styles.body}>
+                <AppText variant="reading">{data.body}</AppText>
+              </View>
+            ) : null}
+          </>
+        )}
       </ScrollView>
       <View style={[styles.bar, { borderTopColor: colors.divider }]}>
         {inCourse ? (
@@ -152,7 +170,10 @@ function Media({ item }: { item: LearnItem }) {
       </Tap>
     );
   }
-  if (item.kind === 'video' && playable(source)) return <InlineVideo uri={source} width={mediaWidth} />;
+  if (item.kind === 'video' && playable(source)) {
+    const aspect = item.media?.width && item.media.height ? item.media.width / item.media.height : 16 / 9;
+    return <LessonVideo uri={source} poster={item.media?.thumbnail_url ?? null} aspect={aspect} />;
+  }
   // An outside video page (YouTube, Coursera…): open it where it lives.
   return (
     <View style={[styles.external, { borderColor: colors.divider, backgroundColor: colors.bg }]}>
@@ -165,17 +186,6 @@ function Media({ item }: { item: LearnItem }) {
   );
 }
 
-function InlineVideo({ uri, width }: { uri: string; width: number }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = false;
-  });
-  return (
-    <View style={{ width, height: (width * 9) / 16, backgroundColor: '#000' }}>
-      <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls contentFit="contain" />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
@@ -183,6 +193,7 @@ const styles = StyleSheet.create({
   skeleton: { padding: layout.screenPadding, gap: space.md },
   head: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.lg, gap: space.xs },
   topic: { alignSelf: 'flex-start' },
+  instruction: { paddingHorizontal: layout.screenPadding, paddingBottom: space.lg, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
   body: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
   external: {
     flexDirection: 'row',

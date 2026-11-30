@@ -237,3 +237,14 @@ Verification: mobile typecheck, `expo lint` and `expo export --platform android`
 | **"I finished this course" pays 1 XP** (backend `…009`) | Self-reported, so it could be claimed just for XP | The app shows "+1" from `/xp/rules`, with no client change |
 
 QA: light, dark and Bangla in the web build at 390 × 844 (each Study tab, the filter sheet, filtered Courses, External free and Practice, Home and Profile in the new palette). Mobile typecheck, lint and Android export pass; API 78 tests pass.
+
+### 8.2 Videos, interactive lessons and diagrams (30 Nov 2026)
+
+The owner: courses were "nothing but just a simple text", video is necessary, and lessons should also come as a "designed diagram or flow" so people can easily understand and study. Backend: implementation notes §2.13.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Two lesson kinds, Interactive (hand-tap icon) and Diagram (flow icon)**, in every list, course step and concept count ("2 videos, 1 note, 1 interactive, 1 diagram") | Learners see what a step asks of them before opening it | `KIND_ICON`/`KIND_LABEL` in `rows.tsx`; keys `learn.interactive`, `learn.diagram` and their counts, in both languages |
+| **`HtmlLesson`** shows the page at full width on the page colour, as tall as the page reports, so the lesson scrolls as one. The instruction (the item's text) sits above it; the bottom bar is unchanged (Mark as done, or the course stepper) | A frame with its own scroll inside a scrolling screen is hard to use on a phone | Native: `react-native-webview`, so the **development client needs a rebuild**. Web: a sandboxed `iframe`. The theme follows the app's (the page reloads on a switch) |
+| **Lesson videos keep their shape** (portrait demo videos fill the phone's width, at most 70% of the screen tall) and show their poster with a play button | A fixed 16:9 box made portrait lessons small | Any video with a known `media.width`/`height` benefits |
+| **Courses now mix kinds**: every area has a course that alternates a video, something to try or study, and the short note | The owner's point about how a course is taught | Content only, from `db:seed`/`db:seed-demo`; no screen change |

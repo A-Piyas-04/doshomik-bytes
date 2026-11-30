@@ -19,6 +19,7 @@ description: How to change the Doshomik Bytes database schema with node-pg-migra
 | `…007_learn-areas.sql` | `topics.field_id` and `courses.field_id`: learn areas are the `fields`, shared by every tab's chips |
 | `…008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events` (ledger, unique per user, rule and key), `user_xp`, `levels`, `titles`, `user_titles`, seeded with 9 rules and 13 levels; `quiz_attempts` and `question_attempts.quiz_attempt_id`; `notifications.title_id` and the `title_unlocked` type. 49 tables |
 | `…009_outside-course-xp.sql` | Data only: `external_course.completed` pays 1 XP (self-reported, so a token amount until completion can be verified) |
+| `…010_learn-html-lessons.sql` | `learn_items.html` (≤ 200,000 characters) and the kinds `interactive` and `diagram`, which carry it and need no media (`learn_items_html_check`) |
 
 Never edit the Prototype v1 doc or the Prototype 2 doc.
 

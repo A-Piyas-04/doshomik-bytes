@@ -1,6 +1,7 @@
 // Creates the first admin account and, on an empty database, the starter content. Outside
-// production it also creates the dev users and sample activity, so every screen of the app has
-// real data to show.
+// production it also creates the dev users and sample activity, and adds the demo Learn content
+// (videos, interactive and diagram lessons, richer courses; demo-content.ts), so every screen of
+// the app has real data to show.
 // Usage: pnpm db:seed   (reads SEED_ADMIN_EMAIL, SEED_ADMIN_USERNAME, SEED_ADMIN_PASSWORD)
 
 import argon2 from 'argon2';
@@ -9,6 +10,7 @@ import { db, type Db } from '../db';
 import { slugify } from '../lib/validation';
 import { createPaperCompanions } from '../modules/research/research.service';
 import { backfillXp } from '../modules/xp/xp.backfill';
+import { seedDemoContent } from './demo-content';
 import * as data from './seed-data';
 
 function requireEnv(name: string): string {
@@ -426,12 +428,20 @@ async function main() {
   const hasContent = await db.selectFrom('fields').select('id').limit(1).executeTakeFirst();
   if (hasContent) {
     console.log('Content already exists; skipping starter content.');
-    return;
+  } else {
+    await db.transaction().execute(async (trx) => {
+      const ids = await seedContent(trx, adminId);
+      if (!isProduction) await seedDevActivity(trx, ids, adminId);
+    });
   }
-  await db.transaction().execute(async (trx) => {
-    const ids = await seedContent(trx, adminId);
-    if (!isProduction) await seedDevActivity(trx, ids, adminId);
-  });
+
+  // Safe to repeat, so it also runs on a database seeded before the demo content existed.
+  if (!isProduction) {
+    const demo = await db.transaction().execute((trx) => seedDemoContent(trx, adminId));
+    if (demo.videos + demo.lessons + demo.courses > 0) {
+      console.log(`Demo content: ${demo.videos} videos, ${demo.lessons} interactive and diagram lessons, ${demo.courses} courses added or refreshed.`);
+    }
+  }
 }
 
 try {

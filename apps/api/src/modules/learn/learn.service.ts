@@ -112,12 +112,13 @@ export async function listLearnItems(filter: { topic?: string; field?: string },
 /**
  * One learn item, with `completed_by_me`: whether the viewer marked it done or reached it in a
  * course, so the lesson screen opens in the right state. Lists leave it out: they are the same
- * for every viewer.
+ * for every viewer. `html` (an interactive or diagram item's page, up to 200 KB) also comes only here.
  */
 export async function getLearnItem(viewerId: number, itemPublicId: string) {
   const row = found(
     await selectLearnItems()
       .where('li.public_id', '=', itemPublicId)
+      .select('li.html')
       .select((eb) =>
         eb
           .exists(
@@ -132,7 +133,7 @@ export async function getLearnItem(viewerId: number, itemPublicId: string) {
       .executeTakeFirst(),
     'Learn item',
   );
-  return { ...toLearnItem(row), completed_by_me: row.completed_by_me };
+  return { ...toLearnItem(row), html: row.html, completed_by_me: row.completed_by_me };
 }
 
 /** Published courses (ours and external cards), with the viewer's progress. */

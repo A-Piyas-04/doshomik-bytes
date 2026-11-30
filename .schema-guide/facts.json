@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-11-29T16:54:20.440Z"
+    "readAt": "2026-11-29T19:11:37.122Z"
   },
   "tables": [
     {
@@ -905,7 +905,9 @@
           "values": [
             "video",
             "image",
-            "text"
+            "text",
+            "interactive",
+            "diagram"
           ]
         },
         {
@@ -964,6 +966,10 @@
         {
           "name": "media_id",
           "type": "bigint"
+        },
+        {
+          "name": "html",
+          "type": "text"
         }
       ],
       "primaryKey": [
@@ -1037,11 +1043,19 @@
       "checks": [
         {
           "name": "learn_items_check",
-          "expr": "kind = 'text'::text OR media_url IS NOT NULL OR media_id IS NOT NULL"
+          "expr": "(kind = ANY (ARRAY['text'::text, 'interactive'::text, 'diagram'::text])) OR media_url IS NOT NULL OR media_id IS NOT NULL"
+        },
+        {
+          "name": "learn_items_html_check",
+          "expr": "(kind = ANY (ARRAY['interactive'::text, 'diagram'::text])) = (html IS NOT NULL)"
+        },
+        {
+          "name": "learn_items_html_length",
+          "expr": "char_length(html) <= 200000"
         },
         {
           "name": "learn_items_kind_check",
-          "expr": "kind = ANY (ARRAY['video'::text, 'image'::text, 'text'::text])",
+          "expr": "kind = ANY (ARRAY['video'::text, 'image'::text, 'text'::text, 'interactive'::text, 'diagram'::text])",
           "column": "kind"
         },
         {

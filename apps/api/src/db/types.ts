@@ -128,6 +128,7 @@ export interface LearnItems {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   duration_seconds: number | null;
+  html: string | null;
   id: Generated<number>;
   kind: string;
   media_id: number | null;

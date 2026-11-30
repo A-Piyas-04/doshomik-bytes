@@ -4,3 +4,4 @@ apps/api/media/
 apps/api/.dev-mail/
 coverage/
 .schema-guide/facts.prev.json
+apps/api/demo/.work/

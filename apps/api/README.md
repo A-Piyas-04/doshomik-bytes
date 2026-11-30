@@ -20,7 +20,7 @@ cd apps/api
 cp .env.example .env              # then set APP_SECRET and SEED_ADMIN_PASSWORD
 pnpm db:up                        # start the development database (first run creates it)
 pnpm db:migrate                   # Prototype 1 schema, Prototype 2 migration, backfill, additions
-pnpm db:seed                      # first admin + starter content
+pnpm db:seed                      # first admin + starter content (+ demo Learn content outside production)
 pnpm dev                          # API on http://localhost:3000
 pnpm worker                       # in a second terminal: media, notifications, email, paper ingestion, maintenance
 ```
@@ -67,7 +67,9 @@ In development, emails are written to `.dev-mail/` instead of being sent. Set `S
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm db:migrate` / `db:migrate:down` | Apply / roll back migrations |
 | `pnpm db:types` | Regenerate `src/db/types.ts` from the live database |
-| `pnpm db:seed` | Create the admin from `SEED_ADMIN_*`; add starter content to an empty database |
+| `pnpm db:seed` | Create the admin from `SEED_ADMIN_*`; add starter content to an empty database. Outside production, also add the demo Learn content (below) |
+| `pnpm db:seed-demo` | Add or refresh the demo Learn content on an existing dev database: 12 lesson videos, 5 interactive lessons, 7 diagrams and the five courses that use them (`src/scripts/demo-data.ts`). Safe to rerun; never in production |
+| `pnpm demo:generate [--preview] [slug…]` | Render the demo lesson videos into `demo/media/` (needs `ffmpeg`; narration needs Windows text-to-speech, otherwise silent with captions). `--preview` writes still frames only. The outputs are kept in the repo, so seeding doesn't need this |
 | `pnpm db:xp-backfill` | Pay the XP that activity from before migration 008 earns (lessons, courses, first right answers, quiz runs). Safe to rerun; never pays twice, sends no notifications |
 
 ## Layout
@@ -176,7 +178,7 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | --- | --- | --- |
 | GET | `/topics?field=`, `/topics/:slug` | Each topic has its learn area, `field` (`{ slug, name }` or null; migration 007) |
 | PUT / DELETE | `/topics/:slug/known` | "I already know this" |
-| GET | `/learn-items?topic=&field=`, `/learn-items/:id` | `field` filters by learn area, through the item's topic. The single item adds `completed_by_me` (marked done, or reached in a course) |
+| GET | `/learn-items?topic=&field=`, `/learn-items/:id` | `field` filters by learn area, through the item's topic. The single item adds `completed_by_me` (marked done, or reached in a course) and `html`, the page of an `interactive` or `diagram` lesson (null for other kinds; lists leave it out) |
 | PUT / DELETE | `/learn-items/:id/complete` | Completed lessons and notes (course progress also marks the steps it reaches). PUT returns `xp` (below); undoing keeps the XP |
 | GET | `/courses?field=`, `/courses/:id` | With `my_progress` and the course's learn area `field` |
 | PUT | `/courses/:id/progress` | `{ last_position }`; the last step marks the course completed. Returns `xp`: each step reached, halfway (2 steps or more) and the finish pay once |
@@ -225,7 +227,7 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | --- | --- | --- |
 | moderator+ | GET | `/admin/reports?status=open` (oldest first, with a target preview) |
 | moderator+ | POST | `/admin/reports/:id/resolve { action: dismiss, remove_content or suspend_user }` |
-| admin | GET · POST · PATCH | `/admin/papers`, `/admin/courses`, `/admin/learn-items`, `/admin/questions`, `/admin/quizzes` (lists take `?status=`), and `GET /admin/<type>/:id` for the preview |
+| admin | GET · POST · PATCH | `/admin/papers`, `/admin/courses`, `/admin/learn-items`, `/admin/questions`, `/admin/quizzes` (lists take `?status=`), and `GET /admin/<type>/:id` for the preview. A learn item of kind `interactive` or `diagram` takes `html` (its page; the contract is in `demo/artifacts/README.md`) instead of media |
 | admin | PUT · DELETE | `/admin/<type>/:id/status { status: draft, published or archived }`, `/admin/<type>/:id` |
 | admin | POST · PATCH · DELETE | `/admin/topics[/:slug]`, `/admin/fields[/:slug]`. Topics and courses take `field` (a learn area slug, or null to unfile) |
 | admin | PUT | `/admin/courses/:id/items { item_ids }`, `/admin/quizzes/:id/questions { question_ids }`, `/admin/papers/:id/prerequisites { topics }` or `{ items: [{ topic, label?, why?, link?, suggested_by? }] }`, `/admin/fields/:slug/roadmap { steps }` |

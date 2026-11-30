@@ -394,6 +394,8 @@ export interface LearnItem {
 export interface LearnItemDetail extends LearnItem {
   /** Marked done, or reached as a course step. */
   completed_by_me: boolean;
+  /** An interactive or diagram lesson's page (one self-contained HTML document); null for the other kinds. */
+  html: string | null;
 }
 
 export interface TopicDetail extends Topic {

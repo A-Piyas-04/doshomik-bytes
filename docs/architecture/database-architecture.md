@@ -1,6 +1,6 @@
 # Database architecture
 
-Status as of Nov 30, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…009`, outside courses paying 1 XP; XP, levels and aliases came in `…008`; the database refactoring was `…006`: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
+Status as of Nov 30, 2026 (Prototype 2 backend plus the Research tab's Group A, after migration `…010`, interactive and diagram lessons in `learn_items.html`; outside courses pay 1 XP since `…009`; XP, levels and aliases came in `…008`; the database refactoring was `…006`: [report](../database-refactoring-report.md)). Source of truth: the SQL files in [`apps/api/migrations/`](../../apps/api/migrations/). Generated TypeScript types: [`apps/api/src/db/types.ts`](../../apps/api/src/db/types.ts). A guide to the same schema, generated from the live database (a guided tour, tables by area, diagrams and reference pages), is [`docs/schema-guide.html`](../schema-guide.html).
 
 Related: [Backend architecture](backend-architecture.md) · [Implementation notes and decisions](../prototype-2-implementation-notes.md) · [API reference](../../apps/api/README.md)
 
@@ -282,7 +282,7 @@ The API reports `inactive` as `follow_status: "none"`. Every privacy check tests
 | Table | Key | Columns / notes |
 | --- | --- | --- |
 | `topics` | id PK, name U, slug U | `summary`, shown in "Learn first" when a topic has no learn items yet. A topic is a **concept**: the unit that links lessons, quizzes, reels and paper prerequisites |
-| `learn_items` | id PK, public_id U | `topic_id` (set null), `title`, `kind` `video` · `image` · `text`, `body`, `duration_seconds`, `media_url` (outside link) **or** `media_id` (uploaded media, restrict) unless `kind = 'text'`, plus the publishing columns. A video is a *lesson*; text and image items are *notes* |
+| `learn_items` | id PK, public_id U | `topic_id` (set null), `title`, `kind` `video` · `image` · `text` · `interactive` · `diagram`, `body`, `duration_seconds`, `media_url` (outside link) **or** `media_id` (uploaded media, restrict) unless `kind` is `text`, `interactive` or `diagram`; **(010)** `html`, one self-contained HTML page (≤ 200,000 characters), set exactly for `interactive` and `diagram` (`learn_items_html_check`). Plus the publishing columns. A video is a *lesson*; the other kinds are *notes* for Learn first. `body` is the text of a note, and the instruction above an HTML page |
 | `courses` | id PK, public_id U | `title`, `description`, `thumbnail_url`, `external_url` (a free outside course has no items), plus the publishing columns |
 | `course_items` | PK (course_id, position) deferrable; U (course_id, item_id) | Ordered steps of a course; both FKs cascade |
 | `course_progress` | PK (user_id, course_id) | `last_position`, `completed_at` (first completion kept), `updated_at`. Written with one upsert; it also marks the steps reached in `learn_item_completions`. **(008)** A free outside course gets a row when the user marks it finished (`last_position` 0, `completed_at` set) |
@@ -616,6 +616,7 @@ The worker's hourly maintenance ([`src/worker/maintenance.ts`](../../apps/api/sr
 | `1795305600007_learn-areas.sql` | Learn areas: `topics.field_id` and `courses.field_id` (nullable FK to `fields`, `ON DELETE SET NULL`, partial indexes), so one set of area chips filters Research, Learn, Practice and Explore (implementation notes §2.10) |
 | `1795305600008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events`, `user_xp`, `levels`, `titles`, `user_titles`, with the starting 9 rules and 13 levels and aliases; quiz runs (`quiz_attempts`, `question_attempts.quiz_attempt_id`); `notifications.title_id` and the `title_unlocked` type (the one changed constraint). 7 new tables (implementation notes §2.11) |
 | `1795305600009_outside-course-xp.sql` | Data only: `external_course.completed` pays 1 XP instead of 40, because finishing an outside course is self-reported (implementation notes §2.12) |
+| `1795305600010_learn-html-lessons.sql` | `learn_items.html` and the kinds `interactive` (something to try) and `diagram` (a designed static explanation), which carry a page and need no media. The down migration deletes those items (implementation notes §2.13) |
 
 Rules:
 

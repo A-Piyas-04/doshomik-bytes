@@ -1,4 +1,4 @@
-import { LEARN_ITEM_KINDS } from '@doshomik/shared';
+import { HTML_LEARN_ITEM_KINDS, LEARN_ITEM_KINDS } from '@doshomik/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -27,6 +27,9 @@ const LearnItemFields = z.object({
   media_url: httpUrl.nullish(), // or an outside link
   body: optionalText(20_000),
   duration_seconds: z.number().int().min(1).max(32_767).nullish(),
+  // An interactive or diagram item's page: one self-contained HTML document (inline CSS, SVG and
+  // script, no network).
+  html: optionalText(200_000),
 });
 
 const CourseBody = z.object({
@@ -122,14 +125,20 @@ export const adminLearnRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ...result, items: result.items.map(toItem) };
   });
 
+  // The single item adds `html` for editing; lists leave it out.
+  const selectItem = (publicId: string) => selectItems().select('li.html').where('li.public_id', '=', publicId);
+
   app.get('/learn-items/:id', { schema: { params: idParams } }, async (request) =>
-    toItem(found(await selectItems().where('li.public_id', '=', request.params.id).executeTakeFirst(), 'Learn item')),
+    toItem(found(await selectItem(request.params.id).executeTakeFirst(), 'Learn item')),
   );
 
-  const NewLearnItem = LearnItemFields.refine((item) => item.kind === 'text' || item.media_id || item.media_url, {
+  const isHtmlKind = (kind: string) => (HTML_LEARN_ITEM_KINDS as readonly string[]).includes(kind);
+  const NewLearnItem = LearnItemFields.refine((item) => item.kind === 'text' || isHtmlKind(item.kind) || item.media_id || item.media_url, {
     message: 'Video and image items need a media_id or a media_url',
     path: ['media_id'],
-  });
+  })
+    .refine((item) => !isHtmlKind(item.kind) || !!item.html, { message: 'Interactive and diagram items need their html page', path: ['html'] })
+    .refine((item) => isHtmlKind(item.kind) || !item.html, { message: 'Only interactive and diagram items have an html page', path: ['html'] });
 
   app.post('/learn-items', { schema: { body: NewLearnItem } }, async (request, reply) => {
     const itemPublicId = await db.transaction().execute(async (trx) => {
@@ -149,7 +158,7 @@ export const adminLearnRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(trx, request, { action: 'learn_item.create', entityType: 'learn_item', entityId: row.id, changes: request.body });
       return row.public_id;
     });
-    return reply.status(201).send(toItem(await selectItems().where('li.public_id', '=', itemPublicId).executeTakeFirstOrThrow()));
+    return reply.status(201).send(toItem(await selectItem(itemPublicId).executeTakeFirstOrThrow()));
   });
 
   app.patch('/learn-items/:id', { schema: { params: idParams, body: updateOf(LearnItemFields) } }, async (request) => {
@@ -170,7 +179,7 @@ export const adminLearnRoutes: FastifyPluginAsyncZod = async (app) => {
       await syncSearch(trx, 'learn_items', id);
       await audit(trx, request, { action: 'learn_item.update', entityType: 'learn_item', entityId: id, changes: request.body });
     });
-    return toItem(await selectItems().where('li.public_id', '=', request.params.id).executeTakeFirstOrThrow());
+    return toItem(await selectItem(request.params.id).executeTakeFirstOrThrow());
   });
 
   await app.register(lifecycleRoutes('/learn-items', 'learn_items'));

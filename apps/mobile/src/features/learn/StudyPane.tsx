@@ -177,6 +177,8 @@ function ConceptRow({ concept }: { concept: Concept }) {
     concept.counts.video ? t(countKey(concept.counts.video, 'learn.videoOne', 'learn.videos'), { n: concept.counts.video }) : null,
     concept.counts.text ? t(countKey(concept.counts.text, 'learn.noteOne', 'learn.notes'), { n: concept.counts.text }) : null,
     concept.counts.image ? t(countKey(concept.counts.image, 'learn.figureOne', 'learn.figures'), { n: concept.counts.image }) : null,
+    concept.counts.interactive ? t(countKey(concept.counts.interactive, 'learn.interactiveOne', 'learn.interactives'), { n: concept.counts.interactive }) : null,
+    concept.counts.diagram ? t(countKey(concept.counts.diagram, 'learn.diagramOne', 'learn.diagrams'), { n: concept.counts.diagram }) : null,
   ].filter(Boolean);
   return (
     <Tap feedback="fill" onPress={() => go.topic(concept.slug!)} style={styles.concept}>

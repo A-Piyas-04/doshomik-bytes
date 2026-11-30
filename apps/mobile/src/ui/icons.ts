@@ -1,6 +1,7 @@
 // One icon set (Phosphor), imported icon by icon so the bundle carries only what the app uses.
 // Weight "regular" is the outline for inactive states, "fill" the engaged/active state.
 export { ArrowClockwiseIcon as ArrowClockwise } from 'phosphor-react-native/src/icons/ArrowClockwise';
+export { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 export { ArrowDownIcon as ArrowDown } from 'phosphor-react-native/src/icons/ArrowDown';
 export { ArrowsDownUpIcon as ArrowsDownUp } from 'phosphor-react-native/src/icons/ArrowsDownUp';
 export { ArrowRightIcon as ArrowRight } from 'phosphor-react-native/src/icons/ArrowRight';
@@ -27,11 +28,14 @@ export { CompassIcon as Compass } from 'phosphor-react-native/src/icons/Compass'
 export { EyeIcon as Eye } from 'phosphor-react-native/src/icons/Eye';
 export { FireIcon as Fire } from 'phosphor-react-native/src/icons/Fire';
 export { FunnelSimpleIcon as FunnelSimple } from 'phosphor-react-native/src/icons/FunnelSimple';
+export { FlowArrowIcon as FlowArrow } from 'phosphor-react-native/src/icons/FlowArrow';
+export { HandTapIcon as HandTap } from 'phosphor-react-native/src/icons/HandTap';
 export { LightningIcon as Lightning } from 'phosphor-react-native/src/icons/Lightning';
 export { TrendUpIcon as TrendUp } from 'phosphor-react-native/src/icons/TrendUp';
 export { CircleIcon as Circle } from 'phosphor-react-native/src/icons/Circle';
 export { ClockIcon as Clock } from 'phosphor-react-native/src/icons/Clock';
 export { CodeIcon as Code } from 'phosphor-react-native/src/icons/Code';
+export { CornersOutIcon as CornersOut } from 'phosphor-react-native/src/icons/CornersOut';
 export { DotsThreeIcon as DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 export { ExamIcon as Exam } from 'phosphor-react-native/src/icons/Exam';
 export { FilePdfIcon as FilePdf } from 'phosphor-react-native/src/icons/FilePdf';
@@ -62,6 +66,7 @@ export { QuestionIcon as Question } from 'phosphor-react-native/src/icons/Questi
 export { ShuffleIcon as Shuffle } from 'phosphor-react-native/src/icons/Shuffle';
 export { SparkleIcon as Sparkle } from 'phosphor-react-native/src/icons/Sparkle';
 export { SpeakerHighIcon as SpeakerHigh } from 'phosphor-react-native/src/icons/SpeakerHigh';
+export { SpeakerLowIcon as SpeakerLow } from 'phosphor-react-native/src/icons/SpeakerLow';
 export { SpeakerSlashIcon as SpeakerSlash } from 'phosphor-react-native/src/icons/SpeakerSlash';
 export { TextTIcon as TextT } from 'phosphor-react-native/src/icons/TextT';
 export { TrashIcon as Trash } from 'phosphor-react-native/src/icons/Trash';

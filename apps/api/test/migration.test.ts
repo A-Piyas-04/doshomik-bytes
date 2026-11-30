@@ -1,4 +1,5 @@
 import { XP_RULE_CODES } from '@doshomik/shared';
+import { readdirSync } from 'node:fs';
 import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -16,6 +17,9 @@ const client = new pg.Client({ connectionString: databaseUrl });
 const MIGRATIONS_BEFORE_006 = 6;
 const migrate = (direction: 'up' | 'down', count?: number) =>
   runner({ databaseUrl, dir: 'migrations', direction, count, migrationsTable: 'pgmigrations', log: () => {} });
+/** Every migration file. `downToBefore(8)` undoes `…008` and everything after it, however many follow. */
+const MIGRATION_COUNT = readdirSync('migrations').filter((file) => file.endsWith('.sql')).length;
+const downToBefore = (index: number) => migrate('down', MIGRATION_COUNT - index);
 const rows = async <T = Record<string, unknown>>(query: string) => (await client.query(query)).rows as T[];
 
 async function recreateDatabase(drop: boolean) {
@@ -185,7 +189,7 @@ describe('migration 007', () => {
 
 describe('migration 008', () => {
   it('adds XP, levels and aliases with their starting rows, and rolls back cleanly', { timeout: 60_000 }, async () => {
-    await migrate('down', 2); // 009, then 008
+    await downToBefore(8);
     // The old shape: a notification and a practice answer.
     await client.query(`
       INSERT INTO notifications (user_id, actor_id, type) VALUES (1, 2, 'follow');
@@ -245,9 +249,27 @@ describe('migration 009', () => {
   it('pays 1 XP for an outside course, and rolls back to 40', { timeout: 60_000 }, async () => {
     const xp = async () => (await rows<{ xp: number }>(`SELECT xp FROM xp_rules WHERE code = 'external_course.completed'`))[0]!.xp;
     expect(await xp()).toBe(1);
-    await migrate('down', 1);
+    await downToBefore(9);
     expect(await xp()).toBe(40);
     await migrate('up', 1);
     expect(await xp()).toBe(1);
+    await migrate('up');
+  });
+});
+
+describe('migration 010', () => {
+  it('adds interactive and diagram learn items with their page, and rolls back without them', { timeout: 60_000 }, async () => {
+    await client.query(`INSERT INTO learn_items (title, kind, html) VALUES ('Migration 10 playground', 'interactive', '<p>hi</p>')`);
+    await client.query(`INSERT INTO learn_items (title, kind, html) VALUES ('Migration 10 flow', 'diagram', '<svg></svg>')`);
+    await expect(client.query(`INSERT INTO learn_items (title, kind) VALUES ('No figure', 'diagram')`)).rejects.toThrow(/learn_items_html_check/);
+    await expect(client.query(`INSERT INTO learn_items (title, kind) VALUES ('No page', 'interactive')`)).rejects.toThrow(/learn_items_html_check/);
+    await expect(client.query(`INSERT INTO learn_items (title, kind, body, html) VALUES ('Page on a note', 'text', 'x', '<p>x</p>')`)).rejects.toThrow(
+      /learn_items_html_check/,
+    );
+
+    await downToBefore(10);
+    expect(await rows(`SELECT title FROM learn_items WHERE title LIKE 'Migration 10 %'`)).toEqual([]);
+    expect(await rows(`SELECT column_name FROM information_schema.columns WHERE table_name = 'learn_items' AND column_name = 'html'`)).toEqual([]);
+    await migrate('up');
   });
 });

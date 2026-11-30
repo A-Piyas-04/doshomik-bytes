@@ -28,7 +28,13 @@ export const MEDIA_PURPOSES = ['post', 'avatar', 'learn', 'paper_figure'] as con
 export const MEDIA_STATUSES = ['uploading', 'processing', 'ready', 'failed'] as const;
 
 export const CONTENT_STATUSES = ['draft', 'published', 'archived'] as const;
-export const LEARN_ITEM_KINDS = ['video', 'image', 'text'] as const;
+/**
+ * 'interactive' (something to try) and 'diagram' (a designed static explanation) are both one
+ * self-contained HTML page, shown in a sandboxed web view (migration 010).
+ */
+export const LEARN_ITEM_KINDS = ['video', 'image', 'text', 'interactive', 'diagram'] as const;
+/** The learn item kinds whose content is an HTML page in `html`. */
+export const HTML_LEARN_ITEM_KINDS = ['interactive', 'diagram'] as const;
 export const QUESTION_KINDS = ['mcq', 'short'] as const;
 export const PAPER_STATUSES = ['saved', 'reading', 'completed'] as const;
 

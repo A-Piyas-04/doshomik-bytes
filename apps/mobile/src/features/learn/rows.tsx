@@ -10,13 +10,19 @@ import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowUpRight, Article, CaretRight, Check, ImageGlyph, PlayCircle, type IconComponent } from '@/ui/icons';
+import { ArrowUpRight, Article, CaretRight, Check, FlowArrow, HandTap, ImageGlyph, PlayCircle, type IconComponent } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
 import { ProgressBar } from '../xp/LevelMeter';
 import { fieldName } from '../fields';
 
-export const KIND_ICON: Record<string, IconComponent> = { video: PlayCircle, image: ImageGlyph, text: Article };
-export const KIND_LABEL: Record<string, MessageKey> = { video: 'learn.video', image: 'learn.figure', text: 'learn.note' };
+export const KIND_ICON: Record<string, IconComponent> = { video: PlayCircle, image: ImageGlyph, text: Article, interactive: HandTap, diagram: FlowArrow };
+export const KIND_LABEL: Record<string, MessageKey> = {
+  video: 'learn.video',
+  image: 'learn.figure',
+  text: 'learn.note',
+  interactive: 'learn.interactive',
+  diagram: 'learn.diagram',
+};
 
 /** "Video · 4 min", "Note". */
 export function useKindLine(): (item: Pick<LearnItem, 'kind' | 'duration_seconds'>) => string {
