@@ -12,12 +12,12 @@ import { Divider } from '@/ui/Bits';
 import { Check } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Bone, Pulse, RowsSkeleton } from '@/ui/Skeleton';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { Heading } from '../learn/Section';
 import { AliasSheet } from './AliasSheet';
 import { Emblem } from './Emblem';
-import { ProgressBar } from './LevelMeter';
 import { localName } from './xp-text';
 
 /**

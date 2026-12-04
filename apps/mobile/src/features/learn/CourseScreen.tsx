@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useCourse } from '@/api/learn';
 import type { CourseDetail } from '@/api/types';
@@ -8,16 +8,17 @@ import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { Check } from '@/ui/icons';
+import { ArrowRight, Check } from '@/ui/icons';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { ProgressBar } from '../xp/LevelMeter';
+import { JourneyStep, MilestoneIndicator, type StepState } from './journey';
+import { LessonTypeIndicator } from './kinds';
 import { OutsideCourse } from './OutsideCourseScreen';
-import { AreaName, useCourseXp, useKindLine } from './rows';
+import { AreaName, useCourseXp } from './rows';
 
 /** A course: ours shows its steps; a free outside course gets its own page (OutsideCourse). */
 export function CourseScreen({ id }: { id: string }) {
@@ -35,17 +36,20 @@ export function CourseScreen({ id }: { id: string }) {
   return course.data.external_url ? <OutsideCourse course={course.data} /> : <OurCourse course={course.data} />;
 }
 
+type Entry =
+  | { kind: 'step'; item: CourseDetail['items'][number]; state: StepState; passed: boolean }
+  | { kind: 'milestone'; key: string; label: string; xp: number; passed: boolean };
+
 /**
- * One of our courses: what it is, how far you got and what it pays, then the steps in order with
- * the two XP moments (halfway and finish) marked where they happen. The bar at the bottom opens
- * the next step.
+ * One of our courses, as a journey: what it is and how far you got (with what it can still pay),
+ * then the steps on a rail with the two XP moments (halfway and finish) where they happen. The bar
+ * at the bottom names the next lesson and continues it.
  */
 function OurCourse({ course }: { course: CourseDetail }) {
   const t = useT();
   const colors = useColors();
   const xpOf = useRuleXp();
   const courseXp = useCourseXp();
-  const kindLine = useKindLine();
   const [expanded, setExpanded] = useState(false);
   const total = course.items.length;
   const reached = course.my_progress?.last_position ?? 0;
@@ -57,13 +61,29 @@ function OurCourse({ course }: { course: CourseDetail }) {
     if (item) go.lesson(item.id, { id: course.id, step });
   };
 
+  // The rail in order: each step, with the bonuses placed after the step that earns them.
+  const entries: Entry[] = [];
+  for (const item of course.items) {
+    const passed = done || item.step <= reached;
+    entries.push({ kind: 'step', item, passed, state: passed ? 'done' : item.step === reached + 1 ? 'current' : 'upcoming' });
+    if (item.step === halfwayAfter && xpOf('course.halfway')) {
+      entries.push({ kind: 'milestone', key: 'halfway', label: t('learn.halfway'), xp: xpOf('course.halfway'), passed: done || reached >= halfwayAfter });
+    }
+    if (item.step === total && xpOf('course.completed')) {
+      entries.push({ kind: 'milestone', key: 'finish', label: t('learn.finishLine'), xp: xpOf('course.completed'), passed: done });
+    }
+  }
+  // A segment of the rail is teal once the entry above it has been passed.
+  const above = (i: number) => (i === 0 ? null : entries[i - 1]!.passed);
+  const below = (i: number) => (i === entries.length - 1 ? null : entries[i]!.passed);
+
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.intro}>
           <AreaName slug={course.field?.slug} variant="label" />
-          <AppText variant="display" accessibilityRole="header">
+          <AppText variant="paperTitle" accessibilityRole="header">
             {course.title}
           </AppText>
           {course.description ? (
@@ -74,103 +94,74 @@ function OurCourse({ course }: { course: CourseDetail }) {
             </Tap>
           ) : null}
           <View style={styles.status}>
-            <AppText variant="label" tone={done ? 'accent' : 'text'} weight="semibold">
-              {done ? t('learn.courseDone') : t('learn.progress', { done: reached, total })}
-            </AppText>
+            {done ? (
+              <View style={styles.doneLine}>
+                <Check size={16} weight="bold" color={colors.accent} />
+                <AppText variant="label" weight="semibold" tone="accent">
+                  {t('learn.courseDone')}
+                </AppText>
+              </View>
+            ) : (
+              <AppText variant="label" weight="semibold">
+                {t('learn.lessonsDone', { done: reached, total })}
+              </AppText>
+            )}
             {!done && courseXp(total) ? (
-              <AppText variant="label" style={{ color: colors.highlightText }}>
+              <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
                 {t('learn.upToXp', { n: courseXp(total) })}
               </AppText>
             ) : null}
           </View>
-          <ProgressBar value={total ? reached / total : 0} />
+          <ProgressBar value={done ? 1 : total ? reached / total : 0} />
         </View>
 
         <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
-          {course.items.map((item, index) => {
-            const stepDone = item.step <= reached;
-            const isNext = !done && item.step === reached + 1;
-            return (
-              <View key={item.id}>
-                {index > 0 ? <Divider inset={layout.screenPadding + STEP_WIDTH} /> : null}
-                <Tap feedback="fill" onPress={() => open(item.step)} style={styles.step} accessibilityState={{ checked: stepDone }}>
-                  <AppText variant="mono" tone={stepDone || isNext ? 'text' : 'textTertiary'} style={styles.stepNumber}>
-                    {String(item.step).padStart(2, '0')}
-                  </AppText>
-                  <View style={styles.flex}>
-                    <AppText variant="body" weight={isNext ? 'semibold' : 'medium'}>
-                      {item.title}
-                    </AppText>
-                    <AppText variant="caption" tone="textSecondary">
-                      {kindLine(item)}
-                    </AppText>
-                  </View>
-                  {stepDone ? (
-                    <Check size={18} weight="bold" color={colors.accent} />
-                  ) : isNext ? (
-                    <AppText variant="micro" tone="text">
-                      {t('learn.next')}
-                    </AppText>
-                  ) : null}
-                </Tap>
-                {item.step === halfwayAfter && xpOf('course.halfway') ? (
-                  <Milestone label={t('learn.halfway')} xp={xpOf('course.halfway')} reached={reached >= halfwayAfter} />
-                ) : null}
-                {item.step === total && xpOf('course.completed') ? <Milestone label={t('learn.finishLine')} xp={xpOf('course.completed')} reached={done} /> : null}
-              </View>
-            );
-          })}
+          {entries.map((entry, i) => (
+            <Fragment key={entry.kind === 'step' ? entry.item.id : entry.key}>
+              {entry.kind === 'step' ? (
+                <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
+              ) : (
+                <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(i)} below={below(i)} />
+              )}
+            </Fragment>
+          ))}
         </View>
       </ScrollView>
       {next ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
-          <Button
-            block
-            kind={done ? 'secondary' : 'primary'}
-            label={done ? t('learn.reviewCourse') : reached > 0 ? t('learn.continueStep', { n: next.step, title: next.title }) : t('learn.startCourse')}
-            onPress={() => open(next.step)}
-          />
+          {done ? (
+            <Button block kind="secondary" label={t('learn.reviewCourse')} onPress={() => open(next.step)} />
+          ) : (
+            <>
+              <View style={styles.nextText}>
+                <LessonTypeIndicator kind={next.kind} extra={t('learn.lessonN', { n: next.step })} />
+                <AppText variant="bodyStrong" numberOfLines={1}>
+                  {next.title}
+                </AppText>
+              </View>
+              <Button label={reached > 0 ? t('learn.continue') : t('learn.start')} trailingIcon={ArrowRight} onPress={() => open(next.step)} />
+            </>
+          )}
         </View>
       ) : null}
     </View>
   );
 }
 
-const STEP_WIDTH = 36;
-
-/** Where a course pays its bonus: a quiet line between steps, the amount in the reward colour. */
-function Milestone({ label, xp, reached }: { label: string; xp: number; reached: boolean }) {
-  const colors = useColors();
-  return (
-    <View style={[styles.milestone, { borderTopColor: colors.divider }]}>
-      <AppText variant="meta" tone={reached ? 'text' : 'textTertiary'}>
-        {label}
-      </AppText>
-      <AppText variant="mono" style={{ color: colors.highlightText }}>
-        {`+${xp} XP`}
-      </AppText>
-      {reached ? <Check size={14} weight="bold" color={colors.accent} /> : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  flex: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xl, gap: space.sm },
-  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
-  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 56 },
-  stepNumber: { width: STEP_WIDTH - space.md },
-  milestone: {
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
+  doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space.xs },
+  bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingLeft: layout.screenPadding + STEP_WIDTH,
-    paddingRight: layout.screenPadding,
-    paddingVertical: space.sm,
+    gap: space.md,
+    paddingHorizontal: layout.screenPadding,
+    paddingVertical: space.md,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  nextText: { flex: 1, gap: space.xxs },
 });

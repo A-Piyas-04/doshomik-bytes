@@ -1,37 +1,25 @@
-import { memo } from 'react';
+import { createElement, memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Course, LearnItem, Ref } from '@/api/types';
+import type { Course, LearnItem, Quiz, Ref } from '@/api/types';
 import { useFields } from '@/api/research';
 import { useRuleXp } from '@/api/xp';
-import { countKey, useLang, useT, type MessageKey } from '@/i18n';
+import { countKey, useLang, useT } from '@/i18n';
 import { hostOf } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowUpRight, Article, CaretRight, Check, FlowArrow, HandTap, ImageGlyph, PlayCircle, type IconComponent } from '@/ui/icons';
+import { ArrowUpRight, CaretRight, Check, Exam } from '@/ui/icons';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
-import { ProgressBar } from '../xp/LevelMeter';
-import { fieldName } from '../fields';
+import { AreaGlyph, fieldName } from '../fields';
+import { KindCounts, kindIcon, useKindLine } from './kinds';
 
-export const KIND_ICON: Record<string, IconComponent> = { video: PlayCircle, image: ImageGlyph, text: Article, interactive: HandTap, diagram: FlowArrow };
-export const KIND_LABEL: Record<string, MessageKey> = {
-  video: 'learn.video',
-  image: 'learn.figure',
-  text: 'learn.note',
-  interactive: 'learn.interactive',
-  diagram: 'learn.diagram',
-};
-
-/** "Video · 4 min", "Note". */
-export function useKindLine(): (item: Pick<LearnItem, 'kind' | 'duration_seconds'>) => string {
-  const t = useT();
-  return (item) => {
-    const minutes = item.duration_seconds ? t('common.minutes', { n: Math.max(1, Math.round(item.duration_seconds / 60)) }) : null;
-    return [t(KIND_LABEL[item.kind] ?? 'learn.lesson'), minutes].filter(Boolean).join(' · ');
-  };
-}
+/** The mark column of a Learn row: a 24 dp glyph in a 28 dp column. */
+const MARK = 28;
+/** Where a divider between Learn rows starts: under the text, past the mark. */
+export const ROW_TEXT_INSET = layout.screenPadding + MARK + space.md;
 
 /** The most XP one of our courses can pay: each lesson, halfway (2 steps or more) and finishing. */
 export function useCourseXp(): (steps: number) => number {
@@ -40,8 +28,8 @@ export function useCourseXp(): (steps: number) => number {
 }
 
 /**
- * The area's name in its own colour: the one place an area colour shows in a Learn row. Takes the
- * area by slug (topics carry only the slug) and names it from the cached list of areas.
+ * The area's name in its own colour. Takes the area by slug (topics carry only the slug) and
+ * names it from the cached list of areas.
  */
 export function AreaName({ slug, variant = 'caption', separator }: { slug: string | null | undefined; variant?: 'caption' | 'label'; separator?: boolean }) {
   const lang = useLang();
@@ -63,30 +51,55 @@ export function AreaName({ slug, variant = 'caption', separator }: { slug: strin
   );
 }
 
-/** A lesson or note: its kind glyph, the title, the kind and length. */
-export const LessonRow = memo(function LessonRow({ item, done }: { item: Pick<LearnItem, 'id' | 'title' | 'kind' | 'duration_seconds'>; done?: boolean }) {
-  const colors = useColors();
-  const kindLine = useKindLine();
-  const Icon = KIND_ICON[item.kind] ?? Article;
+/**
+ * A course's or concept's mark: its area's glyph in the area's colour, bare (no tile), so a list
+ * mixing areas can be scanned by area before a word is read.
+ */
+export function AreaMark({ slug, size = 24 }: { slug: string | null | undefined; size?: number }) {
+  const area = useArea(slug);
   return (
-    <Tap feedback="fill" onPress={() => go.lesson(item.id)} style={styles.row}>
-      <Icon size={20} color={colors.textSecondary} />
-      <View style={styles.text}>
-        <AppText variant="body" weight="medium" numberOfLines={2}>
-          {item.title}
-        </AppText>
-        <AppText variant="caption" tone="textSecondary">
-          {kindLine(item)}
-        </AppText>
-      </View>
-      {done ? <Check size={18} weight="bold" color={colors.accent} /> : null}
-    </Tap>
+    <View style={styles.mark}>
+      <AreaGlyph slug={slug} size={size} weight="duotone" color={area.ink} />
+    </View>
   );
-});
+}
 
 /**
- * A course. Ours: the area, lesson count and what it can pay, then how far you got (a thin bar
- * once started, a check when finished). Outside: the site it runs on and its XP for finishing.
+ * How far through a course: a 6 dp teal bar with "5 of 12" beside it, or, once finished, a check
+ * and "Completed". `onBanner` draws it in cream for the ink Continue block.
+ */
+export function CourseProgress({ reached, total, completed, onBanner }: { reached: number; total: number; completed?: boolean; onBanner?: boolean }) {
+  const t = useT();
+  const colors = useColors();
+  if (completed) {
+    return (
+      <View style={styles.progress}>
+        <Check size={14} weight="bold" color={onBanner ? colors.onBanner : colors.accent} />
+        <AppText variant="caption" weight="semibold" style={{ color: onBanner ? colors.onBanner : colors.accent }}>
+          {t('learn.completed')}
+        </AppText>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.progress} accessible accessibilityLabel={t('learn.lessonsDone', { done: reached, total })}>
+      <ProgressBar
+        value={total ? reached / total : 0}
+        color={onBanner ? colors.onBanner : undefined}
+        track={onBanner ? colors.bannerTrack : undefined}
+        style={styles.progressBar}
+      />
+      <AppText variant="caption" weight="semibold" style={{ color: onBanner ? colors.onBanner : colors.textSecondary }}>
+        {t('learn.stepOf', { n: reached, total })}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * A course. The title is serif (courses read as editorial content, like papers), with its area
+ * mark and name. Ours: the lesson count and what it can pay, then how far you got. Outside: the
+ * site it runs on and its XP for finishing. A finished course says so in teal.
  */
 export const CourseRow = memo(function CourseRow({ course }: { course: Course }) {
   const t = useT();
@@ -96,17 +109,18 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
   const outside = !!course.external_url;
   const done = !!course.my_progress?.completed_at;
   const reached = course.my_progress?.last_position ?? 0;
-  const started = !outside && !!course.my_progress && !done;
+  const started = !outside && !!course.my_progress && reached > 0;
   const reward = outside ? xpOf('external_course.completed') : courseXp(course.item_count);
 
   return (
-    <Tap feedback="fill" onPress={() => go.course(course.id)} style={styles.course} accessibilityLabel={course.title}>
+    <Tap feedback="fill" onPress={() => go.course(course.id)} style={styles.item} accessibilityLabel={course.title}>
+      <AreaMark slug={course.field?.slug} />
       <View style={styles.text}>
-        <AppText variant="bodyStrong" numberOfLines={2}>
+        <AppText variant="paperRow" numberOfLines={2}>
           {course.title}
         </AppText>
+        <AreaName slug={course.field?.slug} />
         <View style={styles.meta}>
-          <AreaName slug={course.field?.slug} separator />
           {outside ? (
             <>
               <AppText variant="caption" tone="textSecondary" numberOfLines={1} style={styles.shrink}>
@@ -115,36 +129,139 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
               <ArrowUpRight size={12} weight="bold" color={colors.textSecondary} />
             </>
           ) : (
-            <AppText variant="caption" tone="textSecondary" numberOfLines={1} style={styles.shrink}>
-              {[t(countKey(course.item_count, 'learn.lessonOne', 'learn.lessonCount'), { n: course.item_count }), reward && !done ? t('learn.upToXp', { n: reward }) : null].filter(Boolean).join(' · ')}
+            <AppText variant="caption" tone="textSecondary" numberOfLines={1}>
+              {t(countKey(course.item_count, 'learn.lessonOne', 'learn.lessonCount'), { n: course.item_count })}
             </AppText>
           )}
+          {reward && !done ? (
+            <>
+              <AppText variant="caption" tone="textTertiary">
+                ·
+              </AppText>
+              <AppText variant="caption" weight="semibold" numberOfLines={1} style={[styles.shrink, { color: colors.highlightText }]}>
+                {outside ? t('xp.gained', { n: reward }) : t('learn.upToXp', { n: reward })}
+              </AppText>
+            </>
+          ) : null}
         </View>
-        {started ? <ProgressBar value={course.item_count ? reached / course.item_count : 0} height={3} style={styles.bar} /> : null}
+        {done || started ? <CourseProgress reached={reached} total={course.item_count} completed={done} /> : null}
       </View>
-      <View style={styles.trailing}>
-        {done ? (
-          <View accessible accessibilityLabel={t('learn.completed')}>
-            <Check size={18} weight="bold" color={colors.accent} />
-          </View>
-        ) : started ? (
-          <AppText variant="mono" tone="text">{`${reached}/${course.item_count}`}</AppText>
-        ) : outside && reward ? (
-          <AppText variant="mono" style={{ color: colors.highlightText }}>{`+${reward}`}</AppText>
-        ) : (
-          <CaretRight size={16} color={colors.textTertiary} />
-        )}
+      <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
+    </Tap>
+  );
+});
+
+/** A concept that has lessons, with the kinds of lesson it holds, counted. */
+export interface Concept {
+  slug: string | null;
+  name: string;
+  field: string | null;
+  counts: Record<string, number>;
+}
+
+/**
+ * A concept: the same anatomy as a course row (area mark, name, area) so Courses and Concepts read
+ * as one family, but a plain sans name and glyph counts instead of progress. Opens the topic.
+ */
+export const ConceptRow = memo(function ConceptRow({ concept }: { concept: Concept }) {
+  const colors = useColors();
+  return (
+    <Tap feedback="fill" onPress={() => go.topic(concept.slug!)} style={styles.item} accessibilityLabel={concept.name}>
+      <AreaMark slug={concept.field} />
+      <View style={styles.text}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
+          {concept.name}
+        </AppText>
+        <AreaName slug={concept.field} />
+        <View style={styles.counts}>
+          <KindCounts counts={concept.counts} />
+        </View>
       </View>
+      <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
+    </Tap>
+  );
+});
+
+/** A lesson outside a course (a concept's lessons, search): its kind glyph, title, kind and length. */
+export const LessonRow = memo(function LessonRow({ item, done }: { item: Pick<LearnItem, 'id' | 'title' | 'kind' | 'duration_seconds'>; done?: boolean }) {
+  const t = useT();
+  const colors = useColors();
+  const kindLine = useKindLine();
+  return (
+    <Tap feedback="fill" onPress={() => go.lesson(item.id)} style={styles.lesson} accessibilityState={{ checked: !!done }}>
+      <View style={styles.mark}>
+        {createElement(kindIcon(item.kind), { size: 22, color: colors.textSecondary })}
+      </View>
+      <View style={styles.text}>
+        <AppText variant="body" weight="semibold" numberOfLines={2}>
+          {item.title}
+        </AppText>
+        <AppText variant="caption" tone="textSecondary">
+          {kindLine(item)}
+        </AppText>
+      </View>
+      {done ? (
+        <View accessible accessibilityLabel={t('learn.done')}>
+          <Check size={18} weight="bold" color={colors.accent} />
+        </View>
+      ) : (
+        <CaretRight size={16} color={colors.textTertiary} />
+      )}
+    </Tap>
+  );
+});
+
+/**
+ * A quiz: its own mark (the exam glyph in teal, since a quiz is something to do), the title, the
+ * concept it tests on its own line, then the length and, when known, your best run.
+ */
+export const QuizRow = memo(function QuizRow({ quiz, best }: { quiz: Quiz; best?: { correct: number; total: number } | null }) {
+  const t = useT();
+  const colors = useColors();
+  return (
+    <Tap feedback="fill" onPress={() => go.practiceSession({ quiz: quiz.id })} style={styles.item} accessibilityLabel={quiz.title}>
+      <View style={styles.mark}>
+        <Exam size={24} weight="duotone" color={colors.accent} />
+      </View>
+      <View style={styles.text}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
+          {quiz.title}
+        </AppText>
+        {quiz.topic ? (
+          <AppText variant="caption" tone="textSecondary" numberOfLines={1}>
+            {quiz.topic.name}
+          </AppText>
+        ) : null}
+        <View style={styles.meta}>
+          <AppText variant="caption" weight="medium" tone="textTertiary">
+            {t(countKey(quiz.question_count, 'practice.questionOne', 'practice.questions'), { n: quiz.question_count })}
+          </AppText>
+          {best ? (
+            <>
+              <AppText variant="caption" tone="textTertiary">
+                ·
+              </AppText>
+              <AppText variant="caption" weight="semibold" tone="accent">
+                {t('practice.best', { c: best.correct, t: best.total })}
+              </AppText>
+            </>
+          ) : null}
+        </View>
+      </View>
+      <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
     </Tap>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 56 },
-  course: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
-  text: { flex: 1, gap: 3 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
+  lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 60 },
+  mark: { width: MARK, alignItems: 'center' },
+  text: { flex: 1, gap: space.xs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  counts: { marginTop: space.xxs },
   shrink: { flexShrink: 1 },
-  bar: { marginTop: space.xs, maxWidth: 200 },
-  trailing: { minWidth: 32, alignItems: 'flex-end' },
+  chevron: { alignSelf: 'center' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs, maxWidth: 260 },
+  progressBar: { flex: 1 },
 });

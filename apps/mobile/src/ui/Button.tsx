@@ -11,7 +11,8 @@ export interface ButtonProps {
   label: string;
   onPress?: () => void;
   kind?: Kind;
-  size?: 'md' | 'sm';
+  /** 44 dp (default), 36 dp inside rows, 52 dp for the one big action of a screen. */
+  size?: 'lg' | 'md' | 'sm';
   icon?: IconComponent;
   /** Icon after the label (external links). */
   trailingIcon?: IconComponent;
@@ -27,6 +28,9 @@ export interface ButtonProps {
 /**
  * Buttons. One primary per view. Radius 8 (never a pill). Secondary is a quiet `elevated` fill with no
  * outline, ghost is text only (for low-emphasis actions inside rows).
+ *
+ * Disabled is its own state, not a faded copy: the quiet fill with tertiary text, so "not yet"
+ * never looks like a washed-out primary. Loading keeps the button's colours and shows a spinner.
  */
 export function Button({
   label,
@@ -43,16 +47,24 @@ export function Button({
   style,
 }: ButtonProps) {
   const colors = useColors();
-  const fg =
-    kind === 'primary' ? colors.onAccent : kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.accent : colors.text;
+  const off = disabled && !loading;
+  const fg = off
+    ? colors.textTertiary
+    : kind === 'primary'
+      ? colors.onAccent
+      : kind === 'danger'
+        ? colors.danger
+        : kind === 'ghost'
+          ? colors.accent
+          : colors.text;
   const container: ViewStyle =
-    kind === 'primary'
-      ? { backgroundColor: colors.accent }
-      : kind === 'ghost'
-        ? { backgroundColor: 'transparent' }
-        : // Secondary and danger: a quiet fill, no outline, so a screen of buttons isn't a screen of boxes.
+    kind === 'ghost'
+      ? { backgroundColor: 'transparent' }
+      : kind === 'primary' && !off
+        ? { backgroundColor: colors.accent }
+        : // Secondary, danger and any disabled button: a quiet fill, no outline, so a screen of buttons isn't a screen of boxes.
           { backgroundColor: colors.elevated };
-  const height = size === 'md' ? 44 : 36;
+  const height = size === 'lg' ? 52 : size === 'md' ? 44 : 36;
   const inactive = disabled || loading;
 
   return (
@@ -64,10 +76,9 @@ export function Button({
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       style={[
         styles.base,
-        { height, paddingHorizontal: kind === 'ghost' ? space.sm : size === 'md' ? space.lg : space.md },
+        { height, paddingHorizontal: kind === 'ghost' ? space.sm : size === 'sm' ? space.md : space.lg },
         container,
         block ? styles.block : null,
-        inactive ? styles.inactive : null,
         style,
       ]}
     >
@@ -75,8 +86,8 @@ export function Button({
         <ActivityIndicator size="small" color={fg} />
       ) : (
         <View style={styles.content}>
-          {Icon ? <Icon size={18} color={fg} weight="bold" /> : null}
-          <AppText variant={size === 'md' ? 'bodyStrong' : 'label'} weight="semibold" style={{ color: fg }} numberOfLines={1}>
+          {Icon ? <Icon size={size === 'lg' ? 20 : 18} color={fg} weight="bold" /> : null}
+          <AppText variant={size === 'sm' ? 'label' : 'bodyStrong'} weight="semibold" style={{ color: fg }} numberOfLines={1}>
             {label}
           </AppText>
           {Trailing ? <Trailing size={16} color={fg} weight="bold" /> : null}
@@ -89,6 +100,5 @@ export function Button({
 const styles = StyleSheet.create({
   base: { borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', minWidth: 44 },
   block: { alignSelf: 'stretch' },
-  inactive: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

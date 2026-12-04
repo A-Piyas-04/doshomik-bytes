@@ -87,7 +87,8 @@ export const palettes: Record<SchemeName, Palette> = {
     warning: '#9A6A12',
     success: brand.teal,
     alert: '#EF5350',
-    scrim: 'rgba(21, 24, 32, 0.45)',
+    // Light enough that the screen under a sheet stays readable as context.
+    scrim: 'rgba(21, 24, 32, 0.34)',
   },
   dark: {
     bg: brand.ink,
@@ -115,7 +116,7 @@ export const palettes: Record<SchemeName, Palette> = {
     warning: '#E2BE7C',
     success: brand.mint,
     alert: '#F2545B',
-    scrim: 'rgba(8, 9, 12, 0.62)',
+    scrim: 'rgba(8, 9, 12, 0.52)',
   },
 };
 

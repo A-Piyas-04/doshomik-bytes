@@ -17,10 +17,14 @@ export interface TextVariant {
 }
 
 const scale = {
+  /** A single figure that is the point of its section (practice accuracy). */
+  stat: { size: 40, line: 46, bnLine: 52, role: 'sans', weight: 'bold', tracking: -1 },
   /** Screen titles (Learn, Explore). */
   display: { size: 26, line: 32, bnLine: 40, role: 'sans', weight: 'bold', tracking: -0.4 },
   /** Paper title on the paper screen. */
   paperTitle: { size: 23, line: 29, bnLine: 38, role: 'serif', weight: 'semibold' },
+  /** The one question on a quiz screen. */
+  headline: { size: 20, line: 26, bnLine: 32, role: 'sans', weight: 'bold', tracking: -0.3 },
   /** Section heads, sheet titles. */
   title: { size: 18, line: 24, bnLine: 30, role: 'sans', weight: 'bold', tracking: -0.2 },
   /** Paper titles in lists and cards. */
@@ -29,8 +33,10 @@ const scale = {
   lead: { size: 17, line: 24, bnLine: 30, role: 'sans', weight: 'semibold', tracking: -0.1 },
   /** Post text, captions, comments. */
   body: { size: 14, line: 20, bnLine: 25, role: 'sans', weight: 'regular' },
-  /** Long reading text: paper sections, lessons. */
+  /** Long reading text: paper sections, long posts. */
   reading: { size: 15, line: 23, bnLine: 27, role: 'sans', weight: 'regular' },
+  /** A lesson's text: one size up and a looser line, for reading on its own page. */
+  lesson: { size: 16, line: 26, bnLine: 30, role: 'sans', weight: 'regular' },
   /** Account names, row titles. */
   bodyStrong: { size: 14, line: 19, bnLine: 24, role: 'sans', weight: 'bold' },
   label: { size: 13, line: 18, bnLine: 22, role: 'sans', weight: 'medium' },

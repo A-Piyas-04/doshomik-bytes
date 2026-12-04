@@ -8,6 +8,7 @@ import { useColors } from '@/theme/theme';
 import { motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { KeyboardView } from '@/ui/Keyboard';
+import { SheetHandle } from '@/ui/SheetHandle';
 import { CommentThread } from './CommentThread';
 
 /** Light enough that the reel stays watchable above the sheet. */
@@ -78,7 +79,7 @@ function Sheet({ postId, count, onClose }: { postId: string; count: number; onCl
             <Animated.View style={[styles.sheet, { height: sheetHeight, backgroundColor: colors.surface }, sheetStyle]}>
               <GestureDetector gesture={drag}>
                 <View style={[styles.head, { borderBottomColor: colors.divider }]}>
-                  <View style={[styles.grabber, { backgroundColor: colors.border }]} />
+                  <SheetHandle />
                   <View style={styles.titleRow}>
                     <AppText variant="bodyStrong" accessibilityRole="header">
                       {t('comments.title')}
@@ -112,7 +113,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.sheet,
     overflow: 'hidden',
   },
-  head: { alignItems: 'center', paddingTop: space.sm, paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
-  grabber: { width: 36, height: 4, borderRadius: 2, marginBottom: space.md },
+  head: { alignItems: 'center', paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
 });

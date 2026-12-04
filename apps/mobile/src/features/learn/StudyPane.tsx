@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { createElement, useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useCourse, useCourses, useLearnItems, useMyCourses } from '@/api/learn';
 import type { Course, LearnItem } from '@/api/types';
@@ -9,13 +9,14 @@ import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
-import { Article, CaretRight, Globe, GraduationCap } from '@/ui/icons';
+import { ArrowRight, Article, Globe, GraduationCap } from '@/ui/icons';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { ProgressBar } from '../xp/LevelMeter';
 import { fieldName } from '../fields';
-import { AreaName, CourseRow } from './rows';
+import { kindIcon, minutesOf } from './kinds';
+import { ConceptRow, CourseRow, ROW_TEXT_INSET, useCourseXp, type Concept } from './rows';
 import { Rows } from './Section';
 
 export type StudyView = 'courses' | 'external' | 'concepts';
@@ -71,7 +72,7 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
             <Rows>
               {concepts.map((concept, index) => (
                 <View key={concept.slug ?? 'none'}>
-                  {index > 0 ? <Divider /> : null}
+                  {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
                   <ConceptRow concept={concept} />
                 </View>
               ))}
@@ -80,7 +81,7 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
         </>
       ) : (
         <>
-          {view === 'courses' ? resume ? <UpNext course={resume} /> : startWith ? <UpNext course={startWith} fresh /> : null : null}
+          {view === 'courses' ? resume ? <ContinueCard course={resume} /> : startWith ? <ContinueCard course={startWith} fresh /> : null : null}
           {courses.isPending ? <RowsSkeleton rows={4} /> : null}
           {courses.isError ? <ErrorState onRetry={() => void courses.refetch()} /> : null}
           {!courses.isPending && !courses.isError && list.length === 0 ? (
@@ -90,7 +91,7 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
             <Rows>
               {list.map((course, index) => (
                 <View key={course.id}>
-                  {index > 0 ? <Divider /> : null}
+                  {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
                   <CourseRow course={course} />
                 </View>
               ))}
@@ -103,61 +104,75 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
 }
 
 /**
- * The one ink block: the course you're in, with the next step by name, or the first course to
- * start. The whole block opens the course.
+ * The one ink block: the course you're in, or the first one to start. The course title leads (the
+ * block's largest type, serif like every course title); under it the next lesson as its own line,
+ * with its kind; then the progress in words and as a bar; then one clear action that opens that
+ * lesson. The title opens the course.
  */
-function UpNext({ course, fresh }: { course: Course; fresh?: boolean }) {
+function ContinueCard({ course, fresh }: { course: Course; fresh?: boolean }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
-  const detail = useCourse(course.id, !fresh);
+  const courseXp = useCourseXp();
+  const detail = useCourse(course.id);
   const reached = course.my_progress?.last_position ?? 0;
-  const next = detail.data?.items[reached];
-  const label = fresh ? t('learn.startWith') : t('learn.continue');
-  const meta = [label, course.field ? fieldName(course.field, lang) : null].filter(Boolean).join(' · ');
+  const next = detail.data?.items[Math.min(reached, (detail.data?.items.length ?? 1) - 1)];
+  const percent = course.item_count ? Math.round((reached / course.item_count) * 100) : 0;
+  const eyebrow = [fresh ? t('learn.startWith') : t('learn.continueLearning'), course.field ? fieldName(course.field, lang) : null].filter(Boolean).join(' · ');
+  const openNext = () => (next ? go.lesson(next.id, { id: course.id, step: next.step }) : go.course(course.id));
+  const ink = { color: colors.onBanner };
 
   return (
-    <Tap onPress={() => go.course(course.id)} style={[styles.upNext, { backgroundColor: colors.banner }]} accessibilityLabel={`${label}: ${course.title}`}>
-      <AppText variant="meta" style={{ color: colors.onBanner }}>
-        {meta}
-      </AppText>
-      <AppText variant="title" style={{ color: colors.onBanner }} numberOfLines={2}>
-        {course.title}
-      </AppText>
-      {next ? (
-        <AppText variant="body" style={{ color: colors.onBanner }} numberOfLines={1}>
-          {t('learn.nextStep', { n: next.step, title: next.title })}
+    <View style={[styles.card, { backgroundColor: colors.banner }]}>
+      <Tap feedback="none" onPress={() => go.course(course.id)} accessibilityLabel={`${eyebrow}: ${course.title}`} style={styles.head}>
+        <AppText variant="label" weight="semibold" style={ink} numberOfLines={1}>
+          {eyebrow}
         </AppText>
-      ) : null}
-      <View style={styles.upNextFoot}>
-        {fresh ? (
-          <AppText variant="label" style={[styles.flex, { color: colors.onBanner }]}>
-            {t(countKey(course.item_count, 'learn.lessonOne', 'learn.lessonCount'), { n: course.item_count })}
-          </AppText>
-        ) : (
-          <>
-            <ProgressBar value={course.item_count ? reached / course.item_count : 0} color={colors.onBanner} track={colors.textSecondary} height={3} style={styles.flex} />
-            <AppText variant="mono" style={{ color: colors.onBanner }}>
-              {`${reached}/${course.item_count}`}
-            </AppText>
-          </>
-        )}
-        <View style={styles.go}>
-          <AppText variant="label" weight="semibold" style={{ color: colors.onBanner }}>
-            {fresh ? t('learn.start') : t('learn.continue')}
-          </AppText>
-          <CaretRight size={14} weight="bold" color={colors.onBanner} />
-        </View>
-      </View>
-    </Tap>
-  );
-}
+        <AppText variant="paperTitle" style={ink} numberOfLines={2}>
+          {course.title}
+        </AppText>
+      </Tap>
 
-interface Concept {
-  slug: string | null;
-  name: string;
-  field: string | null;
-  counts: Record<string, number>;
+      {next ? (
+        <View style={styles.next}>
+          {createElement(kindIcon(next.kind), { size: 22, color: colors.onBanner })}
+          <View style={styles.flex}>
+            <AppText variant="caption" style={ink} numberOfLines={1}>
+              {[t('learn.upNextLesson', { n: next.step }), minutesOf(next, t)].filter(Boolean).join(' · ')}
+            </AppText>
+            <AppText variant="bodyStrong" style={ink} numberOfLines={2}>
+              {next.title}
+            </AppText>
+          </View>
+        </View>
+      ) : null}
+
+      {fresh ? (
+        <AppText variant="caption" style={ink}>
+          {[t(countKey(course.item_count, 'learn.lessonOne', 'learn.lessonCount'), { n: course.item_count }), courseXp(course.item_count) ? t('learn.upToXp', { n: courseXp(course.item_count) }) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </AppText>
+      ) : (
+        <View style={styles.progress}>
+          <View style={styles.progressLine}>
+            <AppText variant="caption" style={ink}>
+              {t('learn.lessonsDone', { done: reached, total: course.item_count })}
+            </AppText>
+            <AppText variant="mono" style={ink}>{`${percent}%`}</AppText>
+          </View>
+          <ProgressBar value={course.item_count ? reached / course.item_count : 0} color={colors.onBanner} track={colors.bannerTrack} />
+        </View>
+      )}
+
+      <Tap onPress={openNext} style={[styles.action, { backgroundColor: colors.onBanner }]} accessibilityLabel={next ? `${fresh ? t('learn.startCourse') : t('learn.resume')}: ${next.title}` : undefined}>
+        <AppText variant="bodyStrong" style={{ color: colors.banner }}>
+          {fresh ? t('learn.startCourse') : t('learn.resume')}
+        </AppText>
+        <ArrowRight size={16} weight="bold" color={colors.banner} />
+      </Tap>
+    </View>
+  );
 }
 
 function groupByConcept(items: LearnItem[]): Concept[] {
@@ -171,42 +186,13 @@ function groupByConcept(items: LearnItem[]): Concept[] {
   return [...byTopic.values()].filter((concept) => concept.slug).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** A concept with lessons: its name, its area, and what kinds of lessons it has. Opens the topic. */
-function ConceptRow({ concept }: { concept: Concept }) {
-  const t = useT();
-  const colors = useColors();
-  const kinds = [
-    concept.counts.video ? t(countKey(concept.counts.video, 'learn.videoOne', 'learn.videos'), { n: concept.counts.video }) : null,
-    concept.counts.text ? t(countKey(concept.counts.text, 'learn.noteOne', 'learn.notes'), { n: concept.counts.text }) : null,
-    concept.counts.image ? t(countKey(concept.counts.image, 'learn.figureOne', 'learn.figures'), { n: concept.counts.image }) : null,
-    concept.counts.interactive ? t(countKey(concept.counts.interactive, 'learn.interactiveOne', 'learn.interactives'), { n: concept.counts.interactive }) : null,
-    concept.counts.diagram ? t(countKey(concept.counts.diagram, 'learn.diagramOne', 'learn.diagrams'), { n: concept.counts.diagram }) : null,
-  ].filter(Boolean);
-  return (
-    <Tap feedback="fill" onPress={() => go.topic(concept.slug!)} style={styles.concept}>
-      <View style={styles.flex}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
-          {concept.name}
-        </AppText>
-        <View style={styles.conceptMeta}>
-          <AreaName slug={concept.field} separator />
-          <AppText variant="caption" tone="textSecondary" numberOfLines={1} style={styles.shrink}>
-            {kinds.join(', ')}
-          </AppText>
-        </View>
-      </View>
-      <CaretRight size={16} color={colors.textTertiary} />
-    </Tap>
-  );
-}
-
 const styles = StyleSheet.create({
   scroll: { paddingTop: space.md, paddingBottom: space.x5 },
-  flex: { flex: 1 },
-  shrink: { flexShrink: 1 },
-  upNext: { marginHorizontal: layout.screenPadding, marginBottom: space.lg, padding: space.lg, borderRadius: radius.md, gap: space.xs },
-  upNextFoot: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm },
-  go: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  concept: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
-  conceptMeta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  flex: { flex: 1, gap: space.xxs },
+  card: { marginHorizontal: layout.screenPadding, marginBottom: space.lg, padding: space.lg, borderRadius: radius.md, gap: space.lg },
+  head: { gap: space.xs },
+  next: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  progress: { gap: space.sm },
+  progressLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  action: { height: 44, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
 });

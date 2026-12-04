@@ -195,13 +195,13 @@ export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: stri
             <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
               <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="contain" />
               <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
-                <Play size={28} weight="fill" color={colors.onAccent} />
+                <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
               </View>
             </Tap>
           ) : !started ? (
             <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
               <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
-                <Play size={28} weight="fill" color={colors.onAccent} />
+                <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
               </View>
             </Tap>
           ) : fullscreen ? null : (
@@ -237,7 +237,7 @@ export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: stri
                       ) : playing ? (
                         <Pause size={28} weight="fill" color={colors.onAccent} />
                       ) : (
-                        <Play size={28} weight="fill" color={colors.onAccent} />
+                        <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
                       )}
                     </Tap>
                     <Tap style={styles.skipButton} accessibilityLabel={t('learn.video.forward10')} onPress={() => skip('forward')}>
@@ -376,8 +376,11 @@ const styles = StyleSheet.create({
   white: { color: WHITE },
   wash: { backgroundColor: WASH, justifyContent: 'space-between' },
   middle: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.x3 },
-  bigButton: { width: 64, height: 64, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  skipButton: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: BAR, alignItems: 'center', justifyContent: 'center' },
+  // Rounded squares, like the play mark on feed reels (only avatars are circles).
+  bigButton: { width: 64, height: 64, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  // A triangle's weight sits left of its box; nudged right it reads as centred.
+  playNudge: { marginLeft: space.xxs },
+  skipButton: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: BAR, alignItems: 'center', justifyContent: 'center' },
   skipText: { position: 'absolute', fontSize: 9, lineHeight: 11 },
   bottom: { backgroundColor: BAR, paddingHorizontal: space.md, paddingTop: space.xs },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
@@ -388,5 +391,5 @@ const styles = StyleSheet.create({
   thumb: { position: 'absolute', top: '50%', marginTop: -8, width: 16, height: 16, borderRadius: radius.full },
   thumbActive: { transform: [{ scale: 1.25 }] },
   thinTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
-  skipFlash: { position: 'absolute', top: '50%', marginTop: -28, width: 56, height: 56, borderRadius: radius.full, backgroundColor: WASH, alignItems: 'center', justifyContent: 'center' },
+  skipFlash: { position: 'absolute', top: '50%', marginTop: -28, width: 56, height: 56, borderRadius: radius.md, backgroundColor: WASH, alignItems: 'center', justifyContent: 'center' },
 });

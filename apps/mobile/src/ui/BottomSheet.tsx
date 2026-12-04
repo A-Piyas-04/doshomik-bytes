@@ -7,6 +7,7 @@ import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { KeyboardView } from './Keyboard';
+import { SheetHandle } from './SheetHandle';
 
 interface BottomSheetProps {
   visible: boolean;
@@ -21,7 +22,7 @@ interface BottomSheetProps {
 }
 
 /**
- * A bottom sheet on a native Modal: scrim, rounded top, grabber, title, scrolling body, pinned
+ * A bottom sheet on a native Modal: scrim, rounded top, the shared handle, title, scrolling body, pinned
  * footer, and keyboard avoidance for inputs. Android Back and a tap on the scrim close it.
  */
 export function BottomSheet({ visible, onClose, title, subtitle, children, footer, maxHeight = '85%' }: BottomSheetProps) {
@@ -38,9 +39,9 @@ export function BottomSheet({ visible, onClose, title, subtitle, children, foote
         <View style={styles.anchor} pointerEvents="box-none">
           <Animated.View
             entering={SlideInDown.duration(240)}
-            style={[styles.sheet, { maxHeight, backgroundColor: colors.bg, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
+            style={[styles.sheet, { maxHeight, backgroundColor: colors.bg, borderColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}
           >
-            <View style={[styles.grabber, { backgroundColor: colors.border }]} />
+            <SheetHandle />
             {title ? (
               <View style={styles.header}>
                 <AppText variant="title" accessibilityRole="header">
@@ -70,13 +71,11 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.sm,
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
   },
-  grabber: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: space.sm },
-  header: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.md, gap: space.xs },
+  header: { paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.md, gap: space.xs },
   body: { paddingBottom: space.md },
   footer: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth },
 });

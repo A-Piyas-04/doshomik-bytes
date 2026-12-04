@@ -1,25 +1,26 @@
 import { router, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useAnswer, useFinishQuizRun, usePracticeSet, useQuiz, useStartQuizRun } from '@/api/learn';
 import type { AnswerResult, Question, QuizRunResult } from '@/api/types';
 import { useMyXp } from '@/api/xp';
 import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { confirm } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { CheckCircle, Exam, Minus, XCircle } from '@/ui/icons';
+import { ArrowRight, CheckCircle, Exam, Minus, XCircle } from '@/ui/icons';
 import { KeyboardView } from '@/ui/Keyboard';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { Tap } from '@/ui/Tap';
 import { TextField } from '@/ui/TextField';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { Emblem } from '../xp/Emblem';
-import { ProgressBar } from '../xp/LevelMeter';
+import { AccuracyBar } from './PracticeStats';
+import { AnswerFeedback, QuestionProgress, QuizOption, type OptionState } from './quiz';
 
 const LETTERS = 'ABCDEFGH';
 
@@ -39,6 +40,7 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   const startRun = useStartQuizRun();
   const finishRun = useFinishQuizRun();
   const answer = useAnswer();
+  const { height: screenHeight } = useWindowDimensions();
 
   const questions: Question[] = useMemo(() => (quiz ? (named.data?.questions ?? []) : (set.data ?? [])), [quiz, named.data, set.data]);
   const [index, setIndex] = useState(0);
@@ -152,6 +154,12 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
     setFinished(true);
   };
 
+  const optionState = (option: string): OptionState => {
+    if (!result) return choice === option ? 'picked' : 'idle';
+    if (option === result.correct_answer) return 'correct';
+    return choice === option ? 'wrong' : 'dimmed';
+  };
+
   const next = () => {
     if (last) {
       finish();
@@ -166,29 +174,25 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={title} leading="close" right={xpBadge} divider={false} />
-      <Segments total={questions.length} current={index} outcomes={outcomes} />
+      <QuestionProgress total={questions.length} current={index} outcomes={outcomes} />
       <KeyboardView>
         <ScrollView contentContainerStyle={styles.question} keyboardShouldPersistTaps="handled">
-          <AppText variant="meta" tone="textSecondary">
-            {[t('practice.progress', { n: index + 1, total: questions.length }), question.topic?.name].filter(Boolean).join(' · ')}
-          </AppText>
-          <AppText variant="title" style={styles.prompt} accessibilityRole="header">
+          <View style={styles.questionMeta}>
+            <AppText variant="meta" tone="textTertiary" numberOfLines={1} style={styles.flex}>
+              {question.topic?.name ?? ''}
+            </AppText>
+            <AppText variant="mono" weight="semibold" tone="textSecondary" accessibilityLabel={t('practice.progress', { n: index + 1, total: questions.length })}>
+              {`${index + 1}/${questions.length}`}
+            </AppText>
+          </View>
+          <AppText variant="headline" style={styles.prompt} accessibilityRole="header">
             {question.prompt}
           </AppText>
 
           {question.kind === 'mcq' ? (
             <View style={styles.options} accessibilityRole="radiogroup">
               {(question.options ?? []).map((option, i) => (
-                <OptionRow
-                  key={option}
-                  letter={LETTERS[i] ?? ''}
-                  label={option}
-                  picked={choice === option}
-                  isAnswer={!!result && option === result.correct_answer}
-                  wrongPick={!!result && choice === option && !result.correct}
-                  locked={!!result}
-                  onPress={() => setChoice(option)}
-                />
+                <QuizOption key={option} letter={LETTERS[i] ?? ''} label={option} state={optionState(option)} onPress={() => setChoice(option)} />
               ))}
             </View>
           ) : (
@@ -203,12 +207,15 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
               containerStyle={styles.options}
             />
           )}
-
-          {result ? <Feedback result={result} /> : null}
         </ScrollView>
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
           {result ? (
-            <Button label={last ? t('practice.finish') : t('practice.next')} block loading={finishRun.isPending} onPress={next} />
+            <>
+              <ScrollView style={{ maxHeight: screenHeight * 0.36 }} bounces={false}>
+                <AnswerFeedback result={result} />
+              </ScrollView>
+              <Button label={last ? t('practice.finish') : t('practice.next')} trailingIcon={ArrowRight} block loading={finishRun.isPending} onPress={next} />
+            </>
           ) : (
             <Button label={t('practice.submit')} block disabled={!given} loading={answer.isPending} onPress={submit} />
           )}
@@ -226,93 +233,6 @@ function SessionXp({ n }: { n: number }) {
     <AppText variant="mono" style={[styles.sessionXp, { color: colors.highlightText }]} accessibilityLiveRegion="polite">
       {t('xp.gained', { n })}
     </AppText>
-  );
-}
-
-/** One segment per question: right in teal, wrong in red, the current one in ink, the rest light. */
-function Segments({ total, current, outcomes }: { total: number; current: number; outcomes: Outcome[] }) {
-  const colors = useColors();
-  return (
-    <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: total }, (_, i) => {
-        const outcome = outcomes[i];
-        const color = outcome ? (outcome.correct ? colors.accent : colors.danger) : i === current ? colors.text : colors.elevated;
-        return <View key={i} style={[styles.segment, { backgroundColor: color }]} />;
-      })}
-    </View>
-  );
-}
-
-function OptionRow({
-  letter,
-  label,
-  picked,
-  isAnswer,
-  wrongPick,
-  locked,
-  onPress,
-}: {
-  letter: string;
-  label: string;
-  picked: boolean;
-  isAnswer: boolean;
-  wrongPick: boolean;
-  locked: boolean;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  const border = isAnswer ? colors.accent : wrongPick ? colors.danger : picked ? colors.text : colors.border;
-  return (
-    <Tap
-      disabled={locked}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: picked, disabled: locked }}
-      onPress={onPress}
-      style={[
-        styles.option,
-        { borderColor: border, borderWidth: picked || isAnswer || wrongPick ? 2 : 1, backgroundColor: isAnswer ? colors.accentWash : colors.surface },
-      ]}
-    >
-      <AppText variant="mono" tone={picked || isAnswer ? 'text' : 'textSecondary'} style={styles.letter}>
-        {letter}
-      </AppText>
-      <AppText variant="body" weight={picked ? 'semibold' : 'regular'} style={styles.flex}>
-        {label}
-      </AppText>
-      {isAnswer ? <CheckCircle size={20} weight="fill" color={colors.accent} /> : wrongPick ? <XCircle size={20} weight="fill" color={colors.danger} /> : null}
-    </Tap>
-  );
-}
-
-/** Right or not, what it paid, the answer when wrong, and why: a plain section under a rule. */
-function Feedback({ result }: { result: AnswerResult }) {
-  const t = useT();
-  const colors = useColors();
-  const tone = result.correct ? colors.accent : colors.danger;
-  return (
-    <View style={styles.feedback} accessibilityLiveRegion="polite">
-      <Divider inset={0} />
-      <View style={styles.feedbackHead}>
-        {result.correct ? <CheckCircle size={20} weight="fill" color={tone} /> : <XCircle size={20} weight="fill" color={tone} />}
-        <AppText variant="bodyStrong" style={[styles.flex, { color: tone }]}>
-          {result.correct ? t('practice.right') : t('practice.incorrect')}
-        </AppText>
-        {result.xp?.awarded ? (
-          <AppText variant="mono" style={{ color: colors.highlightText }}>
-            {t('xp.gained', { n: result.xp.awarded })}
-          </AppText>
-        ) : null}
-      </View>
-      {!result.correct ? <AppText variant="body">{t('practice.answer', { a: result.correct_answer })}</AppText> : null}
-      {result.explanation ? (
-        <AppText variant="body" tone="textSecondary">
-          <AppText variant="body" weight="semibold" tone="text">
-            {`${t('practice.why')}: `}
-          </AppText>
-          {result.explanation}
-        </AppText>
-      ) : null}
-    </View>
   );
 }
 
@@ -349,6 +269,7 @@ function Results({
           <AppText variant="display" accessibilityRole="header">
             {t('practice.score', { c: correct, t: total })}
           </AppText>
+          <AccuracyBar correct={correct} wrong={total - correct} style={styles.scoreBar} />
           {sessionXp > 0 ? (
             <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
               {t('practice.sessionXp', { n: sessionXp })}
@@ -380,17 +301,17 @@ function Results({
             const outcome = outcomes[i];
             return (
               <View key={question.id}>
-                {i > 0 ? <Divider inset={layout.screenPadding + 32} /> : null}
+                {i > 0 ? <Divider inset={layout.screenPadding + 24 + space.md} /> : null}
                 <View style={styles.reviewRow}>
                   {outcome ? (
                     outcome.correct ? (
-                      <CheckCircle size={20} weight="fill" color={colors.accent} />
+                      <CheckCircle size={24} weight="fill" color={colors.accent} />
                     ) : (
-                      <XCircle size={20} weight="fill" color={colors.danger} />
+                      <XCircle size={24} weight="fill" color={colors.danger} />
                     )
                   ) : (
                     <View accessible accessibilityLabel={t('practice.unanswered')}>
-                      <Minus size={20} color={colors.textTertiary} />
+                      <Minus size={24} color={colors.textTertiary} />
                     </View>
                   )}
                   <AppText variant="body" tone={outcome ? 'text' : 'textSecondary'} style={styles.flex} numberOfLines={3}>
@@ -415,18 +336,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
   sessionXp: { paddingHorizontal: space.md },
-  segments: { flexDirection: 'row', gap: 3, paddingHorizontal: layout.screenPadding, paddingBottom: space.sm },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
-  question: { padding: layout.screenPadding, paddingTop: space.lg, gap: space.md },
-  prompt: { marginBottom: space.xs },
-  options: { gap: space.sm },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.md, paddingVertical: space.md, borderRadius: radius.sm },
-  letter: { width: 14 },
-  feedback: { gap: space.sm, marginTop: space.sm },
-  feedbackHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.md },
-  bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  question: { padding: layout.screenPadding, paddingTop: space.xl, gap: space.md },
+  questionMeta: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  prompt: { marginBottom: space.sm },
+  options: { gap: space.sm + space.xxs },
+  bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, gap: space.xs },
   resultActions: { flexDirection: 'row', gap: space.sm },
   score: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.sm },
+  scoreBar: { marginVertical: space.xs },
   level: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
   levelBody: { flex: 1, gap: space.sm },
   levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

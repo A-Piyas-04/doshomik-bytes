@@ -31,6 +31,7 @@ export function Rows({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  heading: { flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
+  // More room above than below, so a heading belongs to the list under it.
+  heading: { flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: layout.screenPadding, paddingTop: space.x3, paddingBottom: space.md },
   rows: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
 });

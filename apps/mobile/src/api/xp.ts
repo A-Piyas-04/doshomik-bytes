@@ -17,15 +17,15 @@ export const useMyXp = () =>
 /** The XP ledger, newest first. Each page size keeps its own cache (Progress shows 5, history 30). */
 export const useXpEvents = (limit = 30) => useCursorList<XpEvent>([...keys.xpEvents, limit], '/me/xp/events', {}, { limit });
 
+const levelsQuery = {
+  queryKey: keys.levels,
+  queryFn: ({ signal }: { signal?: AbortSignal }) => api.get<{ items: Level[] }>('/levels', undefined, signal).then((r) => r.items),
+  staleTime: 30 * 60_000,
+  meta: { persist: true },
+};
+
 /** The ladder. `enabled` false still reads (and follows) the cache, without fetching. */
-export const useLevels = (enabled = true) =>
-  useQuery({
-    queryKey: keys.levels,
-    queryFn: ({ signal }) => api.get<{ items: Level[] }>('/levels', undefined, signal).then((r) => r.items),
-    staleTime: 30 * 60_000,
-    meta: { persist: true },
-    enabled,
-  });
+export const useLevels = (enabled = true) => useQuery({ ...levelsQuery, enabled });
 
 export const useXpRules = () =>
   useQuery({
@@ -69,15 +69,38 @@ export const useLevelUp = create<LevelUpState>(() => ({ pending: null }));
 
 export const dismissLevelUp = () => useLevelUp.setState({ pending: null });
 
+/** What paid the XP, named on the achievement toast. */
+export type XpReason = 'lesson' | 'halfway' | 'course';
+
+/**
+ * An XP award to show (AchievementToast reads it): the amount, what paid it, the emblem of the
+ * level it counts toward, and, when the thresholds are cached, the bar from where you were to
+ * where you are with the XP still to go.
+ */
+export interface Achievement {
+  id: number;
+  awarded: number;
+  reason: XpReason | null;
+  level: number;
+  levelSlug: string | null;
+  band: { from: number; to: number; left: number; nextLevel: number } | null;
+}
+
+export const useAchievement = create<{ current: Achievement | null }>(() => ({ current: null }));
+export const dismissAchievement = () => useAchievement.setState({ current: null });
+let achievementId = 0;
+
 /**
  * The one reaction to XP: refresh what shows totals, then either open the level-up celebration or
- * show a short "+10 XP · 40 XP to level 4". Nothing happens when the action paid nothing (already
- * paid, or capped).
+ * show the achievement toast ("+10 XP", the bar filling, "40 XP to level 4"). Nothing happens when
+ * the action paid nothing (already paid, or capped).
  */
-export function onXpGain(gain: XpGain | undefined): void {
+export function onXpGain(gain: XpGain | undefined, reason?: XpReason): void {
   if (!gain) return;
   queryClient.setQueryData<Account>(keys.me, (me) => (me?.xp ? { ...me, xp: { ...me.xp, total: gain.total, level: gain.level } } : me));
   if (gain.awarded === 0) return;
+  // Read the thresholds before the refresh replaces the cached level.
+  const achievement = achievementFor(gain, reason ?? null);
   void queryClient.invalidateQueries({ queryKey: keys.myXp });
   void queryClient.invalidateQueries({ queryKey: keys.me, exact: true });
   if (gain.level_up) {
@@ -87,14 +110,34 @@ export function onXpGain(gain: XpGain | undefined): void {
     useLevelUp.setState({ pending: gain.level_up });
     return;
   }
-  toast(gainMessage(gain));
+  if (achievement.band || queryClient.getQueryData(keys.levels)) {
+    useAchievement.setState({ current: achievement });
+    return;
+  }
+  // Nothing on this device knows the thresholds yet (a lesson opened straight from a link): fetch
+  // the ladder once (it is kept between launches), so the toast arrives with its bar instead of
+  // growing one a moment later.
+  const show = () => useAchievement.setState({ current: { ...achievementFor(gain, reason ?? null), id: achievement.id } });
+  queryClient.ensureQueryData(levelsQuery).then(show, show);
 }
 
-/** "+10 XP · 40 XP to level 4" when the next level is in the cache, else "+10 XP". */
-function gainMessage(gain: XpGain): string {
+function achievementFor(gain: XpGain, reason: XpReason | null): Achievement {
+  const mine = queryClient.getQueryData<MyXp>(keys.myXp);
+  const levels = queryClient.getQueryData<Level[]>(keys.levels);
+  const here = mine?.level.level === gain.level ? mine.level : levels?.find((l) => l.level === gain.level);
   const next = nextLevelAfter(gain.level);
-  if (!next || next.min_xp <= gain.total) return translate('xp.gained', { n: gain.awarded });
-  return translate('xp.gainedToNext', { n: gain.awarded, left: next.min_xp - gain.total, level: next.level });
+  let band: Achievement['band'] = null;
+  if (here && next && next.min_xp > here.min_xp && next.min_xp > gain.total) {
+    const span = next.min_xp - here.min_xp;
+    band = {
+      from: Math.max(0, gain.total - gain.awarded - here.min_xp) / span,
+      to: (gain.total - here.min_xp) / span,
+      left: next.min_xp - gain.total,
+      nextLevel: next.level,
+    };
+  }
+  achievementId += 1;
+  return { id: achievementId, awarded: gain.awarded, reason, level: gain.level, levelSlug: here?.title.slug ?? null, band };
 }
 
 /** Thresholds never change, so a cached Progress or ladder from before this award still holds. */

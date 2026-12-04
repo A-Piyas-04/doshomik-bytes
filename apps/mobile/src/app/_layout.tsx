@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { persistOptions, queryClient, wireQueryManagers } from '@/api/query';
 import { wireConnectionPhase } from '@/lib/connection';
 import { loadPrefs, usePrefs } from '@/lib/prefs';
+import { AchievementToast } from '@/features/xp/AchievementToast';
 import { LevelUpCelebration } from '@/features/xp/LevelUpCelebration';
 import { AppLoader } from '@/shell/AppLoader';
 import { fontAssets } from '@/theme/fonts';
@@ -43,6 +44,7 @@ function RootStack() {
         <Stack.Screen name="viewer" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       </Stack>
       <ToastHost />
+      <AchievementToast />
       <ActionSheetHost />
       <LevelUpCelebration />
     </NavigationTheme>

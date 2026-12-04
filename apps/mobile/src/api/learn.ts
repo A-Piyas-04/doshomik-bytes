@@ -24,7 +24,7 @@ import type {
   TopicDetail,
   XpGain,
 } from './types';
-import { onXpGain } from './xp';
+import { onXpGain, type XpReason } from './xp';
 
 const failed = () => toast(translate('common.actionFailed'), { tone: 'error' });
 
@@ -65,7 +65,7 @@ export function useSaveProgress(courseId: string) {
     mutationFn: (lastPosition: number) =>
       api.put<{ last_position: number; completed_at: string | null; xp: XpGain }>(`/courses/${courseId}/progress`, { last_position: lastPosition }),
     onSuccess: (progress) => {
-      onXpGain(progress.xp);
+      onXpGain(progress.xp, stepReason(queryClient.getQueryData<CourseDetail>(keys.course(courseId)), progress));
       queryClient.setQueryData<CourseDetail>(keys.course(courseId), (course) =>
         course ? { ...course, my_progress: { last_position: progress.last_position, completed_at: progress.completed_at } } : course,
       );
@@ -79,6 +79,20 @@ export function useSaveProgress(courseId: string) {
 }
 
 /**
+ * What a course step paid for, from the course as it was before the step: finishing the course,
+ * passing its halfway point, or the lesson alone. Halfway is after step ceil(n / 2), as on the
+ * course screen.
+ */
+function stepReason(before: CourseDetail | undefined, after: { last_position: number; completed_at: string | null }): XpReason {
+  if (after.completed_at && !before?.my_progress?.completed_at) return 'course';
+  const total = before?.items.length ?? 0;
+  const halfway = total >= 2 ? Math.ceil(total / 2) : 0;
+  const was = before?.my_progress?.last_position ?? 0;
+  if (halfway && was < halfway && after.last_position >= halfway) return 'halfway';
+  return 'lesson';
+}
+
+/**
  * Done / not done for a lesson or note: feeds every paper's Learn first. Optimistic: the lesson's
  * cached `completed_by_me` flips at once and is restored if the request fails.
  */
@@ -86,7 +100,7 @@ export function useCompleteLearnItem() {
   return useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) =>
       done ? api.put<{ xp: XpGain }>(`/learn-items/${id}/complete`) : api.delete(`/learn-items/${id}/complete`).then(() => null),
-    onSuccess: (result) => onXpGain(result?.xp),
+    onSuccess: (result) => onXpGain(result?.xp, 'lesson'),
     onMutate: async ({ id, done }) => {
       if (done) success();
       await queryClient.cancelQueries({ queryKey: keys.learnItem(id) });
@@ -113,7 +127,7 @@ export function useOutsideCourseDone(courseId: string) {
         ? api.put<{ completed_at: string; xp: XpGain }>(`/courses/${courseId}/complete`)
         : api.delete(`/courses/${courseId}/complete`).then(() => null),
     onSuccess: (result) => {
-      onXpGain(result?.xp);
+      onXpGain(result?.xp, 'course');
       queryClient.setQueryData<CourseDetail>(keys.course(courseId), (course) =>
         course ? { ...course, my_progress: result ? { last_position: 0, completed_at: result.completed_at } : null } : course,
       );

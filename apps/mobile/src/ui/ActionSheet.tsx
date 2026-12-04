@@ -7,6 +7,7 @@ import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import type { IconComponent } from './icons';
+import { SheetHandle } from './SheetHandle';
 import { Tap } from './Tap';
 
 export interface SheetAction {
@@ -66,9 +67,9 @@ export function ActionSheetHost() {
       <View style={styles.anchor} pointerEvents="box-none">
         <Animated.View
           entering={SlideInDown.duration(220)}
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
+          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}
         >
-          <View style={[styles.grabber, { backgroundColor: colors.border }]} />
+          <SheetHandle />
           {request.title ? (
             <View style={styles.header}>
               <AppText variant="bodyStrong">{request.title}</AppText>
@@ -112,12 +113,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.sm,
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
   },
-  grabber: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: space.sm },
   header: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.xs },
   action: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: layout.screenPadding },
 });

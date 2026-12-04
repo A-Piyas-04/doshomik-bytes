@@ -8,7 +8,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
-import { LevelMeter } from '../xp/LevelMeter';
+import { LevelIndicator } from '../xp/LevelIndicator';
 import { ALL, fieldName } from '../fields';
 import { AreaFilter, FilterNote } from './AreaFilter';
 import { PracticePane } from './PracticePane';
@@ -36,7 +36,7 @@ export function LearnScreen() {
         <AppText variant="display" accessibilityRole="header">
           {t('learn.title')}
         </AppText>
-        <LevelMeter />
+        <LevelIndicator />
       </View>
       <SegmentedTabs
         options={[

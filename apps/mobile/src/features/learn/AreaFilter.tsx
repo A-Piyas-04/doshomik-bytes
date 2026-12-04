@@ -9,15 +9,16 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { BottomSheet } from '@/ui/BottomSheet';
-import { FunnelSimple } from '@/ui/icons';
+import { Check, FunnelSimple, SquaresFour } from '@/ui/icons';
 import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
-import { ALL, fieldName } from '../fields';
+import { ALL, AreaGlyph, fieldName } from '../fields';
 
 /**
  * The area filter for Learn and Practice: a funnel glyph in a 44 dp target, like every other icon
- * control (no box). While a filter is on, the glyph fills teal on a teal wash. A sheet picks the area. Areas filter what a tab shows; they are not tabs themselves.
- * FilterNote names the filter in use under the bar.
+ * control (no box). While a filter is on, the glyph fills teal on a teal wash. FilterSheet picks
+ * the area. Areas filter what a tab shows; they are not tabs themselves. FilterNote names the
+ * filter in use under the bar.
  */
 export function AreaFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const t = useT();
@@ -43,33 +44,39 @@ export function AreaFilter({ value, onChange }: { value: string; onChange: (valu
           <FunnelSimple size={22} weight={current ? 'fill' : 'regular'} color={current ? colors.accent : colors.text} />
         </Animated.View>
       </Tap>
-      <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('learn.filterTitle')}>
-        <View accessibilityRole="radiogroup">
-          <Choice
-            label={t('learn.allAreas')}
-            selected={value === ALL}
-            onPress={() => {
-              onChange(ALL);
-              setOpen(false);
-            }}
-          />
-          {(fields.data ?? []).map((field) => (
-            <View key={field.slug}>
-              <Divider />
-              <Choice
-                label={fieldName(field, lang)}
-                slug={field.slug}
-                selected={value === field.slug}
-                onPress={() => {
-                  onChange(field.slug);
-                  setOpen(false);
-                }}
-              />
-            </View>
-          ))}
-        </View>
-      </BottomSheet>
+      <FilterSheet
+        visible={open}
+        value={value}
+        onClose={() => setOpen(false)}
+        onChange={(next) => {
+          onChange(next);
+          setOpen(false);
+        }}
+      />
     </>
+  );
+}
+
+/**
+ * The area picker: All areas, then each area with its glyph in its colour. The chosen row is washed
+ * teal, bold, and carries a check, so the selection reads from across the sheet.
+ */
+export function FilterSheet({ visible, value, onClose, onChange }: { visible: boolean; value: string; onClose: () => void; onChange: (value: string) => void }) {
+  const t = useT();
+  const lang = useLang();
+  const fields = useFields();
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title={t('learn.filterTitle')}>
+      <View accessibilityRole="radiogroup">
+        <Choice label={t('learn.allAreas')} selected={value === ALL} onPress={() => onChange(ALL)} />
+        {(fields.data ?? []).map((field) => (
+          <View key={field.slug}>
+            <Divider inset={CHOICE_TEXT_INSET} />
+            <Choice label={fieldName(field, lang)} slug={field.slug} selected={value === field.slug} onPress={() => onChange(field.slug)} />
+          </View>
+        ))}
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -99,17 +106,27 @@ export function FilterNote({ value, onClear }: { value: string; onClear: () => v
   );
 }
 
+const GLYPH = 24;
+const CHOICE_TEXT_INSET = layout.screenPadding + GLYPH + space.md;
+
 function Choice({ label, slug, selected, onPress }: { label: string; slug?: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   const area = useArea(slug);
   return (
-    <Tap feedback="fill" accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={styles.row}>
-      <AppText variant="bodyStrong" style={[styles.flex, slug ? { color: area.ink } : null]}>
+    <Tap
+      feedback="fill"
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.row, selected ? { backgroundColor: colors.accentWash } : null]}
+    >
+      <View style={styles.glyph}>
+        {slug ? <AreaGlyph slug={slug} size={22} weight="duotone" color={area.ink} /> : <SquaresFour size={22} color={colors.textSecondary} />}
+      </View>
+      <AppText variant="body" weight={selected ? 'bold' : 'medium'} style={styles.flex}>
         {label}
       </AppText>
-      <View style={[styles.radio, { borderColor: selected ? colors.accent : colors.border }]}>
-        {selected ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
-      </View>
+      {selected ? <Check size={20} weight="bold" color={colors.accent} /> : null}
     </Tap>
   );
 }
@@ -119,7 +136,6 @@ const styles = StyleSheet.create({
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   face: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 52 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 56 },
+  glyph: { width: GLYPH, alignItems: 'center' },
 });
