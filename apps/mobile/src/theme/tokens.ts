@@ -69,7 +69,8 @@ export const palettes: Record<SchemeName, Palette> = {
     divider: '#ECE2D2',
     text: brand.ink,
     textSecondary: '#4A4F58',
-    textTertiary: '#7A7F86',
+    // 5.2:1 on the surface, 4.6:1 on the page: metadata stays AA even at caption size.
+    textTertiary: '#686D74',
     accent: brand.teal,
     onAccent: '#FFFFFF',
     accentWash: '#DFEEEE',
@@ -96,7 +97,8 @@ export const palettes: Record<SchemeName, Palette> = {
     divider: '#252A33',
     text: brand.cream,
     textSecondary: '#B5AC9D',
-    textTertiary: '#857E73',
+    // 4.9:1 on the surface, 5.4:1 on the page (was 4.0:1 and failed AA for captions).
+    textTertiary: '#958D81',
     accent: brand.mint,
     onAccent: brand.ink,
     accentWash: 'rgba(76, 160, 163, 0.16)',

@@ -1,6 +1,7 @@
 import { useScrollToTop } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CreateMenu } from '@/features/home/CreateMenu';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ResearchHome, type ScrollableHandle } from '@/features/research/ResearchHome';
@@ -8,6 +9,7 @@ import { FeedPane } from '@/features/social/FeedPane';
 import { useT } from '@/i18n';
 import { usePrefs, type HomePane } from '@/lib/prefs';
 import { useColors } from '@/theme/theme';
+import { motion } from '@/theme/tokens';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 
 /**
@@ -48,17 +50,33 @@ export default function HomeScreen() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <HomeHeader onCreate={() => setCreating(true)} />
       <SegmentedTabs options={options} value={pane} onChange={setPane} />
-      <View style={[styles.pane, pane === 'feed' ? null : styles.hidden]}>
+      <Pane visible={pane === 'feed'}>
         <FeedPane ref={feedRef} onOpenResearch={() => setPane('research')} />
-      </View>
+      </Pane>
       {researchMounted ? (
-        <View style={[styles.pane, pane === 'research' ? null : styles.hidden]}>
+        <Pane visible={pane === 'research'}>
           <ResearchHome ref={researchRef} active={pane === 'research'} />
-        </View>
+        </Pane>
       ) : null}
       <CreateMenu visible={creating} onClose={() => setCreating(false)} />
     </View>
   );
+}
+
+/** A pane stays mounted while hidden (it keeps its scroll); shown again, it fades in. */
+function Pane({ visible, children }: { visible: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const opacity = useSharedValue(1);
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current && !reduced) {
+      opacity.set(0);
+      opacity.set(withTiming(1, { duration: motion.state }));
+    }
+    wasVisible.current = visible;
+  }, [visible, reduced, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return <Animated.View style={[styles.pane, visible ? null : styles.hidden, style]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({

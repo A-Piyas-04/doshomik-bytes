@@ -41,7 +41,7 @@ export const Avatar = memo(function Avatar({ url, name, size = 40, ring }: Avata
     />
   ) : (
     <View style={[box, styles.fallback, { backgroundColor: person.solid }]}>
-      <AppText variant="label" weight="bold" style={{ color: person.on, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.46) }}>
+      <AppText variant="label" weight="semibold" style={{ color: person.on, fontSize: Math.round(size * 0.38), lineHeight: Math.round(size * 0.48), letterSpacing: size * 0.01 }}>
         {initials(name)}
       </AppText>
     </View>

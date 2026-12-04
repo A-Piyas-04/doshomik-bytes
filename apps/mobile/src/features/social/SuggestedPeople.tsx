@@ -18,13 +18,13 @@ export function SuggestedPeople() {
   const follow = useFollow();
   if (!suggestions.data?.length) return null;
   return (
-    <View style={[styles.wrap, { borderBottomColor: colors.divider }]}>
+    <View style={[styles.wrap, { backgroundColor: colors.surface }]}>
       <SectionLabel label={t('feed.suggested')} style={styles.label} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {suggestions.data.map((person) => {
           const name = person.display_name ?? person.username;
           return (
-            <View key={person.id} style={[styles.person, { borderColor: colors.border }]}>
+            <View key={person.id} style={[styles.person, { borderColor: colors.divider }]}>
               <Tap onPress={() => go.user(person.id)} style={styles.who} accessibilityLabel={t('a11y.openProfile', { name })}>
                 <Avatar url={person.avatar_url} name={name} size={64} />
                 <AppText variant="label" weight="semibold" numberOfLines={1} align="center">
@@ -49,7 +49,7 @@ export function SuggestedPeople() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingBottom: space.lg, borderBottomWidth: StyleSheet.hairlineWidth },
+  wrap: { paddingBottom: space.lg, marginBottom: space.sm },
   label: { paddingTop: space.md },
   row: { paddingHorizontal: layout.screenPadding, gap: space.md },
   person: { width: 148, borderWidth: 1, borderRadius: radius.md, padding: space.md, gap: space.md },

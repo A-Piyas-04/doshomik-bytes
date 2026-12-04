@@ -61,6 +61,7 @@ export { PlayIcon as Play } from 'phosphor-react-native/src/icons/Play';
 export { PlayCircleIcon as PlayCircle } from 'phosphor-react-native/src/icons/PlayCircle';
 export { QuotesIcon as Quotes } from 'phosphor-react-native/src/icons/Quotes';
 export { PlusIcon as Plus } from 'phosphor-react-native/src/icons/Plus';
+export { PlusSquareIcon as PlusSquare } from 'phosphor-react-native/src/icons/PlusSquare';
 export { ProhibitIcon as Prohibit } from 'phosphor-react-native/src/icons/Prohibit';
 export { QuestionIcon as Question } from 'phosphor-react-native/src/icons/Question';
 export { ShuffleIcon as Shuffle } from 'phosphor-react-native/src/icons/Shuffle';

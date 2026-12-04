@@ -1,12 +1,13 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useDeletePost, useFeed, useMe, useToggleLike, useToggleSavePost } from '@/api/social';
 import type { Post } from '@/api/types';
 import { useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
-import { space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { ListFooter } from '@/ui/Bits';
 import { Users } from '@/ui/icons';
 import { Bone, Pulse } from '@/ui/Skeleton';
@@ -69,7 +70,10 @@ export const FeedPane = forwardRef<ScrollableHandle, { onOpenResearch: () => voi
       onEndReached={feed.loadMore}
       onEndReachedThreshold={1.5}
       ListFooterComponent={<ListFooter loading={feed.isFetchingNextPage} done={!feed.hasNextPage && feed.items.length > 3} doneLabel={t('feed.caughtUp')} />}
-      refreshControl={<RefreshControl refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => void feed.refetch()} tintColor={colors.accent} colors={[colors.accent]} />}
+      refreshControl={<RefreshControl refreshing={feed.isRefetching && !feed.isFetchingNextPage} onRefresh={() => {
+            tick();
+            void feed.refetch();
+          }} tintColor={colors.accent} colors={[colors.accent]} />}
     />
   );
 });
@@ -78,20 +82,32 @@ function Gap() {
   return <View style={styles.gap} />;
 }
 
+/** The post card's own shape: author row, a 4:5 media box, the action row, two lines of text. */
 function FeedSkeleton() {
+  const colors = useColors();
+  const { width } = useWindowDimensions();
+  const media = Math.min(width, 640) * 1.25;
   return (
     <Pulse style={styles.skeleton}>
       {[0, 1].map((i) => (
-        <View key={i} style={styles.skeletonPost}>
+        <View key={i} style={{ backgroundColor: colors.surface }}>
           <View style={styles.skeletonHeader}>
             <Bone width={40} height={40} round />
             <View style={styles.skeletonLines}>
-              <Bone width="40%" height={12} />
-              <Bone width="25%" height={10} />
+              <Bone width="36%" height={12} />
+              <Bone width="52%" height={10} />
             </View>
           </View>
-          <Bone width="100%" height={260} />
-          <Bone width="60%" height={12} />
+          <Bone width="100%" height={media} style={styles.square} />
+          <View style={styles.skeletonActions}>
+            <Bone width={26} height={26} />
+            <Bone width={26} height={26} />
+            <Bone width={26} height={26} />
+          </View>
+          <View style={styles.skeletonText}>
+            <Bone width="24%" height={12} />
+            <Bone width="80%" height={12} />
+          </View>
         </View>
       ))}
     </Pulse>
@@ -100,8 +116,11 @@ function FeedSkeleton() {
 
 const styles = StyleSheet.create({
   gap: { height: space.sm },
-  skeleton: { gap: space.xxl, paddingTop: space.md },
-  skeletonPost: { gap: space.md, paddingHorizontal: 16 },
-  skeletonHeader: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
+  skeleton: { gap: space.sm },
+  skeletonHeader: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingVertical: space.md + 2 },
   skeletonLines: { flex: 1, gap: space.sm },
+  square: { borderRadius: 0 },
+  // The card's 26 dp glyphs in 44 dp targets, 4 dp apart.
+  skeletonActions: { flexDirection: 'row', gap: 44 + space.xs - 26, paddingHorizontal: layout.screenPadding, paddingTop: space.xs + 9, paddingBottom: 9 + space.xxs },
+  skeletonText: { gap: space.sm, paddingHorizontal: layout.screenPadding, paddingBottom: space.lg },
 });

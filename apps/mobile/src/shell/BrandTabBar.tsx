@@ -1,6 +1,8 @@
 import { usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useMe } from '@/api/social';
 import { UploadBanner } from '@/features/create/UploadBanner';
 import { useT, type MessageKey } from '@/i18n';
@@ -9,6 +11,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
 import { BookOpen, FilmSlate, House, MagnifyingGlass, type IconComponent } from '@/ui/icons';
+import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { OfflineBanner } from './OfflineBanner';
 
@@ -29,6 +32,8 @@ const REELS_FEED = '/reels';
 /**
  * The bottom bar: five tabs with labels (icons alone make people guess). The active tab gets the
  * filled icon and a full-strength semibold label; the others are outlines in the tertiary tone.
+ * Every glyph is 24 dp, 4 dp above its label; a press dips the glyph. The one rule on top is the
+ * soft divider: posts share the bar's surface colour, and without it the two would run together.
  * It stays on Reels too, as in other short-video apps, so there is always a way out; there it
  * turns black so the video runs into it. The single-reel viewer covers it.
  */
@@ -48,7 +53,7 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
       <View
         style={[
           styles.bar,
-          immersive ? { backgroundColor: IMMERSIVE.bar } : { backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
+          immersive ? { backgroundColor: IMMERSIVE.bar } : { backgroundColor: colors.surface, borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth },
           { paddingBottom: insets.bottom },
         ]}
       >
@@ -63,15 +68,13 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
           const tint = focused ? active : idle;
           const Icon = tab.icon;
           return (
-            <Tap
+            <TabButton
               key={route.key}
+              label={t(tab.label)}
+              focused={focused}
+              tint={tint}
               onPress={onPress}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={t(tab.label)}
-              feedback="none"
-              style={styles.tab}
             >
               {Icon ? (
                 <Icon size={24} color={tint} weight={focused ? 'fill' : 'regular'} />
@@ -80,14 +83,41 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
                   <Avatar url={me.data?.avatar_url} name={me.data?.display_name ?? me.data?.username ?? '?'} size={24} />
                 </View>
               )}
-              <AppText variant="micro" weight={focused ? 'semibold' : 'medium'} style={{ color: tint }} numberOfLines={1}>
-                {t(tab.label)}
-              </AppText>
-            </Tap>
+            </TabButton>
           );
         })}
       </View>
     </View>
+  );
+}
+
+interface TabButtonProps {
+  label: string;
+  focused: boolean;
+  tint: string;
+  onPress: () => void;
+  onLongPress: () => void;
+  children: ReactNode;
+}
+
+function TabButton({ label, focused, tint, onPress, onLongPress, children }: TabButtonProps) {
+  const pop = usePop();
+  return (
+    <Tap
+      onPress={onPress}
+      onLongPress={onLongPress}
+      {...pop.press}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={label}
+      feedback="none"
+      style={styles.tab}
+    >
+      <Animated.View style={pop.style}>{children}</Animated.View>
+      <AppText variant="micro" weight={focused ? 'semibold' : 'medium'} style={{ color: tint }} numberOfLines={1}>
+        {label}
+      </AppText>
+    </Tap>
   );
 }
 

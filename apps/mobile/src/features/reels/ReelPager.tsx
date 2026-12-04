@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, FlatList, Platform, ScrollView, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { AppState, FlatList, ScrollView, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -28,8 +28,11 @@ import { confirm } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
 import { BookmarkSimple, CaretRight, ChatCircle, DotsThree, Heart, PaperPlaneTilt, Play, SpeakerHigh, SpeakerSlash } from '@/ui/icons';
+import { MoreText } from '@/ui/MoreText';
+import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph } from '../fields';
+import { CommentsSheet } from '../social/CommentsSheet';
 import { postMenu } from '../social/menus';
 
 /** Reels always sit on video, so they take the dark palette whatever the app's theme is. */
@@ -100,12 +103,25 @@ export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEn
     if (first?.index != null) setActive(first.index);
   }, []);
 
+  // Comments open in a sheet over the reel, which keeps playing above it.
+  const [commentsFor, setCommentsFor] = useState<string | null>(null);
+  const onComments = useCallback((id: string) => setCommentsFor(id), []);
+
   const live = focused && foreground;
   const renderItem = useCallback(
     ({ item, index }: { item: Post; index: number }) => (
-      <ReelItem post={item} width={width} height={height} nearby={Math.abs(index - active) <= 1} current={index === active} live={live} muted={muted} />
+      <ReelItem
+        post={item}
+        width={width}
+        height={height}
+        nearby={Math.abs(index - active) <= 1}
+        current={index === active}
+        live={live}
+        muted={muted}
+        onComments={onComments}
+      />
     ),
-    [active, live, width, height, muted],
+    [active, live, width, height, muted, onComments],
   );
 
   const mute = (
@@ -145,6 +161,7 @@ export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEn
       ) : null}
       <View pointerEvents="none" style={[styles.topScrim, { height: insets.top + 112 }]} />
       {header?.({ mute })}
+      <CommentsSheet postId={commentsFor} count={posts.find((post) => post.id === commentsFor)?.comment_count ?? 0} onClose={() => setCommentsFor(null)} />
     </View>
   );
 }
@@ -159,6 +176,8 @@ interface ReelItemProps {
   /** The screen is focused and the app is in front. */
   live: boolean;
   muted: boolean;
+  /** Opens this reel's comments in the sheet over the pager. */
+  onComments: (id: string) => void;
 }
 
 interface Burst {
@@ -168,7 +187,7 @@ interface Burst {
   tilt: number;
 }
 
-const ReelItem = memo(function ReelItem({ post, width, height, nearby, current, live, muted }: ReelItemProps) {
+const ReelItem = memo(function ReelItem({ post, width, height, nearby, current, live, muted, onComments }: ReelItemProps) {
   const t = useT();
   const like = useToggleLike();
   const url = post.media?.url;
@@ -248,7 +267,7 @@ const ReelItem = memo(function ReelItem({ post, width, height, nearby, current, 
       ) : null}
 
       <ReelMeta post={post} nearby={nearby} expanded={expanded} onToggle={() => setExpanded((e) => !e)} captionMax={height * 0.4} />
-      <Rail post={post} />
+      <Rail post={post} onComments={onComments} />
       {url ? <ProgressBar progress={progress} /> : null}
     </View>
   );
@@ -256,7 +275,7 @@ const ReelItem = memo(function ReelItem({ post, width, height, nearby, current, 
 
 // ---------- The action rail ----------
 
-function Rail({ post }: { post: Post }) {
+function Rail({ post, onComments }: { post: Post; onComments: (id: string) => void }) {
   const t = useT();
   const me = useMe();
   const like = useToggleLike();
@@ -272,7 +291,7 @@ function Rail({ post }: { post: Post }) {
       >
         <Heart size={ICON} weight={post.liked_by_me ? 'fill' : 'regular'} color={post.liked_by_me ? ON_VIDEO.like : WHITE} />
       </RailButton>
-      <RailButton label={t('post.comment')} count={post.comment_count} onPress={() => go.comments('posts', post.id)}>
+      <RailButton label={t('post.comment')} count={post.comment_count} onPress={() => onComments(post.id)}>
         <ChatCircle size={ICON} color={WHITE} />
       </RailButton>
       <RailButton label={t('common.share')} onPress={() => void shareLink(post.share_url)}>
@@ -288,32 +307,20 @@ function Rail({ post }: { post: Post }) {
   );
 }
 
-/**
- * A rail action: the glyph dips while pressed, and turning on (liked, saved) gives it one short
- * bounce. Turning off is quiet. Counts sit tight under the glyph and are left out at zero.
- */
+/** A rail action: the glyph dips while pressed and bounces once on turning on. Counts are left out at zero. */
 function RailButton({ label, count, on, onPress, children }: { label: string; count?: number; on?: boolean; onPress: () => void; children: ReactNode }) {
-  const press = useSharedValue(1);
-  const bounce = useSharedValue(1);
-  const wasOn = useRef(on);
-  useEffect(() => {
-    if (on && !wasOn.current) bounce.set(withSequence(withTiming(0.8, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 320 })));
-    wasOn.current = on;
-  }, [on, bounce]);
-  const glyph = useAnimatedStyle(() => ({ transform: [{ scale: press.get() * bounce.get() }] }));
-
+  const pop = usePop(on);
   return (
     <Tap
       feedback="none"
       onPress={onPress}
-      onPressIn={() => press.set(withTiming(0.86, { duration: 90 }))}
-      onPressOut={() => press.set(withSpring(1, { damping: 12, stiffness: 300 }))}
+      {...pop.press}
       accessibilityLabel={label}
       accessibilityState={on === undefined ? undefined : { selected: on }}
       hitSlop={8}
       style={styles.railButton}
     >
-      <Animated.View style={glyph}>{children}</Animated.View>
+      <Animated.View style={pop.style}>{children}</Animated.View>
       {count ? (
         <AppText variant="caption" weight="semibold" style={[styles.white, styles.textShadow]}>
           {compactNumber(count)}
@@ -385,104 +392,13 @@ function FollowButton({ author }: { author: UserSummary }) {
   );
 }
 
-/**
- * The caption: two lines with an inline "… more" when it runs longer. On the phone an invisible
- * full-length copy reports where its lines break, so "more" lands at the end of the second line;
- * the web build has no line events and estimates the breaks from the width. Expanded, it scrolls
- * within 40% of the screen and the video dims behind it.
- */
+/** The caption: two lines with an inline "… more"; expanded, it scrolls within 40% of the screen. */
 function Caption({ text, expanded, onToggle, maxHeight }: { text: string; expanded: boolean; onToggle: () => void; maxHeight: number }) {
-  const t = useT();
-  const more = t('common.more');
-  const [measured, setMeasured] = useState<string[] | null>(null);
-  const [boxWidth, setBoxWidth] = useState(0);
-  const lines = useMemo(() => (Platform.OS === 'web' ? (boxWidth > 0 ? estimateLines(text, boxWidth) : null) : measured), [text, boxWidth, measured]);
-  const clipped = useMemo(() => (lines && lines.length > 2 ? clip(lines, [...more].length) : null), [lines, more]);
-  const long = lines === null || clipped !== null;
-
   return (
-    <View onLayout={Platform.OS === 'web' ? (e) => setBoxWidth(e.nativeEvent.layout.width) : undefined}>
-      {Platform.OS === 'web' ? null : (
-        <AppText
-          variant="body"
-          style={styles.measure}
-          onTextLayout={(e) => setMeasured(e.nativeEvent.lines.map((line) => line.text))}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {text}
-        </AppText>
-      )}
-      {expanded ? (
-        <ScrollView style={{ maxHeight }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-          <Tap feedback="none" onPress={onToggle} accessibilityLabel={t('common.showLess')}>
-            <AppText variant="body" style={[styles.white, styles.textShadow]}>
-              {text}
-            </AppText>
-          </Tap>
-        </ScrollView>
-      ) : (
-        <Tap feedback="none" onPress={long ? onToggle : undefined} disabled={!long} accessibilityRole={long ? 'button' : 'text'} accessibilityLabel={text}>
-          {clipped !== null ? (
-            <AppText variant="body" numberOfLines={2} style={[styles.white, styles.textShadow]}>
-              <AppText variant="body" style={[styles.white, styles.textShadow]}>{`${clipped}… `}</AppText>
-              <AppText variant="body" weight="semibold" style={[styles.moreLabel, styles.textShadow]}>
-                {more}
-              </AppText>
-            </AppText>
-          ) : (
-            <AppText variant="body" numberOfLines={2} style={[styles.white, styles.textShadow]}>
-              {text}
-            </AppText>
-          )}
-        </Tap>
-      )}
-    </View>
+    <ScrollView style={{ maxHeight }} scrollEnabled={expanded} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+      <MoreText text={text} expanded={expanded} onToggle={onToggle} textStyle={[styles.white, styles.textShadow]} moreStyle={styles.moreLabel} />
+    </ScrollView>
   );
-}
-
-/**
- * The first two lines of a caption, the last of them shortened to leave room for "… more". When the
- * second line is blank (a title, then a paragraph break), "… more" follows the first line, so it
- * never sits alone. Line width is estimated from the longest line, in characters.
- */
-function clip(lines: string[], moreLength: number): string {
-  const perLine = Math.max(...lines.map((line) => [...line.replace(/\s+$/, '')].length));
-  const room = Math.max(0, perLine - (moreLength + 5));
-  const first = lines[0] ?? '';
-  const second = (lines[1] ?? '').replace(/\s+$/, '');
-  return second ? `${first}${fit(second, room)}` : fit(first.replace(/\s+$/, ''), room);
-}
-
-/** A line cut to `room` characters, on a word boundary when one is close. */
-function fit(line: string, room: number): string {
-  const chars = [...line];
-  if (chars.length <= room) return line;
-  let cut = chars.slice(0, room).join('');
-  const wordEnd = cut.lastIndexOf(' ');
-  if (wordEnd > 0 && wordEnd > cut.length - 12) cut = cut.slice(0, wordEnd);
-  return cut.replace(/\s+$/, '');
-}
-
-/** Average width of a 14 dp Inter glyph, on the wide side so an estimated "… more" still fits. */
-const WEB_GLYPH = 7.6;
-
-/** Web only: wraps a caption by words at an estimated line length, in the shape onTextLayout reports. */
-function estimateLines(text: string, width: number): string[] {
-  const perLine = Math.max(8, Math.floor(width / WEB_GLYPH));
-  const lines: string[] = [];
-  for (const paragraph of text.split('\n')) {
-    let line = '';
-    for (const word of paragraph.split(' ')) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && [...next].length > perLine) {
-        lines.push(`${line} `);
-        line = word;
-      } else line = next;
-    }
-    lines.push(`${line}\n`);
-  }
-  return lines;
 }
 
 /** The reel's topic: its area's glyph in the area colour, the name, and a caret to say it opens. */
@@ -647,7 +563,6 @@ const styles = StyleSheet.create({
   follow: { height: 28, paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.85)', justifyContent: 'center' },
   followDone: { borderColor: 'rgba(255, 255, 255, 0.4)' },
   captionBox: { overflow: 'hidden' },
-  measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
   moreLabel: { color: MUTED_WHITE },
   topic: {
     alignSelf: 'flex-start',

@@ -91,7 +91,8 @@ export const bn: Record<MessageKey, string> = {
 
   // ----- Comments -----
   'comments.title': 'মন্তব্য',
-  'comments.empty': 'এখনো কোনো মন্তব্য নেই। আলোচনা শুরু করুন।',
+  'comments.emptyTitle': 'আলোচনা শুরু করুন',
+  'comments.emptyBody': 'একটি প্রশ্ন করুন, বা যা শিখলেন তা লিখুন।',
   'comments.placeholder': 'মন্তব্য লিখুন…',
   'comments.replyPlaceholder': '@{name}-কে উত্তর দিন…',
   'comments.reply': 'উত্তর',

@@ -93,7 +93,8 @@ export const en = {
 
   // ----- Comments -----
   'comments.title': 'Comments',
-  'comments.empty': 'No comments yet. Start the conversation.',
+  'comments.emptyTitle': 'Start the discussion',
+  'comments.emptyBody': 'Ask a question or share what you learned.',
   'comments.placeholder': 'Add a comment…',
   'comments.replyPlaceholder': 'Reply to @{name}…',
   'comments.reply': 'Reply',

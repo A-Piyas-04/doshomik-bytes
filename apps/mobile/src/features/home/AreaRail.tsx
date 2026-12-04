@@ -1,17 +1,27 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useFields } from '@/api/research';
 import { useLang } from '@/i18n';
 import { useAreaPalette } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { layout, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName, shortFieldName } from '../fields';
 
+/** One circle and its label, at a fixed pitch so the labels never crowd. */
+const ITEM = 88;
+const RING = 68;
+const RING_WIDTH = 1.5;
+/** The circle sits 3.5 dp inside the ring: the same surface gap all round. */
+const CIRCLE = 58;
+
 /**
  * The learn areas as a row of coloured circles at the top of the feed, where a social app shows
- * stories. One tap opens Explore on that area.
+ * stories. One tap opens Explore on that area. Every glyph is the bold outline at 24 dp, so the
+ * five read as one set; the ring is a thin line in the area's colour.
  */
 export function AreaRail() {
   const lang = useLang();
@@ -20,38 +30,38 @@ export function AreaRail() {
   const palette = useAreaPalette();
   if (!fields.data?.length) return null;
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {fields.data.map((field) => {
-          const c = palette(field.slug);
-          return (
-            <Tap
-              key={field.slug}
-              onPress={() => router.navigate({ pathname: '/explore', params: { area: field.slug } })}
-              accessibilityLabel={fieldName(field, lang)}
-              style={styles.item}
-            >
-              <View style={[styles.ring, { borderColor: c.solid }]}>
-                <View style={[styles.circle, { backgroundColor: c.solid }]}>
-                  <AreaGlyph slug={field.slug} size={26} weight="fill" color={c.on} />
-                </View>
-              </View>
-              <AppText variant="caption" weight="medium" numberOfLines={1} align="center" style={styles.label}>
-                {shortFieldName(field, lang)}
-              </AppText>
-            </Tap>
-          );
-        })}
+    <View style={[styles.wrap, { backgroundColor: colors.surface }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={styles.row}>
+        {fields.data.map((field) => (
+          <AreaItem key={field.slug} slug={field.slug} name={fieldName(field, lang)} short={shortFieldName(field, lang)} color={palette(field.slug)} />
+        ))}
       </ScrollView>
     </View>
   );
 }
 
+function AreaItem({ slug, name, short, color }: { slug: string; name: string; short: string; color: AreaColor }) {
+  const pop = usePop();
+  return (
+    <Tap feedback="none" onPress={() => router.navigate({ pathname: '/explore', params: { area: slug } })} {...pop.press} accessibilityLabel={name} style={styles.item}>
+      <Animated.View style={[styles.ring, { borderColor: color.solid }, pop.style]}>
+        <View style={[styles.circle, { backgroundColor: color.solid }]}>
+          <AreaGlyph slug={slug} size={24} weight="bold" color={color.on} />
+        </View>
+      </Animated.View>
+      <AppText variant="caption" weight="semibold" numberOfLines={1} align="center" style={styles.label}>
+        {short}
+      </AppText>
+    </Tap>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: space.sm },
-  row: { paddingHorizontal: layout.screenPadding - 8, paddingVertical: space.md, gap: space.xs },
-  item: { width: 84, alignItems: 'center', gap: 6 },
-  ring: { width: 68, height: 68, borderRadius: 34, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 57, height: 57, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
-  label: { maxWidth: 84 },
+  wrap: { marginBottom: space.sm },
+  // The first ring starts at the 16 dp edge, and the last one ends as far from the other.
+  row: { paddingHorizontal: layout.screenPadding - (ITEM - RING) / 2, paddingTop: space.md, paddingBottom: space.md, gap: space.sm },
+  item: { width: ITEM, alignItems: 'center', gap: space.sm },
+  ring: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: RING_WIDTH, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  label: { maxWidth: ITEM },
 });
