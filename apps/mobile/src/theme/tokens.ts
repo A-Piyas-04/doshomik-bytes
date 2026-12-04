@@ -30,7 +30,7 @@ export interface Palette {
   onAccent: string;
   /** Mint wash behind accent tags ("#MLBasics", "Read") and selected rows. */
   accentWash: string;
-  /** Amber, the second accent: active-tab dot, "New"/"Trending" badges, highlight text on ink. */
+  /** Amber, the second accent: XP and reward, "New"/"Trending" badges, highlight text on ink. */
   highlight: string;
   highlightWash: string;
   highlightText: string;
