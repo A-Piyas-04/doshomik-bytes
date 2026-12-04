@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-11-29T19:11:37.122Z"
+    "readAt": "2026-12-04T18:28:23.752Z"
   },
   "tables": [
     {
