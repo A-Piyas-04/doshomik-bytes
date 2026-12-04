@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useCourse, useCourses, useLearnItems, useMyCourses } from '@/api/learn';
 import type { Course, LearnItem } from '@/api/types';
 import { countKey, useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
@@ -52,6 +53,7 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
         <RefreshControl
           refreshing={courses.isRefetching || items.isRefetching}
           onRefresh={() => {
+            tick();
             void courses.refetch();
             void items.refetch();
             void mine.refetch();

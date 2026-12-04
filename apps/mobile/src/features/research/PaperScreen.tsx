@@ -263,7 +263,7 @@ export function PaperScreen({ id }: { id: string }) {
         {tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
       </ScrollView>
 
-      <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>
+      <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: space.sm }]}>
         <Button label={t('paper.openPaper')} trailingIcon={ArrowUpRight} onPress={() => void openExternal(data.links.open_url)} style={styles.flex} accessibilityHint={t('common.opensOutside')} />
         {step > 0 ? (
           <Tap

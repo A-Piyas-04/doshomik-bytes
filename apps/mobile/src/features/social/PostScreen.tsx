@@ -41,7 +41,7 @@ export function PostScreen({ id }: { id: string }) {
           onSave={(pid, value) => save.mutate({ id: pid, save: value })}
           onMore={(p) => postMenu(p, p.author.id === me.data?.id, (pid) => remove.mutate(pid, { onSuccess: () => router.back() }))}
         />
-        <View style={[styles.comments, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        <View style={[styles.comments, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
           {comments.items.slice(0, 5).map((comment) => (
             <CommentRow key={comment.id} comment={comment} onReply={() => go.comments('posts', id, true)} expandable={false} />
           ))}

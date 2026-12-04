@@ -52,7 +52,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
             {t('lf.coverage', { n: lf.topics.filter((topic) => topic.link).length, total: lf.total })}
           </AppText>
         </View>
-        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
           {lf.topics.map((topic, index) => (
             <View key={topic.slug}>
               {index > 0 ? <Divider inset={layout.screenPadding + 36} /> : null}
@@ -90,7 +90,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
         {body()}
       </ScrollView>
       {paper.data ? (
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
           <Button
             label={ready ? `${t('lf.ready')} · ${t('paper.openPaper')}` : t('paper.openPaper')}
             kind={ready ? 'primary' : 'secondary'}

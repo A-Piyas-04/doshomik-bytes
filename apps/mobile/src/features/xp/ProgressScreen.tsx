@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { Level, XpEvent, XpRule } from '@/api/types';
 import { useLevels, useMyXp, useXpEvents, useXpRules } from '@/api/xp';
 import { relativeTime, useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -46,6 +47,7 @@ export function ProgressScreen() {
             <RefreshControl
               refreshing={xp.isRefetching}
               onRefresh={() => {
+                tick();
                 void xp.refetch();
                 void recent.refetch();
               }}

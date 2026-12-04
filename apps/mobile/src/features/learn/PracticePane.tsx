@@ -1,6 +1,7 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { usePracticeStats, useQuizzes } from '@/api/learn';
 import { countKey, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -30,6 +31,7 @@ export function PracticePane({ field }: { field: string | undefined }) {
         <RefreshControl
           refreshing={stats.isRefetching || quizzes.isRefetching}
           onRefresh={() => {
+            tick();
             void stats.refetch();
             void quizzes.refetch();
           }}

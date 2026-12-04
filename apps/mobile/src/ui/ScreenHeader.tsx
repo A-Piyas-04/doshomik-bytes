@@ -25,7 +25,10 @@ interface ScreenHeaderProps {
   tint?: { bg: string; fg: string };
 }
 
-/** The header of every pushed screen: back, a left-aligned title, up to two actions. */
+/**
+ * The header of every pushed screen: back, a left-aligned title (17 semibold), up to two actions.
+ * Glyphs sit on the 16 dp content edge; the rule under it is the soft divider.
+ */
 export function ScreenHeader({ title, leading = 'back', onLeading, right, divider = true, noInset, surface, tint }: ScreenHeaderProps) {
   const colors = useColors();
   const t = useT();
@@ -37,7 +40,7 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
     <View
       style={[
         styles.bar,
-        { paddingTop: noInset ? 0 : insets.top, backgroundColor: tint?.bg ?? (surface ? colors.surface : colors.bg), borderBottomColor: divider && !tint ? colors.border : 'transparent' },
+        { paddingTop: noInset ? 0 : insets.top, backgroundColor: tint?.bg ?? (surface ? colors.surface : colors.bg), borderBottomColor: divider && !tint ? colors.divider : 'transparent' },
       ]}
     >
       <View style={styles.row}>
@@ -46,7 +49,7 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
         ) : (
           <IconButton icon={leading === 'back' ? CaretLeft : X} color={tint?.fg} label={t(leading === 'back' ? 'a11y.back' : 'common.close')} onPress={goBack} />
         )}
-        <AppText variant="bodyStrong" numberOfLines={1} style={[styles.title, tint ? { color: tint.fg } : null]} accessibilityRole="header">
+        <AppText variant="lead" numberOfLines={1} style={[styles.title, tint ? { color: tint.fg } : null]} accessibilityRole="header">
           {title ?? ''}
         </AppText>
         <View style={styles.right}>{right}</View>
@@ -57,8 +60,10 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
 
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: StyleSheet.hairlineWidth },
-  row: { height: layout.headerHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs },
-  spacer: { width: space.md },
+  // A 44 dp target around a 24 dp glyph: 6 dp of padding puts the glyph on the 16 dp edge.
+  row: { height: layout.headerHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenPadding - 10 },
+  // With no back button the title starts on the 16 dp edge too.
+  spacer: { width: 6 },
   title: { flex: 1, marginLeft: space.xs },
   right: { flexDirection: 'row', alignItems: 'center' },
 });

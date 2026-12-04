@@ -9,6 +9,7 @@ import { useFields, usePapers, useToggleSave } from '@/api/research';
 import { useExplore } from '@/api/social';
 import type { Post, SearchResults, SearchType } from '@/api/types';
 import { useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { usePrefs } from '@/lib/prefs';
 import { hasBengali } from '@/lib/script';
 import { go } from '@/shell/nav';
@@ -22,7 +23,7 @@ import { Divider, ListFooter, SectionLabel, SectionTitle } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { BookOpen, Exam, FileText, Fire, GraduationCap, MagnifyingGlass, MapTrifold, SquaresFour, UserCircle, X, type IconComponent } from '@/ui/icons';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
-import { RowsSkeleton } from '@/ui/Skeleton';
+import { GridSkeleton, RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ALL, AreaGlyph, FieldChips, fieldName } from '../fields';
@@ -69,9 +70,11 @@ export function ExploreScreen() {
   };
 
   const searching = focused && !submitted;
+  // On the discovery page the area chips continue the search band, so one rule closes both.
+  const discovering = !submitted && !searching;
   return (
     <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      <View style={[styles.searchBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <View style={[styles.searchBar, { backgroundColor: colors.surface, borderBottomColor: discovering ? 'transparent' : colors.divider }]}>
         <View style={[styles.field, { backgroundColor: colors.elevated, borderColor: focused ? colors.accent : 'transparent' }]}>
           <MagnifyingGlass size={18} weight="bold" color={colors.textSecondary} />
           <TextInput
@@ -100,7 +103,7 @@ export function ExploreScreen() {
       ) : searching ? (
         <ScrollView keyboardShouldPersistTaps="handled">
           {debounced.length >= 2 && suggest.data?.length ? (
-            <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
               {suggest.data.map((item, index) => (
                 <View key={`${item.type}-${item.id}`}>
                   {index > 0 ? <Divider inset={layout.screenPadding + 34} /> : null}
@@ -201,7 +204,7 @@ function Discover() {
       getItemType={(item) => item.kind}
       ListHeaderComponent={
         <View>
-          <View style={[styles.chipBand, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+          <View style={[styles.chipBand, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
             <FieldChips value={area} onChange={setArea} style={styles.chips} />
           </View>
           {field ? <AreaSpotlight slug={field} /> : null}
@@ -212,12 +215,15 @@ function Discover() {
       }
       ItemSeparatorComponent={GridGap}
       ListEmptyComponent={
-        explore.isPending ? <RowsSkeleton rows={3} /> : explore.isError ? <ErrorState onRetry={() => void explore.refetch()} /> : <EmptyState icon={MagnifyingGlass} message={t('explore.empty')} />
+        explore.isPending ? <GridSkeleton rows={3} /> : explore.isError ? <ErrorState onRetry={() => void explore.refetch()} /> : <EmptyState icon={MagnifyingGlass} message={t('explore.empty')} />
       }
       onEndReached={explore.loadMore}
       onEndReachedThreshold={1.5}
       ListFooterComponent={<ListFooter loading={explore.isFetchingNextPage} />}
-      refreshControl={<RefreshControl refreshing={explore.isRefetching && !explore.isFetchingNextPage} onRefresh={() => void explore.refetch()} tintColor={colors.accent} />}
+      refreshControl={<RefreshControl refreshing={explore.isRefetching && !explore.isFetchingNextPage} onRefresh={() => {
+            tick();
+            void explore.refetch();
+          }} tintColor={colors.accent} />}
       contentContainerStyle={styles.gridContent}
     />
   );
@@ -318,7 +324,7 @@ function CourseRail({ field }: { field?: string }) {
   if (!courses.items.length) return null;
   return (
     <View>
-      <SectionTitle icon={GraduationCap} color={colors.accent} title={t('explore.learnSomething')} onPress={() => router.navigate('/learn')} />
+      <SectionTitle icon={GraduationCap} color={colors.text} title={t('explore.learnSomething')} onPress={() => router.navigate('/learn')} />
       <View style={[styles.courseRows, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
         {courses.items.slice(0, 4).map((course, index) => (
           <View key={course.id}>
@@ -398,7 +404,7 @@ function ResultSections({ results, limit, onSeeAll }: { results: SearchResults; 
   const toggleSave = useToggleSave();
   const cut = <T,>(items: T[] | undefined) => (limit ? (items ?? []).slice(0, limit) : (items ?? []));
   const seeAll = (type: SearchType) => (limit && onSeeAll && (results[type]?.length ?? 0) > limit ? () => onSeeAll(TAB_OF[type]!) : undefined);
-  const group = [styles.group, { backgroundColor: colors.surface, borderColor: colors.border }];
+  const group = [styles.group, { backgroundColor: colors.surface, borderColor: colors.divider }];
   const tile = (Math.min(width, 720) - GAP * 2) / 3;
 
   return (
@@ -530,10 +536,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   searchBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  field: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 42, borderRadius: radius.sm, borderWidth: 1.5, paddingLeft: space.md },
-  input: { flex: 1, fontSize: 15, height: 40, paddingVertical: 0 },
+  // 44 dp, the height of every control in the app's headers.
+  field: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 44, borderRadius: radius.sm, borderWidth: 1.5, paddingLeft: space.md },
+  input: { flex: 1, fontSize: 15, height: 41, paddingVertical: 0 },
   chipBand: { borderBottomWidth: StyleSheet.hairlineWidth },
-  chips: { flexGrow: 0, paddingVertical: space.sm },
+  chips: { flexGrow: 0, paddingTop: space.xxs, paddingBottom: space.md },
   gridContent: { paddingBottom: space.x4 },
   spotlight: { marginHorizontal: space.md, marginTop: space.md, borderRadius: radius.lg, padding: space.lg, gap: space.sm, overflow: 'hidden', minHeight: 168 },
   spotGlyph: { position: 'absolute', right: -18, bottom: -22, opacity: 0.28 },

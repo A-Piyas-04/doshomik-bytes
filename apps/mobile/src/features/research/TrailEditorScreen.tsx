@@ -152,7 +152,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
+      <View style={[styles.header, { borderBottomColor: colors.divider, backgroundColor: colors.surface }]}>
         <Button label={t('common.cancel')} kind="ghost" size="sm" onPress={() => void cancel()} />
         <AppText variant="bodyStrong" style={styles.headerTitle} numberOfLines={1}>
           {id ? t('te.editTitle') : t('te.newTitle')}
@@ -205,7 +205,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
           </View>
 
           <SectionLabel label={`${t('te.steps')} · ${items.length}/${TRAIL_MAX_ITEMS}`} />
-          <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
             {items.map((item, index) => (
               <View key={item.paper.id} style={[styles.step, index > 0 ? { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}>
                 <View style={styles.stepHead}>
@@ -258,7 +258,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
             {items.length >= TRAIL_MAX_ITEMS ? t('te.maxHint', { n: TRAIL_MAX_ITEMS }) : items.length < 2 ? t('te.minHint') : ''}
           </AppText>
         </ScrollView>
-        <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom + space.sm }]}>
+        <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}>
           <Button label={t('common.publish')} block disabled={items.length < 2} loading={busy} onPress={() => submit(true)} />
         </View>
       </KeyboardView>

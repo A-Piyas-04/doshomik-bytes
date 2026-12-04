@@ -109,8 +109,10 @@ export function PracticeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, height: 58 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingRight: layout.screenPadding, borderBottomWidth: StyleSheet.hairlineWidth },
+  // The same height as every other tab's header (Home, Reels), so switching tabs never shifts the content.
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, height: layout.headerHeight },
+  // The filter's 44 dp target ends 6 dp from the edge, so its 22 dp glyph lines up with the 16 dp edge.
+  bar: { flexDirection: 'row', alignItems: 'center', paddingRight: layout.screenPadding - 11, borderBottomWidth: StyleSheet.hairlineWidth },
   subTabs: { flex: 1, borderBottomWidth: 0 },
-  practiceBar: { paddingLeft: layout.screenPadding, height: 52, gap: space.md },
+  practiceBar: { paddingLeft: layout.screenPadding, height: layout.headerHeight, gap: space.md },
 });

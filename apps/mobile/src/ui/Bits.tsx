@@ -65,14 +65,18 @@ interface NavRowProps {
   accessibilityHint?: string;
 }
 
-/** A tappable row: icon, title, one line of explanation, chevron. Used for doors to other screens. */
+/**
+ * A tappable row: icon, title, one line of explanation, chevron. Used for doors to other screens.
+ * The icon is a bare 22 dp glyph (no tile around it), so a column of rows isn't a column of boxes.
+ * A divider between rows starts at the text: `NAV_TEXT_INSET`.
+ */
 export function NavRow({ title, subtitle, icon: Icon, onPress, trailing, chevron = true, accessibilityHint }: NavRowProps) {
   const colors = useColors();
   return (
     <Tap feedback="fill" onPress={onPress} accessibilityHint={accessibilityHint} style={styles.navRow}>
       {Icon ? (
-        <View style={[styles.navIcon, { borderColor: colors.border }]}>
-          <Icon size={20} color={colors.text} />
+        <View style={styles.navIcon}>
+          <Icon size={22} color={colors.textSecondary} />
         </View>
       ) : null}
       <View style={styles.navText}>
@@ -145,8 +149,12 @@ export function Tag({
 /** A white rounded group on the grey page: rows inside are separated by hairlines. */
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
-  return <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>{children}</View>;
+  return <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.divider }, style]}>{children}</View>;
 }
+
+const NAV_ICON = 24;
+/** Where a divider between NavRows starts: under the text, past the glyph. */
+export const NAV_TEXT_INSET = layout.screenPadding + NAV_ICON + space.md;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -160,7 +168,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
   },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 56 },
-  navIcon: { width: 40, height: 40, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  navIcon: { width: NAV_ICON, alignItems: 'center' },
   navText: { flex: 1, gap: 2 },
   footer: { paddingVertical: space.xxl, alignItems: 'center' },
   footerSpace: { height: space.xxl },

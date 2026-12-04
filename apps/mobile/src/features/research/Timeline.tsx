@@ -26,7 +26,7 @@ export function Timeline({ steps }: { steps: Step[] }) {
   const toggleSave = useToggleSave();
   const { next } = pathProgress(steps);
   return (
-    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
       {steps.map((item, index) => {
         const done = item.paper.my_step > 0;
         const isNext = item.step === next;

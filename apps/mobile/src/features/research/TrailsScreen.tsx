@@ -4,6 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useTrails } from '@/api/research';
 import type { Trail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -71,7 +72,7 @@ export function TrailsScreen() {
               {t('research.trailsHint')}
             </AppText>
             <FieldChips value={chip} onChange={setChip} style={styles.chips} />
-            <View style={[styles.rule, { backgroundColor: colors.border }]} />
+            <View style={[styles.rule, { backgroundColor: colors.divider }]} />
           </View>
         }
         ItemSeparatorComponent={SurfaceDivider}
@@ -86,7 +87,10 @@ export function TrailsScreen() {
         }
         onEndReached={trails.loadMore}
         ListFooterComponent={<ListFooter loading={trails.isFetchingNextPage} />}
-        refreshControl={<RefreshControl refreshing={trails.isRefetching && !trails.isFetchingNextPage} onRefresh={() => void trails.refetch()} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={trails.isRefetching && !trails.isFetchingNextPage} onRefresh={() => {
+              tick();
+              void trails.refetch();
+            }} tintColor={colors.accent} />}
       />
     </View>
   );

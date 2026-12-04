@@ -11,12 +11,13 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
-import { Divider, ListFooter, NavRow, SectionLabel } from '@/ui/Bits';
+import { Divider, ListFooter, NAV_TEXT_INSET, NavRow, SectionLabel } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { ChipRow } from '@/ui/Chips';
 import { BookmarkSimple, Lock, MapTrifold, Prohibit } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { RowsSkeleton } from '@/ui/Skeleton';
+import { Segmented } from '@/ui/Segmented';
+import { GridSkeleton, RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/States';
 import { go } from '@/shell/nav';
 import { PostTile } from '../explore/PostTile';
@@ -34,7 +35,7 @@ export function SettingsScreen() {
   const me = useMe();
   const update = useUpdateMe();
   const [interests, setInterests] = useState(false);
-  const surface = [styles.surface, { backgroundColor: colors.surface, borderColor: colors.border }];
+  const surface = [styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -44,8 +45,8 @@ export function SettingsScreen() {
         <View style={surface}>
           <View style={styles.choice}>
             <AppText variant="bodyStrong">{t('set.language')}</AppText>
-            <ChipRow<Lang>
-              wrap
+            <Segmented<Lang>
+              label={t('set.language')}
               options={[
                 { value: 'en', label: 'English' },
                 { value: 'bn', label: 'বাংলা' },
@@ -57,8 +58,8 @@ export function SettingsScreen() {
           <Divider />
           <View style={styles.choice}>
             <AppText variant="bodyStrong">{t('set.theme')}</AppText>
-            <ChipRow<ThemePreference>
-              wrap
+            <Segmented<ThemePreference>
+              label={t('set.theme')}
               options={[
                 { value: 'light', label: t('set.themeLight') },
                 { value: 'dark', label: t('set.themeDark') },
@@ -73,12 +74,12 @@ export function SettingsScreen() {
         <SectionLabel label={t('set.account')} />
         <View style={surface}>
           <NavRow icon={MapTrifold} title={t('set.interests')} subtitle={t('int.hint')} onPress={() => setInterests(true)} />
-          <Divider inset={layout.screenPadding + 52} />
+          <Divider inset={NAV_TEXT_INSET} />
           <NavRow icon={BookmarkSimple} title={t('set.savedPosts')} onPress={go.savedPosts} />
-          <Divider inset={layout.screenPadding + 52} />
+          <Divider inset={NAV_TEXT_INSET} />
           <View style={styles.toggleRow}>
-            <View style={[styles.icon, { borderColor: colors.border }]}>
-              <Lock size={20} color={colors.text} />
+            <View style={styles.icon}>
+              <Lock size={22} color={colors.textSecondary} />
             </View>
             <View style={styles.flex}>
               <AppText variant="bodyStrong">{t('set.private')}</AppText>
@@ -94,7 +95,7 @@ export function SettingsScreen() {
               accessibilityLabel={t('set.private')}
             />
           </View>
-          <Divider inset={layout.screenPadding + 52} />
+          <Divider inset={NAV_TEXT_INSET} />
           <NavRow icon={Prohibit} title={t('set.blocked')} onPress={go.blocked} />
         </View>
 
@@ -149,7 +150,9 @@ export function SavedPostsScreen() {
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         ItemSeparatorComponent={Gap}
-        ListEmptyComponent={saved.isPending ? <RowsSkeleton rows={2} /> : <EmptyState icon={BookmarkSimple} message={t('set.savedEmpty')} />}
+        ListEmptyComponent={
+          saved.isPending ? <GridSkeleton rows={2} /> : <EmptyState icon={BookmarkSimple} title={t('set.savedEmptyTitle')} message={t('set.savedEmpty')} />
+        }
         onEndReached={saved.loadMore}
         ListFooterComponent={<ListFooter loading={saved.isFetchingNextPage} />}
       />
@@ -192,9 +195,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
   surface: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  choice: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.sm },
+  choice: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.md },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
-  icon: { width: 40, height: 40, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 24, alignItems: 'center' },
   pad: { paddingHorizontal: layout.screenPadding },
   cell: { paddingHorizontal: 1 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },

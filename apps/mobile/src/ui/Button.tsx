@@ -25,8 +25,8 @@ export interface ButtonProps {
 }
 
 /**
- * Buttons. One primary per view. Radius 8 (never a pill). Secondary is an outlined surface, ghost is
- * text only (for low-emphasis actions inside rows).
+ * Buttons. One primary per view. Radius 8 (never a pill). Secondary is a quiet `elevated` fill with no
+ * outline, ghost is text only (for low-emphasis actions inside rows).
  */
 export function Button({
   label,
@@ -50,7 +50,8 @@ export function Button({
       ? { backgroundColor: colors.accent }
       : kind === 'ghost'
         ? { backgroundColor: 'transparent' }
-        : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth * 2 };
+        : // Secondary and danger: a quiet fill, no outline, so a screen of buttons isn't a screen of boxes.
+          { backgroundColor: colors.elevated };
   const height = size === 'md' ? 44 : 36;
   const inactive = disabled || loading;
 

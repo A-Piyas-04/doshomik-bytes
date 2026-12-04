@@ -538,6 +538,8 @@ export const bn: Record<MessageKey, string> = {
   'profile.tabResearch': 'রিসার্চ',
   'profile.noPosts': 'এখনো কোনো পোস্ট নেই।',
   'profile.noPostsMine': 'যা শিখছেন শেয়ার করুন। আপনার পোস্ট এখানে দেখাবে।',
+  'profile.noPostsTitle': 'এখনো কোনো পোস্ট নেই',
+  'profile.monthGain': 'এই মাসে +{n}',
   'profile.private': 'এই অ্যাকাউন্টটি প্রাইভেট',
   'profile.privateBody': 'তাদের পোস্ট আর পড়া দেখতে ফলো করুন।',
   'profile.reading': 'পড়া',
@@ -576,7 +578,8 @@ export const bn: Record<MessageKey, string> = {
   'set.about': 'সম্পর্কে',
   'set.version': 'সংস্করণ {v}',
   'set.blockedEmpty': 'আপনি কাউকে ব্লক করেননি।',
-  'set.savedEmpty': 'সেভ করা পোস্ট এখানে দেখাবে।',
+  'set.savedEmptyTitle': 'এখনো কিছু সেভ করা হয়নি',
+  'set.savedEmpty': 'কোনো পোস্টের বুকমার্কে ট্যাপ করুন, পোস্টটি এখানে থাকবে।',
   'set.account': 'অ্যাকাউন্ট',
   'set.app': 'অ্যাপ',
 

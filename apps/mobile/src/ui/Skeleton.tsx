@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
@@ -43,7 +43,29 @@ export function RowsSkeleton({ rows = 5, avatar }: { rows?: number; avatar?: boo
   );
 }
 
+/**
+ * Skeleton for a three-column grid of tiles (profile posts, saved posts, the Explore mosaic): square
+ * blocks with the grid's own 2 dp gaps, so the real tiles land where the blocks were.
+ */
+export function GridSkeleton({ rows = 2, gap = 2 }: { rows?: number; gap?: number }) {
+  const colors = useColors();
+  const { width } = useWindowDimensions();
+  const size = (Math.min(width, 720) - gap * 2) / 3;
+  return (
+    <Pulse style={{ gap }}>
+      {Array.from({ length: rows }, (_, row) => (
+        <View key={row} style={[styles.gridRow, { gap }]}>
+          {[0, 1, 2].map((cell) => (
+            <View key={cell} style={{ width: size, height: size, backgroundColor: colors.elevated }} />
+          ))}
+        </View>
+      ))}
+    </Pulse>
+  );
+}
+
 const styles = StyleSheet.create({
+  gridRow: { flexDirection: 'row' },
   list: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, gap: space.xxl },
   row: { flexDirection: 'row', gap: space.md },
   lines: { flex: 1, gap: space.sm },

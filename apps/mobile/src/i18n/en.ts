@@ -540,6 +540,8 @@ export const en = {
   'profile.tabResearch': 'Research',
   'profile.noPosts': 'No posts yet.',
   'profile.noPostsMine': 'Share what you’re learning. Your posts appear here.',
+  'profile.noPostsTitle': 'No posts yet',
+  'profile.monthGain': '+{n} this month',
   'profile.private': 'This account is private',
   'profile.privateBody': 'Follow to see their posts and reading.',
   'profile.reading': 'Reading',
@@ -578,7 +580,8 @@ export const en = {
   'set.about': 'About',
   'set.version': 'Version {v}',
   'set.blockedEmpty': 'You haven’t blocked anyone.',
-  'set.savedEmpty': 'Posts you save appear here.',
+  'set.savedEmptyTitle': 'Nothing saved yet',
+  'set.savedEmpty': 'Tap the bookmark on a post to keep it here.',
   'set.account': 'Account',
   'set.app': 'App',
 

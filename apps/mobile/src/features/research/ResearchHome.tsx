@@ -4,6 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useFields, useInterests, usePapers, useReadingStats, useToggleSave, useUpNext } from '@/api/research';
 import type { PaperCard } from '@/api/types';
 import { useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useWash } from '@/theme/area';
 import { useColors } from '@/theme/theme';
@@ -13,12 +14,12 @@ import { AppText } from '@/ui/AppText';
 import { ListFooter, NavRow, SectionLabel } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { ArrowRight, ArrowsDownUp, Books, CaretRight, FileText, MagnifyingGlass, MapTrifold, Path, type IconComponent } from '@/ui/icons';
-import { Bone, Pulse, RowsSkeleton } from '@/ui/Skeleton';
+import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ALL, FieldChips, FOR_YOU, fieldName, InterestsSheet } from '../fields';
 import { paperMeta } from './paper-text';
-import { PaperRow } from './PaperRow';
+import { PaperCardsSkeleton, PaperRow } from './PaperRow';
 
 export interface ScrollableHandle {
   scrollToTop: () => void;
@@ -90,7 +91,7 @@ export const ResearchHome = forwardRef<ScrollableHandle, { active: boolean }>(fu
   );
 
   let empty: React.ReactElement | null = null;
-  if (papers.isPending) empty = <RowsSkeleton rows={4} />;
+  if (papers.isPending) empty = <PaperCardsSkeleton />;
   else if (papers.isError) empty = <ErrorState onRetry={() => void papers.refetch()} />;
   else empty = <EmptyState icon={FileText} message={t('research.noPapers')} />;
 
@@ -106,7 +107,10 @@ export const ResearchHome = forwardRef<ScrollableHandle, { active: boolean }>(fu
       onEndReached={papers.loadMore}
       onEndReachedThreshold={1}
       ListFooterComponent={<ListFooter loading={papers.isFetchingNextPage} done={!papers.hasNextPage && papers.items.length > 6} doneLabel={t('common.endOfList')} />}
-      refreshControl={<RefreshControl refreshing={papers.isRefetching && !papers.isFetchingNextPage} onRefresh={() => void papers.refetch()} tintColor={colors.accent} colors={[colors.accent]} />}
+      refreshControl={<RefreshControl refreshing={papers.isRefetching && !papers.isFetchingNextPage} onRefresh={() => {
+            tick();
+            void papers.refetch();
+          }} tintColor={colors.accent} colors={[colors.accent]} />}
       keyboardShouldPersistTaps="handled"
     />
   );
@@ -116,15 +120,16 @@ export function CardGap() {
   return <View style={styles.cardGap} />;
 }
 
-/** A reading path: a tile washed in its colour, with its glyph, name and one line on what it is. */
+/**
+ * A reading path: a tile washed in its colour, with its glyph, name and one line on what it is. The
+ * glyph stands on its own (only avatars are circles), with the arrow across from it.
+ */
 function PathTile({ icon: Icon, title, hint, color, ink, onPress }: { icon: IconComponent; title: string; hint: string; color: string; ink: string; onPress: () => void }) {
   const colors = useColors();
   const wash = useWash();
   return (
     <Tap onPress={onPress} style={[styles.pathTile, { backgroundColor: wash(color) }]} accessibilityLabel={title} accessibilityHint={hint}>
-      <View style={[styles.pathIcon, { borderColor: ink, backgroundColor: colors.surface }]}>
-        <Icon size={20} weight="bold" color={ink} />
-      </View>
+      <Icon size={26} weight="bold" color={ink} />
       <View style={styles.pathText}>
         <AppText variant="title">{title}</AppText>
         <AppText variant="caption" tone="textSecondary" numberOfLines={2}>
@@ -203,7 +208,7 @@ function Desk() {
   return (
     <View>
       <SectionLabel label={t('research.library')} action={t('common.seeAll')} onAction={go.library} style={styles.deskLabel} />
-      {onSurface ? <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border }]}>{row}</View> : row}
+      {onSurface ? <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>{row}</View> : row}
       <InterestsSheet visible={picking} onClose={() => setPicking(false)} onSaved={(picked) => picked[0] && go.roadmaps(picked[0])} />
     </View>
   );
@@ -217,7 +222,6 @@ const styles = StyleSheet.create({
   cardGap: { height: space.md },
   paths: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.md },
   pathTile: { flex: 1, minHeight: 132, borderRadius: radius.lg, padding: space.lg, justifyContent: 'space-between', gap: space.md },
-  pathIcon: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   pathText: { gap: 2 },
   pathArrow: { position: 'absolute', top: space.lg, right: space.lg },
   deskSkeleton: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.sm },

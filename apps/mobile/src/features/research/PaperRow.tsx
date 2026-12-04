@@ -9,6 +9,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
+import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { areaIcon, fieldName } from '../fields';
 import { paperQuestion, shortAuthors } from './paper-text';
@@ -56,7 +57,7 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
   return (
     <View
       style={[
-        card ? [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }] : styles.rowWrap,
+        card ? [styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }] : styles.rowWrap,
         width ? { width, marginHorizontal: 0 } : null,
       ]}
     >
@@ -131,8 +132,29 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
   );
 });
 
+/** Loading paper cards: the card's own shape (badge, two title lines, the question, authors). */
+export function PaperCardsSkeleton({ count = 3 }: { count?: number }) {
+  const colors = useColors();
+  return (
+    <Pulse style={styles.skeleton}>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={[styles.card, styles.cardInner, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+          <Bone width={112} height={22} />
+          <Bone width="88%" height={16} />
+          <Bone width="64%" height={16} />
+          <Bone width="92%" height={12} style={styles.skeletonGap} />
+          <Bone width="40%" height={10} />
+        </View>
+      ))}
+    </Pulse>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
+  skeleton: { gap: space.md, paddingTop: space.xs },
+  skeletonGap: { marginTop: space.xs },
+  // The white card on the cream page is its own edge; the soft divider only keeps it in dark mode.
+  card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   cardInner: { paddingLeft: space.lg, paddingVertical: space.lg, gap: space.sm },
   rowWrap: { position: 'relative' },
   row: { paddingVertical: space.lg, gap: space.xs + 2 },

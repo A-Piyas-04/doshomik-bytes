@@ -4,6 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useAnswerFollowRequest, useFollowRequests, useMarkNotificationRead, useNotifications } from '@/api/social';
 import type { Notification } from '@/api/types';
 import { relativeTime, useLang, useT, type MessageKey } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -67,7 +68,7 @@ export function NotificationsScreen() {
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
           pending ? (
-            <Tap feedback="fill" onPress={() => setRequestsOpen(true)} style={[styles.requests, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+            <Tap feedback="fill" onPress={() => setRequestsOpen(true)} style={[styles.requests, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
               <View style={[styles.requestIcon, { backgroundColor: colors.accentWash }]}>
                 <UserPlus size={22} color={colors.accent} />
               </View>
@@ -84,7 +85,10 @@ export function NotificationsScreen() {
         ListEmptyComponent={list.isPending ? <RowsSkeleton rows={5} avatar /> : list.isError ? <ErrorState onRetry={() => void list.refetch()} /> : <EmptyState icon={Bell} message={t('notif.empty')} />}
         onEndReached={list.loadMore}
         ListFooterComponent={<ListFooter loading={list.isFetchingNextPage} />}
-        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => {
+              tick();
+              void list.refetch();
+            }} tintColor={colors.accent} />}
       />
       <FollowRequestsSheet visible={requestsOpen} onClose={() => setRequestsOpen(false)} />
     </View>

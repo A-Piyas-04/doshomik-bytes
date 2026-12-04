@@ -48,9 +48,9 @@ export function LibraryScreen() {
 
   const header = (
     <View>
-      <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
         <StatColumn title={t('lib.thisMonth')} counts={stats.data?.this_month} />
-        <View style={[styles.statRule, { backgroundColor: colors.border }]} />
+        <View style={[styles.statRule, { backgroundColor: colors.divider }]} />
         <StatColumn title={t('lib.allTime')} counts={stats.data?.total} />
       </View>
       <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />

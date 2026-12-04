@@ -76,7 +76,7 @@ function EditProfileForm({ account }: { account: Account }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
         <Button label={t('common.cancel')} kind="ghost" size="sm" onPress={() => router.back()} />
         <AppText variant="bodyStrong" style={styles.title}>
           {t('ep.title')}

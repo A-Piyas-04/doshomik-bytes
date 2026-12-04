@@ -8,6 +8,7 @@ import { useUserReading, useUserTrails } from '@/api/research';
 import { useBlock, useFollow, useUser, useUserPosts } from '@/api/social';
 import type { Post, Profile, XpSummary } from '@/api/types';
 import { compactNumber, useLang, useT } from '@/i18n';
+import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
@@ -20,7 +21,7 @@ import { IconButton } from '@/ui/IconButton';
 import { CaretLeft, CaretRight, DotsThree, Flag, Gear, ImageGlyph, Lock, Prohibit } from '@/ui/icons';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Tap } from '@/ui/Tap';
-import { RowsSkeleton } from '@/ui/Skeleton';
+import { GridSkeleton, RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { PostTile } from '../explore/PostTile';
 import { STEP_LABEL } from '../research/ReadingDots';
@@ -65,7 +66,7 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
   const top = (
     <View style={[styles.topBar, { paddingTop: insets.top }]}>
       {isTab ? <View style={styles.spacer} /> : <IconButton icon={CaretLeft} label={t('a11y.back')} onPress={() => router.back()} />}
-      <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>
+      <AppText variant="title" numberOfLines={1} style={styles.flex} accessibilityRole="header">
         {profile?.username ?? ''}
       </AppText>
       {profile?.is_me ? <IconButton icon={Gear} label={t('profile.settings')} onPress={go.settings} /> : profile ? <OtherMenu profile={profile} /> : null}
@@ -114,14 +115,19 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
           ) : tab === 'research' ? (
             <ResearchTab userId={profile.id} />
           ) : posts.isPending ? (
-            <RowsSkeleton rows={2} />
+            <GridSkeleton rows={2} />
+          ) : profile.is_me ? (
+            <EmptyState icon={ImageGlyph} title={t('profile.noPostsTitle')} message={t('profile.noPostsMine')} />
           ) : (
-            <EmptyState icon={ImageGlyph} message={profile.is_me ? t('profile.noPostsMine') : t('profile.noPosts')} />
+            <EmptyState icon={ImageGlyph} message={t('profile.noPosts')} />
           )
         }
         onEndReached={posts.loadMore}
         ListFooterComponent={<ListFooter loading={posts.isFetchingNextPage} />}
-        refreshControl={<RefreshControl refreshing={user.isRefetching} onRefresh={() => void Promise.all([user.refetch(), posts.refetch()])} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={user.isRefetching} onRefresh={() => {
+              tick();
+              void Promise.all([user.refetch(), posts.refetch()]);
+            }} tintColor={colors.accent} />}
       />
     </View>
   );
@@ -249,18 +255,24 @@ function ResearchTab({ userId }: { userId: string }) {
     <View style={styles.research}>
       <SectionLabel label={t('profile.reading')} />
       {r?.visible && r.this_month && r.total ? (
-        <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {([1, 2, 3] as const).map((step) => (
-            <View key={step} style={styles.stat}>
-              <AppText variant="title">{[r.total!.explored, r.total!.studied, r.total!.reproduced][step - 1]}</AppText>
-              <AppText variant="caption" tone="textSecondary">
-                {t(STEP_LABEL[step])}
-              </AppText>
-              <AppText variant="micro" tone="accent">
-                {`+${[r.this_month!.explored, r.this_month!.studied, r.this_month!.reproduced][step - 1]} ${t('lib.thisMonth')}`}
-              </AppText>
-            </View>
-          ))}
+        <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+          {([1, 2, 3] as const).map((step) => {
+            const gain = [r.this_month!.explored, r.this_month!.studied, r.this_month!.reproduced][step - 1] ?? 0;
+            return (
+              <View key={step} style={styles.stat}>
+                <AppText variant="title">{[r.total!.explored, r.total!.studied, r.total!.reproduced][step - 1]}</AppText>
+                <AppText variant="caption" tone="textSecondary">
+                  {t(STEP_LABEL[step])}
+                </AppText>
+                {/* Only a real gain is news; "+0" under every number was noise. */}
+                {gain > 0 ? (
+                  <AppText variant="micro" tone="accent">
+                    {t('profile.monthGain', { n: gain })}
+                  </AppText>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       ) : reading.isPending ? (
         <RowsSkeleton rows={1} />
@@ -273,7 +285,7 @@ function ResearchTab({ userId }: { userId: string }) {
         </AppText>
       ) : null}
       {published.length ? (
-        <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
           {published.map((trail, i) => (
             <View key={trail.id}>
               {i > 0 ? <Divider /> : null}
@@ -289,8 +301,9 @@ function ResearchTab({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  spacer: { width: space.md },
-  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingRight: space.xs },
+  // The name, or the back glyph, starts on the 16 dp edge, and the gear ends on it.
+  spacer: { width: layout.screenPadding - 6 - space.xs },
+  topBar: { flexDirection: 'row', alignItems: 'center', minHeight: layout.headerHeight, paddingHorizontal: 6, gap: space.xs },
   header: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg, gap: space.md },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },

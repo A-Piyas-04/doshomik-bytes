@@ -52,8 +52,8 @@ export const PostTile = memo(function PostTile({ post, size, height = size }: { 
         <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={post.id} transition={100} />
       ) : null}
       {post.type === 'reel' ? (
-        <View style={styles.reel}>
-          <Play size={big ? 18 : 13} weight="fill" color="#FFFFFF" />
+        <View style={[styles.reel, styles.onPicture]} pointerEvents="none">
+          <Play size={big ? 18 : 14} weight="fill" color="#FFFFFF" />
         </View>
       ) : null}
     </Tap>
@@ -68,4 +68,6 @@ const styles = StyleSheet.create({
   quote: { opacity: 0.55 },
   topic: { flexDirection: 'row', alignItems: 'center', gap: 4, opacity: 0.92 },
   reel: { position: 'absolute', top: space.sm, right: space.sm },
+  // The play mark sits on any frame, light paper included: a soft shadow keeps it visible (as on reels).
+  onPicture: { filter: 'drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.55))' },
 });

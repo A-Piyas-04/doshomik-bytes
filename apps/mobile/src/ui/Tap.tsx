@@ -3,7 +3,7 @@ import { useColors } from '@/theme/theme';
 
 export interface TapProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
-  /** How the pressed state shows: dim the content, or fill the row. */
+  /** How the pressed state shows: dim the content, or fill the row with the pressed colour. */
   feedback?: 'opacity' | 'fill' | 'none';
 }
 
@@ -17,7 +17,8 @@ export function Tap({ style, feedback = 'opacity', ...rest }: TapProps) {
       style={({ pressed }) => [
         style,
         pressed && feedback === 'opacity' ? { opacity: 0.6 } : null,
-        pressed && feedback === 'fill' ? { backgroundColor: colors.surface } : null,
+        // `elevated` is the pressed colour: it shows on the page and on white rows and cards alike.
+        pressed && feedback === 'fill' ? { backgroundColor: colors.elevated } : null,
       ]}
     />
   );
