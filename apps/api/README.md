@@ -183,10 +183,13 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | GET | `/courses?field=`, `/courses/:id` | With `my_progress` and the course's learn area `field` |
 | PUT | `/courses/:id/progress` | `{ last_position }`; the last step marks the course completed. Returns `xp`: each step reached, halfway (2 steps or more) and the finish pay once |
 | PUT / DELETE | `/courses/:id/complete` | A free outside course (`external_url`): "I finished this" → `{ id, completed_at, xp }`; it then shows in `/me/courses`. Our own courses → `400 NOT_EXTERNAL`. Undoing keeps the XP |
-| GET | `/practice/questions?topic=&field=&limit=` | Random; no answers. `field` draws from every topic of one learn area |
-| POST | `/practice/questions/:id/answer` | `{ answer, quiz_attempt? }` → `{ correct, correct_answer, explanation, xp }`; recorded. With `quiz_attempt` (a run's id) the answer belongs to that run: once per question (`409 ALREADY_ANSWERED`), in its quiz (`400 NOT_IN_QUIZ`), while open (`409 QUIZ_ATTEMPT_FINISHED`) |
-| GET | `/me/practice/history`, `/me/practice/stats` | Stats give accuracy per topic and `streak_days` |
-| GET | `/quizzes?topic=&field=`, `/quizzes/:id` | The single quiz adds `my_best` (`{ correct, total, finished_at }` of the viewer's best finished run, or null) |
+| GET | `/practice/questions?topic=&field=&course=&mode=&ids=&limit=` | Random; no answers. Filters combine (AND). `field` draws from every topic of one learn area. `course` (a course id): the topics of its published lessons; an unknown or unpublished course gives none. `mode=mistakes`: questions whose latest answer by the viewer is wrong, latest wrong answer first. `mode=recent`: the topics `/me/practice/modes` lists. `ids` (comma-separated, 1 to 20 different ids): exactly those that are published, in that order, ignoring `limit`; a repeat keeps its first place; a malformed id, none, or more than 20 → `400`. Each question has `answer_format`: `number` (a plain-number short answer, for a number keyboard), `text`, or null for multiple choice |
+| GET | `/practice/topics?field=` | Concepts to practise → `{ items: [{ slug, name, field, question_count, attempts, correct }] }`: topics with published questions, by name; `attempts` and `correct` are the viewer's answers to that topic's questions (all time) |
+| GET | `/me/practice/modes?field=` | → `{ recent: { topics, question_count }, mistakes: { question_count } }`. Recent topics: up to 5 with published questions, studied in the last 14 days (a lesson marked done, or a step reached in a course, at the course's last progress update), most recent first. The counts are what `mode=recent` and `mode=mistakes` serve. `field` narrows both |
+| POST | `/practice/questions/:id/answer` | `{ answer, quiz_attempt? }` → `{ correct, correct_answer, explanation, xp }`; recorded. Answers match ignoring case and extra spaces; a plain-number short answer also ignores the decimal separator (`3,5` = `3.5`). With `quiz_attempt` (a run's id) the answer belongs to that run: once per question (`409 ALREADY_ANSWERED`), in its quiz (`400 NOT_IN_QUIZ`), while open (`409 QUIZ_ATTEMPT_FINISHED`) |
+| GET | `/me/practice/history?result=right\|wrong` | The viewer's answers, newest first; each adds the question's `correct_answer` and `explanation` |
+| GET | `/me/practice/stats` | Accuracy overall and per topic, `streak_days`, and `week: { attempts, correct }` (the last 7 days, rolling) |
+| GET | `/quizzes?topic=&field=`, `/quizzes/:id` | Each quiz has `my_best`: the viewer's best finished run (most right, then earliest) as `{ correct, total }`, or null. The single quiz's also has `finished_at` |
 | POST | `/quizzes/:id/attempts` | Starts a run → `201 { id, quiz_id, started_at, question_count }`. `400 EMPTY_QUIZ` without published questions. 20 a minute per user |
 | POST | `/quiz-attempts/:id/finish` | Scores the run on the server (unanswered = wrong) → `{ id, quiz_id, started_at, finished_at, question_count, answered_count, correct_count, xp }`. Again returns the same result, paying nothing |
 | GET | `/me/quiz-attempts?quiz=` | Finished runs, newest first |
@@ -217,8 +220,8 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | --- | --- | --- |
 | GET | `/notifications`, `/notifications/unread-count` | |
 | POST | `/notifications/:id/read` | |
-| GET | `/search?q=&type=&limit=` | Grouped; private posts, drafts and blocked users are never included |
-| GET | `/search/suggest?q=` | Autocomplete, at least 2 characters |
+| GET | `/search?q=&type=&limit=` | Grouped; private posts, drafts and blocked users are never included. The last word also matches as a prefix (`atten` finds "Attention"), except in a quoted phrase, an `or` or a `-word` search. Topics and courses carry their learn area `field` |
+| GET | `/search/suggest?q=` | Autocomplete, at least 2 characters. Topics, papers and courses carry their area's slug as `field` |
 | GET | `/app/config` | `{ min_version: { android, ios } }`, no sign-in needed |
 
 **Admin panel (2FA required)**

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useQuiz, useQuizzes, useTopic } from '@/api/learn';
-import type { Quiz } from '@/api/types';
+import { usePracticeTopics, useQuizzes, useTopic } from '@/api/learn';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
@@ -9,7 +8,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { Exam } from '@/ui/icons';
+import { Target } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
@@ -23,6 +22,8 @@ export function TopicScreen({ slug }: { slug: string }) {
   const colors = useColors();
   const topic = useTopic(slug);
   const quizzes = useQuizzes({ topic: slug });
+  // Offer practice only when the concept has questions (from the cached list of practisable concepts).
+  const practisable = usePracticeTopics().data?.some((topic) => topic.slug === slug);
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -44,7 +45,9 @@ export function TopicScreen({ slug }: { slug: string }) {
                 </AppText>
               </Tap>
             ) : null}
-            <Button label={t('learn.practiseConcept')} icon={Exam} kind="secondary" onPress={() => go.practiceSession({ topic: slug })} style={styles.practice} />
+            {practisable ? (
+              <Button label={t('learn.practiseConcept')} icon={Target} kind="secondary" onPress={() => go.practiceSession({ topic: slug })} style={styles.practice} />
+            ) : null}
           </View>
           {topic.data.learn_items.length ? (
             <>
@@ -66,7 +69,7 @@ export function TopicScreen({ slug }: { slug: string }) {
                 {quizzes.items.map((quiz, index) => (
                   <View key={quiz.id}>
                     {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                    <QuizWithBest quiz={quiz} />
+                    <QuizRow quiz={quiz} />
                   </View>
                 ))}
               </Rows>
@@ -76,12 +79,6 @@ export function TopicScreen({ slug }: { slug: string }) {
       ) : null}
     </View>
   );
-}
-
-/** A concept's quiz, with the viewer's best finished run (a concept has few quizzes, so each is fetched). */
-function QuizWithBest({ quiz }: { quiz: Quiz }) {
-  const detail = useQuiz(quiz.id);
-  return <QuizRow quiz={quiz} best={detail.data?.my_best} />;
 }
 
 const styles = StyleSheet.create({

@@ -53,7 +53,8 @@ export default function HomeScreen() {
       <Pane visible={pane === 'feed'}>
         <FeedPane ref={feedRef} onOpenResearch={() => setPane('research')} />
       </Pane>
-      {researchMounted ? (
+      {/* Also when another screen switched the pane (Explore's "See all" on trending papers). */}
+      {researchMounted || pane === 'research' ? (
         <Pane visible={pane === 'research'}>
           <ResearchHome ref={researchRef} active={pane === 'research'} />
         </Pane>

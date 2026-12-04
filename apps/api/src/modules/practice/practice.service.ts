@@ -1,3 +1,11 @@
+import {
+  PRACTICE_IDS_MAX,
+  PRACTICE_RECENT_DAYS,
+  PRACTICE_RECENT_TOPICS,
+  type AnswerFormat,
+  type PracticeMode,
+  type PracticeResult,
+} from '@doshomik/shared';
 import { sql } from 'kysely';
 import { env } from '../../config/env';
 import { db } from '../../db';
@@ -8,22 +16,225 @@ import { fetchPage, type PageQuery } from '../../lib/pagination';
 import { inArea, topicRef } from '../learn/learn.service';
 import { awardXp, xpFor, type Award } from '../xp/xp.service';
 
-/** Published questions as the app shows them: never with the answer or explanation. */
-function selectQuestions() {
-  return db
-    .selectFrom('questions as q')
-    .leftJoin('topics as t', 't.id', 'q.topic_id')
-    .where(isPublished('q'))
-    .select(['q.public_id as id', topicRef('t').as('topic'), 'q.kind', 'q.prompt', 'q.options']);
+type TopicRef = { slug: string; name: string; field: string | null };
+
+/** A short answer that is a plain number ("42", "-0.5", "3,14"), after trimming. Valid in Postgres and JS. */
+const NUMBER_ANSWER = '^-?[0-9]+([.,][0-9]+)?$';
+const plainNumber = new RegExp(NUMBER_ANSWER);
+
+/**
+ * How the app asks for the answer of question `q`, without giving it away: null for multiple
+ * choice, 'number' when the stored short answer is a plain number (a number keyboard), else 'text'.
+ */
+const answerFormat = (q: string) =>
+  sql<AnswerFormat | null>`CASE WHEN ${sql.ref(`${q}.kind`)} = 'mcq' THEN NULL
+    WHEN btrim(${sql.ref(`${q}.answer`)}) ~ ${NUMBER_ANSWER} THEN 'number' ELSE 'text' END`;
+
+/** Published questions with their topic `t`, before choosing columns. */
+function publishedQuestions() {
+  return db.selectFrom('questions as q').leftJoin('topics as t', 't.id', 'q.topic_id').where(isPublished('q'));
 }
 
-/** Random questions from one topic or one learn area, or from all for "Random". */
-export function listQuestions(filter: { topic?: string; field?: string }, limit: number) {
-  return selectQuestions()
+/** Published questions as the app shows them: never with the answer or explanation. */
+function selectQuestions(base: ReturnType<typeof publishedQuestions> = publishedQuestions()) {
+  return base.select([
+    'q.public_id as id',
+    topicRef('t').as('topic'),
+    'q.kind',
+    'q.prompt',
+    'q.options',
+    answerFormat('q').as('answer_format'),
+  ]);
+}
+
+export interface QuestionFilter {
+  topic?: string;
+  /** A learn area: questions from all of its topics. */
+  field?: string;
+  /** A course's public id: questions on the topics of its published lessons. */
+  course?: string;
+  mode?: PracticeMode;
+  /** Question public ids, without repeats; the list keeps this order. */
+  ids?: string[];
+}
+
+type RecentTopic = { id: number; topic: TopicRef };
+
+/**
+ * The viewer's recently studied topics that have published questions, most recent first, at most
+ * PRACTICE_RECENT_TOPICS, optionally one learn area's. Studied in the last PRACTICE_RECENT_DAYS days:
+ * a lesson marked done (at its completion time), or a lesson reached in a course (at the course's
+ * last progress update, a later step counting as more recent than an earlier one).
+ */
+export async function recentTopics(viewerId: number, field?: string): Promise<RecentTopic[]> {
+  const since = () => sql`now() - make_interval(days => ${PRACTICE_RECENT_DAYS})`;
+  const { rows } = await sql<RecentTopic>`
+    WITH studied AS (
+      SELECT li.topic_id, lic.completed_at AS studied_at, 0 AS step
+      FROM learn_item_completions lic
+      JOIN learn_items li ON li.id = lic.learn_item_id
+      WHERE lic.user_id = ${viewerId} AND lic.completed_at > ${since()}
+      UNION ALL
+      SELECT s.topic_id, cp.updated_at, s.step
+      FROM course_progress cp
+      CROSS JOIN LATERAL (
+        -- Steps are numbered 1..n over the published lessons, as last_position counts them (getCourse).
+        SELECT li.topic_id, row_number() OVER (ORDER BY ci.position) AS step
+        FROM course_items ci
+        JOIN learn_items li ON li.id = ci.item_id AND ${isPublished('li')}
+        WHERE ci.course_id = cp.course_id
+      ) s
+      WHERE cp.user_id = ${viewerId} AND cp.updated_at > ${since()} AND s.step <= cp.last_position
+    ),
+    latest AS (
+      SELECT DISTINCT ON (topic_id) topic_id, studied_at, step
+      FROM studied
+      WHERE topic_id IS NOT NULL
+      ORDER BY topic_id, studied_at DESC, step DESC
+    )
+    SELECT t.id, ${topicRef('t')} AS topic
+    FROM latest l
+    JOIN topics t ON t.id = l.topic_id
+    WHERE EXISTS (SELECT 1 FROM questions q WHERE q.topic_id = t.id AND ${isPublished('q')})
+      AND ${field === undefined ? sql`true` : inArea('t', field)}
+    ORDER BY l.studied_at DESC, l.step DESC, t.id
+    LIMIT ${PRACTICE_RECENT_TOPICS}`.execute(db);
+  return rows;
+}
+
+/** The viewer's latest answer to each question they have answered. */
+const latestAnswers = (viewerId: number) =>
+  db
+    .selectFrom('question_attempts')
+    .where('user_id', '=', viewerId)
+    .distinctOn('question_id')
+    .select(['question_id', 'is_correct', 'created_at as answered_at'])
+    .orderBy('question_id')
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc');
+
+/** Topics of the published lessons of a published course. An unknown course has none. */
+const courseTopics = (coursePublicId: string) =>
+  db
+    .selectFrom('course_items as ci')
+    .innerJoin('courses as c', 'c.id', 'ci.course_id')
+    .innerJoin('learn_items as li', 'li.id', 'ci.item_id')
+    .where('c.public_id', '=', coursePublicId)
+    .where(isPublished('c'))
+    .where(isPublished('li'))
+    .where('li.topic_id', 'is not', null)
+    .select('li.topic_id')
+    .$narrowType<{ topic_id: number }>();
+
+/**
+ * The published questions a Practice filter picks (filters combine with AND). GET
+ * /practice/questions lists them and GET /me/practice/modes counts them, so a mode never offers
+ * questions it then doesn't serve. Mode 'recent' needs `recent`, recentTopics() for the same
+ * field; mode 'mistakes' joins `last`, the viewer's latest answer, which must be wrong.
+ */
+function questionPool(viewerId: number, filter: QuestionFilter, recent: RecentTopic[] = []) {
+  return publishedQuestions()
     .$if(filter.topic !== undefined, (qb) => qb.where('t.slug', '=', filter.topic!))
     .$if(filter.field !== undefined, (qb) => qb.where(inArea('t', filter.field!)))
+    .$if(filter.course !== undefined, (qb) => qb.where('q.topic_id', 'in', courseTopics(filter.course!)))
+    .$if(filter.ids !== undefined, (qb) => qb.where('q.public_id', 'in', filter.ids!))
+    .$if(filter.mode === 'recent', (qb) =>
+      recent.length ? qb.where('q.topic_id', 'in', recent.map((r) => r.id)) : qb.where(sql<boolean>`false`),
+    )
+    .$if(filter.mode === 'mistakes', (qb) =>
+      qb.innerJoin(latestAnswers(viewerId).as('last'), 'last.question_id', 'q.id').where('last.is_correct', '=', false),
+    );
+}
+
+async function countQuestions(viewerId: number, filter: QuestionFilter, recent?: RecentTopic[]): Promise<number> {
+  const row = await questionPool(viewerId, filter, recent)
+    .select((eb) => eb.fn.countAll<number>().as('n'))
+    .executeTakeFirstOrThrow();
+  return row.n;
+}
+
+/**
+ * Questions for a Practice session. Random, except: `ids` keeps the given order (and returns up
+ * to PRACTICE_IDS_MAX, whatever `limit` says); mode 'mistakes' puts the latest wrong answer first.
+ */
+export async function listQuestions(viewerId: number, filter: QuestionFilter, limit: number) {
+  const recent = filter.mode === 'recent' ? await recentTopics(viewerId, filter.field) : [];
+  const query = selectQuestions(questionPool(viewerId, filter, recent));
+  if (filter.ids !== undefined) {
+    return query
+      .orderBy(sql`array_position(${filter.ids}::uuid[], q.public_id)`)
+      .limit(PRACTICE_IDS_MAX)
+      .execute();
+  }
+  if (filter.mode === 'mistakes') {
+    return query.orderBy(sql.ref('last.answered_at'), 'desc').orderBy('q.id', 'desc').limit(limit).execute();
+  }
+  return query
     .orderBy(sql`random()`) // fine at this volume
     .limit(limit)
+    .execute();
+}
+
+/**
+ * What the Practice tab can offer the viewer now: their recently studied topics and how many
+ * questions they hold, and how many questions they last got wrong. `field` narrows both.
+ */
+export async function getModes(viewerId: number, filter: { field?: string }) {
+  const recent = await recentTopics(viewerId, filter.field);
+  const [recentCount, mistakesCount] = await Promise.all([
+    countQuestions(viewerId, { field: filter.field, mode: 'recent' }, recent),
+    countQuestions(viewerId, { field: filter.field, mode: 'mistakes' }),
+  ]);
+  return {
+    recent: { topics: recent.map((r) => r.topic), question_count: recentCount },
+    mistakes: { question_count: mistakesCount },
+  };
+}
+
+/**
+ * Concepts to practise: every topic with published questions, by name, with how many and the
+ * viewer's answers to that topic's questions (all time, as in getStats). Optionally one learn area's.
+ */
+export function listPracticeTopics(viewerId: number, filter: { field?: string }) {
+  return db
+    .selectFrom('topics as t')
+    .innerJoin(
+      (eb) =>
+        eb
+          .selectFrom('questions as q')
+          .where(isPublished('q'))
+          .groupBy('q.topic_id')
+          .select((eb) => ['q.topic_id', eb.fn.countAll<number>().as('n')])
+          .as('pq'),
+      (join) => join.onRef('pq.topic_id', '=', 't.id'),
+    )
+    .leftJoin(
+      (eb) =>
+        eb
+          .selectFrom('question_attempts as qa')
+          .innerJoin('questions as q', 'q.id', 'qa.question_id')
+          .where('qa.user_id', '=', viewerId)
+          .groupBy('q.topic_id')
+          .select([
+            'q.topic_id',
+            sql<number>`count(*)::int`.as('attempts'),
+            sql<number>`count(*) FILTER (WHERE qa.is_correct)::int`.as('correct'),
+          ])
+          .as('mine'),
+      (join) => join.onRef('mine.topic_id', '=', 't.id'),
+    )
+    .leftJoin('fields as f', 'f.id', 't.field_id')
+    .$if(filter.field !== undefined, (qb) => qb.where(inArea('t', filter.field!)))
+    .select([
+      't.slug',
+      't.name',
+      'f.slug as field',
+      'pq.n as question_count',
+      sql<number>`coalesce(mine.attempts, 0)`.as('attempts'),
+      sql<number>`coalesce(mine.correct, 0)`.as('correct'),
+    ])
+    .orderBy('t.name')
+    .orderBy('t.slug')
     .execute();
 }
 
@@ -38,7 +249,7 @@ export async function checkAnswer(userId: number, questionPublicId: string, answ
     const question = found(
       await trx
         .selectFrom('questions as q')
-        .select(['q.id', 'q.answer', 'q.explanation'])
+        .select(['q.id', 'q.kind', 'q.answer', 'q.explanation'])
         .where('q.public_id', '=', questionPublicId)
         .where(isPublished('q'))
         .executeTakeFirst(),
@@ -69,7 +280,7 @@ export async function checkAnswer(userId: number, questionPublicId: string, answ
       quizAttemptId = run.id;
     }
 
-    const correct = normalize(answer) === normalize(question.answer);
+    const correct = isRightAnswer(question, answer);
     let attempt: { id: number };
     try {
       attempt = await trx
@@ -89,24 +300,54 @@ export async function checkAnswer(userId: number, questionPublicId: string, answ
   });
 }
 
-/** Short answers match regardless of case and extra spaces. */
+/**
+ * Answers match regardless of case and extra spaces. A short answer that is a plain number also
+ * matches with either decimal separator ("3,5" = "3.5"), since a number keyboard types the
+ * device's. Still compared as text, so "1" never matches "1,000" and "0.50" doesn't match "0.5".
+ */
+function isRightAnswer(question: { kind: string; answer: string }, answer: string): boolean {
+  const given = normalize(answer);
+  const expected = normalize(question.answer);
+  if (given === expected) return true;
+  return (
+    question.kind === 'short' &&
+    plainNumber.test(given) &&
+    plainNumber.test(expected) &&
+    given.replace(',', '.') === expected.replace(',', '.')
+  );
+}
+
 function normalize(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 }
 
-export function listHistory(userId: number, page: PageQuery) {
+/**
+ * The caller's answers, newest first, optionally only the right or the wrong ones. Each carries the
+ * question's answer and explanation: the caller has already answered it.
+ */
+export function listHistory(userId: number, filter: { result?: PracticeResult }, page: PageQuery) {
   const query = db
     .selectFrom('question_attempts as qa')
     .innerJoin('questions as q', 'q.id', 'qa.question_id')
     .leftJoin('topics as t', 't.id', 'q.topic_id')
     .where('qa.user_id', '=', userId)
-    .select(['q.public_id as question_id', 'q.prompt', topicRef('t').as('topic'), 'qa.answer', 'qa.is_correct', 'qa.created_at']);
+    .$if(filter.result !== undefined, (qb) => qb.where('qa.is_correct', '=', filter.result === 'right'))
+    .select([
+      'q.public_id as question_id',
+      'q.prompt',
+      topicRef('t').as('topic'),
+      'qa.answer',
+      'qa.is_correct',
+      'q.answer as correct_answer',
+      'q.explanation',
+      'qa.created_at',
+    ]);
   return fetchPage(query, 'qa', page);
 }
 
-/** Accuracy per topic and overall, and the streak of consecutive days with practice. */
+/** Accuracy per topic and overall, the last 7 days' answers, and the streak of consecutive days with practice. */
 export async function getStats(userId: number) {
-  const topics = await db
+  const topicsQuery = db
     .selectFrom('question_attempts as qa')
     .innerJoin('questions as q', 'q.id', 'qa.question_id')
     .innerJoin('topics as t', 't.id', 'q.topic_id')
@@ -120,6 +361,14 @@ export async function getStats(userId: number) {
     ])
     .orderBy('t.name')
     .execute();
+  // A rolling 7 days, not the calendar week.
+  const weekQuery = db
+    .selectFrom('question_attempts')
+    .where('user_id', '=', userId)
+    .where('created_at', '>', sql<Date>`now() - interval '7 days'`)
+    .select([sql<number>`count(*)::int`.as('attempts'), sql<number>`count(*) FILTER (WHERE is_correct)::int`.as('correct')])
+    .executeTakeFirstOrThrow();
+  const [topics, week, streak] = await Promise.all([topicsQuery, weekQuery, streakDays(userId)]);
 
   const attempts = topics.reduce((sum, t) => sum + t.attempts, 0);
   const correct = topics.reduce((sum, t) => sum + t.correct, 0);
@@ -127,7 +376,8 @@ export async function getStats(userId: number) {
     attempts,
     correct,
     accuracy: attempts ? correct / attempts : null,
-    streak_days: await streakDays(userId),
+    streak_days: streak,
+    week,
     topics: topics.map((t) => ({ ...t, accuracy: t.correct / t.attempts })),
   };
 }
@@ -183,8 +433,25 @@ function selectQuizzes() {
     ]);
 }
 
-export function listQuizzes(filter: { topic?: string; field?: string }, page: PageQuery) {
+/** The viewer's best finished run (alias `a`): the most right answers, then the earliest. */
+const bestRun = (viewerId: number) =>
+  db
+    .selectFrom('quiz_attempts as a')
+    .where('a.user_id', '=', viewerId)
+    .where('a.finished_at', 'is not', null)
+    .orderBy('a.correct_count', 'desc')
+    .orderBy('a.finished_at')
+    .limit(1);
+
+/** Published quizzes, each with the viewer's best finished run (`my_best`: `{ correct, total }`, or null). */
+export function listQuizzes(viewerId: number, filter: { topic?: string; field?: string }, page: PageQuery) {
   const query = selectQuizzes()
+    .select(
+      bestRun(viewerId)
+        .where('a.quiz_id', '=', sql.ref<number>('qz.id'))
+        .select(sql<{ correct: number; total: number }>`json_build_object('correct', a.correct_count, 'total', a.question_count)`.as('best'))
+        .as('my_best'),
+    )
     .$if(filter.topic !== undefined, (qb) => qb.where('t.slug', '=', filter.topic!))
     .$if(filter.field !== undefined, (qb) => qb.where(inArea('t', filter.field!)));
   return fetchPage(query, 'qz', page);
@@ -199,16 +466,10 @@ export async function getQuiz(viewerId: number, quizPublicId: string) {
     .where('qz.public_id', '=', quizPublicId)
     .orderBy('qq.position')
     .execute();
-  const best = await db
-    .selectFrom('quiz_attempts as a')
+  const best = await bestRun(viewerId)
     .innerJoin('quizzes as qz', 'qz.id', 'a.quiz_id')
     .where('qz.public_id', '=', quizPublicId)
-    .where('a.user_id', '=', viewerId)
-    .where('a.finished_at', 'is not', null)
     .select(['a.correct_count as correct', 'a.question_count as total', 'a.finished_at'])
-    .orderBy('a.correct_count', 'desc')
-    .orderBy('a.finished_at')
-    .limit(1)
     .executeTakeFirst();
   return { ...quiz, questions, my_best: best ?? null };
 }

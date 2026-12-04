@@ -12,7 +12,10 @@ import type {
   HistoryEntry,
   LearnItem,
   LearnItemDetail,
+  PracticeFilter,
+  PracticeModes,
   PracticeStats,
+  PracticeTopic,
   Question,
   Quiz,
   QuizDetail,
@@ -146,11 +149,18 @@ export function useQuiz(id: string | undefined) {
   return useQuery({ queryKey: keys.quiz(id ?? ''), queryFn: ({ signal }) => api.get<QuizDetail>(`/quizzes/${id}`, undefined, signal), enabled: !!id });
 }
 
-/** A practice set: random questions, fetched once per session (the session key keeps it stable). */
-export function usePracticeSet(filter: { field?: string; topic?: string }, session: string, enabled: boolean) {
+/**
+ * A practice set, fetched once per session (the session key keeps it stable): ten random questions
+ * from an area, concept or course, the viewer's mistakes or recent concepts, or exactly `ids`.
+ */
+export function usePracticeSet(filter: PracticeFilter, session: string, enabled: boolean) {
+  const { ids, ...rest } = filter;
   return useQuery({
     queryKey: ['practice', 'set', filter, session],
-    queryFn: ({ signal }) => api.get<{ items: Question[] }>('/practice/questions', { ...filter, limit: 10 }, signal).then((r) => r.items),
+    queryFn: ({ signal }) =>
+      api
+        .get<{ items: Question[] }>('/practice/questions', { ...rest, ids: ids?.length ? ids.join(',') : undefined, limit: ids?.length || 10 }, signal)
+        .then((r) => r.items),
     enabled,
     staleTime: Infinity,
     gcTime: 30 * 60_000,
@@ -168,7 +178,9 @@ export function useAnswer() {
       // Answer XP shows in the session itself; only a level-up needs the global reaction.
       if (result.xp?.level_up) onXpGain(result.xp);
       else if (result.xp?.awarded) void queryClient.invalidateQueries({ queryKey: keys.myXp });
+      // Stats, modes and history (['me', 'practice', …]), and each concept's record in the picker.
       void queryClient.invalidateQueries({ queryKey: ['me', 'practice'] });
+      void queryClient.invalidateQueries({ queryKey: ['practice', 'topics'] });
       void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'paper' && q.queryKey[2] === 'learn-first' });
     },
     onError: failed,
@@ -187,6 +199,8 @@ export function useFinishQuizRun() {
       if (result.xp.level_up) onXpGain(result.xp);
       else void queryClient.invalidateQueries({ queryKey: keys.myXp });
       void queryClient.invalidateQueries({ queryKey: keys.quiz(result.quiz_id) });
+      // Quiz lists carry your best run.
+      void queryClient.invalidateQueries({ queryKey: ['quizzes'] });
     },
     onError: failed,
   });
@@ -196,7 +210,26 @@ export function usePracticeStats() {
   return useQuery({ queryKey: keys.practiceStats, queryFn: ({ signal }) => api.get<PracticeStats>('/me/practice/stats', undefined, signal) });
 }
 
-export const usePracticeHistory = () => useCursorList<HistoryEntry>(keys.practiceHistory, '/me/practice/history', {}, { limit: 30 });
+/** Whether "Recently studied" and "Review mistakes" have questions, and how many. */
+export function usePracticeModes(field?: string) {
+  return useQuery({
+    queryKey: keys.practiceModes(field),
+    queryFn: ({ signal }) => api.get<PracticeModes>('/me/practice/modes', { field }, signal),
+  });
+}
+
+/** Concepts that have practice questions, with the viewer's record on each. */
+export function usePracticeTopics(field?: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.practiceTopics(field),
+    queryFn: ({ signal }) => api.get<{ items: PracticeTopic[] }>('/practice/topics', { field }, signal).then((r) => r.items),
+    enabled,
+  });
+}
+
+/** Every answer, newest first; `result` keeps only the right or the wrong ones. */
+export const usePracticeHistory = (result?: 'right' | 'wrong') =>
+  useCursorList<HistoryEntry>(keys.practiceHistory(result), '/me/practice/history', { result }, { limit: 30 });
 
 // ---------- Search ----------
 

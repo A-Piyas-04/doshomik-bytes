@@ -31,14 +31,14 @@ export function showActions(request: SheetRequest) {
 }
 
 /** A confirmation before a destructive or lossy action. Resolves true when confirmed. */
-export function confirm(options: { title: string; message?: string; confirmLabel: string; destructive?: boolean }): Promise<boolean> {
+export function confirm(options: { title: string; message?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
     showActions({
       title: options.title,
       message: options.message,
       actions: [
         { label: options.confirmLabel, destructive: options.destructive, onPress: () => resolve(true) },
-        { label: translate('common.cancel'), onPress: () => resolve(false) },
+        { label: options.cancelLabel ?? translate('common.cancel'), onPress: () => resolve(false) },
       ],
     });
     pendingCancel = () => resolve(false);

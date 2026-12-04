@@ -10,7 +10,7 @@ import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowUpRight, CaretRight, Check, Exam } from '@/ui/icons';
+import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName } from '../fields';
@@ -212,17 +212,17 @@ export const LessonRow = memo(function LessonRow({ item, done }: { item: Pick<Le
 });
 
 /**
- * A quiz: its own mark (the exam glyph in teal, since a quiz is something to do), the title, the
- * concept it tests on its own line, then the length and, when known, your best run.
+ * A quiz: its concept's area glyph (the same mark as the concept's own row), the title, the concept,
+ * then the length and your record: a teal check and your best run once you've finished it, "Not
+ * attempted" before. The action on the right says what a tap does: Start, or Retake.
  */
-export const QuizRow = memo(function QuizRow({ quiz, best }: { quiz: Quiz; best?: { correct: number; total: number } | null }) {
+export const QuizRow = memo(function QuizRow({ quiz, best = quiz.my_best }: { quiz: Quiz; best?: { correct: number; total: number } | null }) {
   const t = useT();
   const colors = useColors();
+  const action = best ? t('practice.retake') : t('practice.startQuiz');
   return (
-    <Tap feedback="fill" onPress={() => go.practiceSession({ quiz: quiz.id })} style={styles.item} accessibilityLabel={quiz.title}>
-      <View style={styles.mark}>
-        <Exam size={24} weight="duotone" color={colors.accent} />
-      </View>
+    <Tap feedback="fill" onPress={() => go.practiceSession({ quiz: quiz.id })} style={styles.item} accessibilityLabel={`${quiz.title}. ${action}`}>
+      <AreaMark slug={quiz.topic?.field} />
       <View style={styles.text}>
         <AppText variant="bodyStrong" numberOfLines={2}>
           {quiz.title}
@@ -233,22 +233,32 @@ export const QuizRow = memo(function QuizRow({ quiz, best }: { quiz: Quiz; best?
           </AppText>
         ) : null}
         <View style={styles.meta}>
-          <AppText variant="caption" weight="medium" tone="textTertiary">
+          <AppText variant="caption" weight="medium" tone="textSecondary">
             {t(countKey(quiz.question_count, 'practice.questionOne', 'practice.questions'), { n: quiz.question_count })}
+          </AppText>
+          <AppText variant="caption" tone="textTertiary">
+            ·
           </AppText>
           {best ? (
             <>
-              <AppText variant="caption" tone="textTertiary">
-                ·
-              </AppText>
+              <Check size={12} weight="bold" color={colors.accent} />
               <AppText variant="caption" weight="semibold" tone="accent">
                 {t('practice.best', { c: best.correct, t: best.total })}
               </AppText>
             </>
-          ) : null}
+          ) : (
+            <AppText variant="caption" weight="medium" tone="textTertiary">
+              {t('practice.notAttempted')}
+            </AppText>
+          )}
         </View>
       </View>
-      <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
+      <View style={styles.action}>
+        <AppText variant="label" weight="semibold" tone="accent">
+          {action}
+        </AppText>
+        <CaretRight size={14} weight="bold" color={colors.accent} />
+      </View>
     </Tap>
   );
 });
@@ -262,6 +272,7 @@ const styles = StyleSheet.create({
   counts: { marginTop: space.xxs },
   shrink: { flexShrink: 1 },
   chevron: { alignSelf: 'center' },
+  action: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, alignSelf: 'center', minHeight: 44 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs, maxWidth: 260 },
   progressBar: { flex: 1 },
 });

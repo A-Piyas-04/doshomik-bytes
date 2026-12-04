@@ -36,6 +36,20 @@ export const LEARN_ITEM_KINDS = ['video', 'image', 'text', 'interactive', 'diagr
 /** The learn item kinds whose content is an HTML page in `html`. */
 export const HTML_LEARN_ITEM_KINDS = ['interactive', 'diagram'] as const;
 export const QUESTION_KINDS = ['mcq', 'short'] as const;
+
+// Practice tab (4 Dec 2026)
+/** `mode` on GET /practice/questions: questions the viewer last got wrong, or from topics they studied lately. */
+export const PRACTICE_MODES = ['mistakes', 'recent'] as const;
+/** How a short answer is typed: a plain number (number keyboard) or text. Multiple choice questions have none (null). */
+export const ANSWER_FORMATS = ['number', 'text'] as const;
+/** `result` on GET /me/practice/history. */
+export const PRACTICE_RESULTS = ['right', 'wrong'] as const;
+/** "Recently studied" topics: lessons done or course steps reached in this many days, at most this many topics. */
+export const PRACTICE_RECENT_DAYS = 14;
+export const PRACTICE_RECENT_TOPICS = 5;
+/** GET /practice/questions?ids=: at most this many question ids. */
+export const PRACTICE_IDS_MAX = 20;
+
 export const PAPER_STATUSES = ['saved', 'reading', 'completed'] as const;
 
 // Research tab (migration 005)
@@ -102,6 +116,9 @@ export type MediaStatus = (typeof MEDIA_STATUSES)[number];
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 export type LearnItemKind = (typeof LEARN_ITEM_KINDS)[number];
 export type QuestionKind = (typeof QUESTION_KINDS)[number];
+export type PracticeMode = (typeof PRACTICE_MODES)[number];
+export type AnswerFormat = (typeof ANSWER_FORMATS)[number];
+export type PracticeResult = (typeof PRACTICE_RESULTS)[number];
 export type PaperStatus = (typeof PAPER_STATUSES)[number];
 export type ContentLang = (typeof CONTENT_LANGS)[number];
 export type ReadingStep = (typeof READING_STEPS)[number];

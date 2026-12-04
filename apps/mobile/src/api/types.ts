@@ -421,10 +421,39 @@ export interface CourseDetail extends Course {
 
 export interface Question {
   id: string;
-  topic: Ref | null;
+  topic: TopicRef | null;
   kind: QuestionKind;
   prompt: string;
   options: string[] | null;
+  /** Short answers only: `number` when the answer is a plain number (the app opens a number keyboard). */
+  answer_format?: 'number' | 'text' | null;
+}
+
+/** Which questions a practice session draws (`/practice/questions`). */
+export interface PracticeFilter {
+  field?: string;
+  topic?: string;
+  course?: string;
+  /** `mistakes`: questions whose latest answer was wrong. `recent`: from recently studied concepts. */
+  mode?: 'mistakes' | 'recent';
+  /** Exactly these questions, in this order (retrying one, or a session's misses). */
+  ids?: string[];
+}
+
+/** What the Practice tab can offer right now (`/me/practice/modes`). */
+export interface PracticeModes {
+  recent: { topics: TopicRef[]; question_count: number };
+  mistakes: { question_count: number };
+}
+
+/** A concept with questions to practise, and the viewer's record on it (`/practice/topics`). */
+export interface PracticeTopic {
+  slug: string;
+  name: string;
+  field: string | null;
+  question_count: number;
+  attempts: number;
+  correct: number;
 }
 
 export interface AnswerResult {
@@ -458,27 +487,33 @@ export interface PracticeStats {
   correct: number;
   accuracy: number | null;
   streak_days: number;
+  /** The last 7 days, rolling. */
+  week?: { attempts: number; correct: number };
   topics: { slug: string; name: string; attempts: number; correct: number; accuracy: number }[];
 }
 
 export interface HistoryEntry {
   question_id: string;
   prompt: string;
-  topic: Ref | null;
+  topic: TopicRef | null;
   answer: string;
   is_correct: boolean;
   created_at: string;
+  correct_answer?: string;
+  explanation?: string | null;
 }
 
 export interface Quiz {
   id: string;
   title: string;
-  topic: Ref | null;
+  topic: TopicRef | null;
   created_at: string;
   question_count: number;
+  /** The viewer's best finished run; null when they haven't finished one. */
+  my_best?: { correct: number; total: number } | null;
 }
 
-export interface QuizDetail extends Quiz {
+export interface QuizDetail extends Omit<Quiz, 'my_best'> {
   questions: Question[];
   /** The viewer's best finished run. */
   my_best: { correct: number; total: number; finished_at: string } | null;
@@ -489,9 +524,9 @@ export interface QuizDetail extends Quiz {
 export interface SearchResults {
   users?: (UserSummary & { is_private: boolean })[];
   posts?: Post[];
-  topics?: { slug: string; name: string; summary: string | null }[];
+  topics?: { slug: string; name: string; summary: string | null; field: Ref | null }[];
   learn_items?: { id: string; topic: Ref | null; title: string; kind: LearnItemKind }[];
-  courses?: { id: string; title: string; description: string | null; thumbnail_url: string | null; external_url: string | null }[];
+  courses?: { id: string; title: string; description: string | null; thumbnail_url: string | null; external_url: string | null; field: Ref | null }[];
   papers?: PaperCard[];
 }
 
@@ -501,6 +536,8 @@ export interface Suggestion2 {
   type: 'topic' | 'paper' | 'course' | 'user';
   id: string;
   label: string;
+  /** The learn area's slug (topics, papers, courses); people have none. */
+  field?: string | null;
 }
 
 export interface UploadSlot {

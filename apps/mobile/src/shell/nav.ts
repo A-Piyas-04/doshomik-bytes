@@ -1,4 +1,21 @@
 import { router } from 'expo-router';
+import { usePrefs } from '@/lib/prefs';
+
+export interface PracticeSessionParams {
+  field?: string;
+  topic?: string;
+  course?: string;
+  quiz?: string;
+  mode?: 'mistakes' | 'recent';
+  ids?: string[];
+}
+
+const sessionParams = ({ ids, ...rest }: PracticeSessionParams): Record<string, string> => {
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rest)) if (value) params[key] = value;
+  if (ids?.length) params.ids = ids.join(',');
+  return params;
+};
 
 /**
  * Navigation in one place. Shared screens exist in every tab's stack, so pushing one keeps the
@@ -22,8 +39,15 @@ export const go = {
     router.replace({ pathname: '/lesson/[id]', params: { id, course: course.id, step: String(course.step) } }),
   topic: (slug: string) => router.push({ pathname: '/topic/[slug]', params: { slug } }),
   practice: () => router.push('/practice'),
-  practiceSession: (params: { field?: string; topic?: string; quiz?: string }) =>
-    router.push({ pathname: '/practice/session', params: Object.fromEntries(Object.entries(params).filter(([, v]) => !!v)) as Record<string, string> }),
+  /**
+   * A practice session: a quiz, or ten questions from an area, concept, course or mode, or exactly
+   * `ids`. `replace` swaps the current session for the new one (Review mistakes from results).
+   */
+  practiceSession: (params: PracticeSessionParams, replace = false) => {
+    const href = { pathname: '/practice/session' as const, params: sessionParams(params) };
+    if (replace) router.replace(href);
+    else router.push(href);
+  },
   practiceHistory: () => router.push('/practice/history'),
   /** Level, XP, the ladder and aliases. */
   progress: () => router.push('/progress'),
@@ -41,4 +65,9 @@ export const go = {
   image: (url: string) => router.push({ pathname: '/viewer', params: { url } }),
   create: (kind: 'text' | 'image' | 'reel') => router.push(`/create/${kind}`),
   explore: () => router.navigate('/explore'),
+  /** Home's Research pane (trending papers), from elsewhere. */
+  research: () => {
+    usePrefs.getState().set({ homePane: 'research' });
+    router.navigate('/');
+  },
 };

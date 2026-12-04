@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFields } from '@/api/research';
-import { useLang, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { layout } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { LevelIndicator } from '../xp/LevelIndicator';
-import { ALL, fieldName } from '../fields';
+import { ALL } from '../fields';
 import { AreaFilter, FilterNote } from './AreaFilter';
 import { PracticePane } from './PracticePane';
 import { StudyPane, type StudyView } from './StudyPane';
@@ -18,8 +17,9 @@ type Pane = 'study' | 'practice';
 
 /**
  * The Learn tab: the title with your level (opens Progress), then Study | Practice. Study has its
- * own tabs (Courses, External free, Concepts). The area is a filter, not a tab: one button on
- * the right of each pane's bar, kept when switching tabs.
+ * own tabs (Courses, External free, Concepts). The area is a filter, not a tab, kept when
+ * switching tabs: Study's is a button on the right of its bar; Practice's is its own Practice area
+ * row.
  */
 export function LearnScreen() {
   const t = useT();
@@ -66,28 +66,8 @@ export function LearnScreen() {
           <StudyPane view={view} field={field} />
         </>
       ) : (
-        <>
-          <PracticeBar area={area} onArea={setArea} />
-          <PracticePane field={field} />
-        </>
+        <PracticePane area={area} onArea={setArea} />
       )}
-    </View>
-  );
-}
-
-/** Practice's bar: what the questions are drawn from, and the area filter. */
-function PracticeBar({ area, onArea }: { area: string; onArea: (area: string) => void }) {
-  const t = useT();
-  const lang = useLang();
-  const colors = useColors();
-  const fields = useFields();
-  const current = fields.data?.find((f) => f.slug === area);
-  return (
-    <View style={[styles.bar, styles.practiceBar, { borderBottomColor: colors.divider }]}>
-      <AppText variant="label" tone="textSecondary" style={styles.flex}>
-        {current ? t('practice.fromArea', { area: fieldName(current, lang) }) : t('practice.fromAll')}
-      </AppText>
-      <AreaFilter value={area} onChange={onArea} />
     </View>
   );
 }
@@ -100,8 +80,7 @@ export function PracticeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('practice.title')} divider={false} />
-      <PracticeBar area={area} onArea={setArea} />
-      <PracticePane field={area === ALL ? undefined : area} />
+      <PracticePane area={area} onArea={setArea} />
     </View>
   );
 }
@@ -114,5 +93,4 @@ const styles = StyleSheet.create({
   // The filter's 44 dp target ends 6 dp from the edge, so its 22 dp glyph lines up with the 16 dp edge.
   bar: { flexDirection: 'row', alignItems: 'center', paddingRight: layout.screenPadding - 11, borderBottomWidth: StyleSheet.hairlineWidth },
   subTabs: { flex: 1, borderBottomWidth: 0 },
-  practiceBar: { paddingLeft: layout.screenPadding, height: layout.headerHeight, gap: space.md },
 });

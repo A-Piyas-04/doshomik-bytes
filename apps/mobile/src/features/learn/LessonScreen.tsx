@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { ApiError } from '@/api/client';
-import { useCompleteLearnItem, useCourse, useLearnItem, useSaveProgress } from '@/api/learn';
+import { useCompleteLearnItem, useCourse, useLearnItem, usePracticeTopics, useSaveProgress } from '@/api/learn';
 import type { LearnItem, LearnItemDetail } from '@/api/types';
 import { useT } from '@/i18n';
 import { hostOf, openExternal } from '@/lib/share';
@@ -12,7 +12,7 @@ import { useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { ArrowUpRight, Article, Check, PlayCircle } from '@/ui/icons';
+import { ArrowUpRight, Article, Check, Target, PlayCircle } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
@@ -47,6 +47,8 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
   const complete = useCompleteLearnItem();
   const course = useCourse(courseId ?? '', !!courseId);
   const progress = useSaveProgress(courseId ?? '');
+  // Practise this concept, once the lesson is done (when its concept has questions).
+  const practiceTopics = usePracticeTopics(undefined, !courseId);
 
   if (item.isPending) {
     return (
@@ -74,6 +76,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
   const done = data.completed_by_me;
   const inCourse = !!courseId && !!step && !!course.data;
   const total = course.data?.items.length ?? 0;
+  const practisable = !!data.topic && !!practiceTopics.data?.some((topic) => topic.slug === data.topic!.slug);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
@@ -123,12 +126,17 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
             }}
           />
         ) : done ? (
-          <View style={styles.doneRow}>
-            <Check size={18} weight="bold" color={colors.accent} />
-            <AppText variant="bodyStrong" tone="accent" style={styles.flex}>
-              {t('learn.done')}
-            </AppText>
-            <Button label={t('learn.undo')} kind="ghost" size="sm" accessibilityLabel={t('learn.undoDone')} onPress={() => complete.mutate({ id, done: false })} />
+          <View style={styles.doneBlock}>
+            <View style={styles.doneRow}>
+              <Check size={18} weight="bold" color={colors.accent} />
+              <AppText variant="bodyStrong" tone="accent" style={styles.flex}>
+                {t('learn.done')}
+              </AppText>
+              <Button label={t('learn.undo')} kind="ghost" size="sm" accessibilityLabel={t('learn.undoDone')} onPress={() => complete.mutate({ id, done: false })} />
+            </View>
+            {practisable && data.topic ? (
+              <Button icon={Target} block label={t('learn.practiseConcept')} onPress={() => go.practiceSession({ topic: data.topic!.slug })} />
+            ) : null}
           </View>
         ) : (
           <Button label={t('learn.markDone')} icon={Check} block onPress={() => complete.mutate({ id, done: true })} />
@@ -194,4 +202,5 @@ const styles = StyleSheet.create({
   },
   bar: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  doneBlock: { gap: space.sm },
 });

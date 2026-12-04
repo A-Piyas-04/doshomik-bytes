@@ -6,11 +6,34 @@ import type { Db } from '.';
 
 type Condition = RawBuilder<boolean>;
 
-const query = (q: string) => sql`websearch_to_tsquery('english', ${q})`;
+/**
+ * The words of `q` as tsquery text, all required, the last one as a prefix: "atten" finds
+ * "attention", so searching for what is still half typed (the app's "Search for …" row, a
+ * suggestion's own text) finds what the suggestions showed. Null when it would add nothing or
+ * fight the search syntax: a quoted phrase, an "or", a "-word" exclusion, or a last word under 3
+ * characters (too short to be a useful prefix). Only letters, marks and digits get through, so
+ * no tsquery operator can come from the user.
+ */
+export function prefixQueryText(q: string): string | null {
+  if (/["]|(^|\s)-|\bor\b/i.test(q)) return null;
+  const words = q.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  const last = words.at(-1);
+  if (!last || [...last].length < 3) return null;
+  return [...words.slice(0, -1), `${last}:*`].join(' & ');
+}
+
+/** websearch syntax as typed, or, when it adds anything, the same words with the last as a prefix. */
+const withPrefix = (config: 'english' | 'bangla', q: string) => {
+  const prefix = prefixQueryText(q);
+  return prefix
+    ? sql`(websearch_to_tsquery(${sql.lit(config)}, ${q}) || to_tsquery(${sql.lit(config)}, ${prefix}))`
+    : sql`websearch_to_tsquery(${sql.lit(config)}, ${q})`;
+};
+const query = (q: string) => withPrefix('english', q);
 const col = (table: string, column: string) => sql.ref(`${table}.${column}`);
 
 /** A paper query in both languages: English stemming, or the 'bangla' configuration (migration 005). */
-const paperQuery = (q: string) => sql`(websearch_to_tsquery('english', ${q}) || websearch_to_tsquery('bangla', ${q}))`;
+const paperQuery = (q: string) => sql`(${withPrefix('english', q)} || ${withPrefix('bangla', q)})`;
 
 export const fullText = {
   post: (t: string, q: string): Condition =>

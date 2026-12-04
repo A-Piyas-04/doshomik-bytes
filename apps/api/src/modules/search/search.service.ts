@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import { db } from '../../db';
 import { containsPattern, fullText, fuzzy, paperRank, similarity, startsWithPattern } from '../../db/search';
 import { canSeeProfile, isPublished, isSearchablePost } from '../../db/visibility';
-import { topicRef } from '../learn/learn.service';
+import { fieldRef, topicRef } from '../learn/learn.service';
 import { selectPosts, toPost } from '../posts/posts.service';
 import { selectPaperCards } from '../research/research.service';
 
@@ -39,7 +39,8 @@ const searchers: Record<SearchType, Searcher> = {
   topics: (q, _viewerId, limit) =>
     db
       .selectFrom('topics as t')
-      .select(['t.slug', 't.name', 't.summary'])
+      .leftJoin('fields as f', 'f.id', 't.field_id')
+      .select(['t.slug', 't.name', 't.summary', fieldRef('f').as('field')])
       .where(fuzzy('t', 'name', q))
       .orderBy(similarity('t', 'name', q), 'desc')
       .limit(limit)
@@ -59,7 +60,8 @@ const searchers: Record<SearchType, Searcher> = {
   courses: (q, _viewerId, limit) =>
     db
       .selectFrom('courses as c')
-      .select(['c.public_id as id', 'c.title', 'c.description', 'c.thumbnail_url', 'c.external_url'])
+      .leftJoin('fields as f', 'f.id', 'c.field_id')
+      .select(['c.public_id as id', 'c.title', 'c.description', 'c.thumbnail_url', 'c.external_url', fieldRef('f').as('field')])
       .where(isPublished('c'))
       .where(fullText.course('c', q))
       .orderBy('c.created_at', 'desc')
@@ -82,7 +84,12 @@ export interface Suggestion {
   /** Public id, or the slug for topics. */
   id: string;
   label: string;
+  /** The learn area's slug, for a topic, paper or course (the app shows the area's glyph); people have none. */
+  field?: string | null;
 }
+
+/** The slug of the learn area a row (aliased `a`) belongs to, or null. */
+const areaSlug = (a: string) => sql<string | null>`(SELECT f.slug FROM fields f WHERE f.id = ${sql.ref(`${a}.field_id`)})`;
 
 /**
  * Autocomplete while typing: a few names and titles that start with (or contain) the text.
@@ -102,13 +109,25 @@ export async function suggest(viewerId: number, q: string): Promise<Suggestion[]
       .execute(),
     db
       .selectFrom('topics as t')
-      .select(['t.slug as id', 't.name as label'])
+      .select(['t.slug as id', 't.name as label', areaSlug('t').as('field')])
       .where((eb) => eb.or([eb('t.name', 'ilike', prefix), fuzzy('t', 'name', q)]))
       .orderBy(similarity('t', 'name', q), 'desc')
       .limit(3)
       .execute(),
-    db.selectFrom('papers as p').select(['p.public_id as id', 'p.title as label']).where(isPublished('p')).where('p.title', 'ilike', contains).limit(3).execute(),
-    db.selectFrom('courses as c').select(['c.public_id as id', 'c.title as label']).where(isPublished('c')).where('c.title', 'ilike', contains).limit(2).execute(),
+    db
+      .selectFrom('papers as p')
+      .select(['p.public_id as id', 'p.title as label', areaSlug('p').as('field')])
+      .where(isPublished('p'))
+      .where('p.title', 'ilike', contains)
+      .limit(3)
+      .execute(),
+    db
+      .selectFrom('courses as c')
+      .select(['c.public_id as id', 'c.title as label', areaSlug('c').as('field')])
+      .where(isPublished('c'))
+      .where('c.title', 'ilike', contains)
+      .limit(2)
+      .execute(),
   ]);
   return [
     ...topics.map((s) => ({ type: 'topic' as const, ...s })),

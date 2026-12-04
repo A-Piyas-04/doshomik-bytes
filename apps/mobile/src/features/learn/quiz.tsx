@@ -1,12 +1,19 @@
-import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import type { AnswerResult } from '@/api/types';
+import { useEffect, type ComponentRef, type Ref } from 'react';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { AnswerResult, TopicRef } from '@/api/types';
 import { useT } from '@/i18n';
+import { hasBengali } from '@/lib/script';
+import { go } from '@/shell/nav';
+import { fontFamily } from '@/theme/fonts';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Check, CheckCircle, X, XCircle } from '@/ui/icons';
+import { ArrowRight, Check, CheckCircle, Lightbulb, X } from '@/ui/icons';
+import { noOutline } from '@/ui/noOutline';
 import { usePop } from '@/ui/Pop';
+import { EDGE, Raised, RaisedTap } from '@/ui/Raised';
+import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 
 /**
@@ -17,11 +24,11 @@ import { Tap } from '@/ui/Tap';
 export type OptionState = 'idle' | 'picked' | 'correct' | 'wrong' | 'dimmed';
 
 /**
- * One answer to choose. A full-width surface, 56 dp at least, with its letter in a small square.
- * Picking it inks the square and the outline; once checked, the right answer turns teal with a
- * check in its square, a wrong pick red with a cross, and the rest step back. The outline is
- * always 2 dp, so nothing shifts when the state changes, and the square bounces once on a pick
- * and on the reveal.
+ * One answer to choose, on a raised surface that dips when pressed. Picking it outlines it in teal
+ * and tints its letter, nothing more, so a choice never looks like a verdict. Once checked, the
+ * right answer fills teal with a check and says "Correct answer", a wrong pick turns red with a
+ * cross and says "Your answer", and the rest step back without fading out of reading. Long answers
+ * wrap with the letter on their first line.
  */
 export function QuizOption({ letter, label, state, onPress }: { letter: string; label: string; state: OptionState; onPress: () => void }) {
   const t = useT();
@@ -31,23 +38,24 @@ export function QuizOption({ letter, label, state, onPress }: { letter: string; 
   const locked = state === 'correct' || state === 'wrong' || state === 'dimmed';
 
   const look = {
-    idle: { border: colors.border, bg: colors.surface, box: colors.elevated, mark: colors.textSecondary },
-    picked: { border: colors.inverse, bg: colors.surface, box: colors.inverse, mark: colors.onInverse },
-    correct: { border: colors.accent, bg: colors.accentWash, box: colors.accent, mark: colors.onAccent },
-    wrong: { border: colors.danger, bg: colors.surface, box: colors.danger, mark: colors.onAccent },
-    dimmed: { border: colors.divider, bg: colors.surface, box: colors.elevated, mark: colors.textTertiary },
+    idle: { edge: colors.border, face: colors.surface, box: colors.elevated, mark: colors.textSecondary },
+    picked: { edge: colors.accent, face: colors.surface, box: colors.accentWash, mark: colors.accent },
+    correct: { edge: colors.accent, face: colors.accentWash, box: colors.accent, mark: colors.onAccent },
+    wrong: { edge: colors.danger, face: colors.surface, box: colors.danger, mark: colors.onAccent },
+    dimmed: { edge: colors.divider, face: colors.surface, box: colors.elevated, mark: colors.textTertiary },
   }[state];
-  const said = state === 'correct' ? t('practice.theAnswer') : state === 'wrong' ? t('practice.yourWrongPick') : null;
+  const note = state === 'correct' ? t('practice.correctAnswer') : state === 'wrong' ? t('practice.yourAnswer') : null;
 
   return (
-    <Tap
-      feedback="fill"
+    <RaisedTap
       disabled={locked}
       accessibilityRole="radio"
-      accessibilityLabel={[`${letter}. ${label}`, said].filter(Boolean).join(', ')}
+      accessibilityLabel={[`${letter}. ${label}`, note].filter(Boolean).join(', ')}
       accessibilityState={{ checked: state === 'picked', disabled: locked }}
       onPress={onPress}
-      style={[styles.option, { borderColor: look.border, backgroundColor: look.bg }]}
+      edge={look.edge}
+      face={look.face}
+      style={styles.option}
     >
       <Animated.View style={pick.style}>
         <Animated.View style={[styles.box, { backgroundColor: look.box }, reveal.style]}>
@@ -56,33 +64,107 @@ export function QuizOption({ letter, label, state, onPress }: { letter: string; 
           ) : state === 'wrong' ? (
             <X size={16} weight="bold" color={look.mark} />
           ) : (
-            <AppText variant="mono" weight="semibold" style={{ color: look.mark }}>
+            <AppText variant="mono" weight="bold" style={{ color: look.mark }}>
               {letter}
             </AppText>
           )}
         </Animated.View>
       </Animated.View>
-      <AppText variant="body" weight={state === 'idle' || state === 'dimmed' ? 'medium' : 'semibold'} tone={state === 'dimmed' ? 'textSecondary' : 'text'} style={styles.flex}>
-        {label}
+      <View style={styles.optionText}>
+        <AppText variant="reading" weight={state === 'idle' || state === 'dimmed' ? 'medium' : 'semibold'} tone={state === 'dimmed' ? 'textSecondary' : 'text'}>
+          {label}
+        </AppText>
+        {note ? (
+          <AppText variant="caption" weight="semibold" style={{ color: state === 'correct' ? colors.accent : colors.danger }}>
+            {note}
+          </AppText>
+        ) : null}
+      </View>
+    </RaisedTap>
+  );
+}
+
+/** iOS's decimal pad has no minus key, so a negative answer needs the numbers-and-punctuation keyboard there. */
+const NUMBER_KEYBOARD = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad';
+
+/**
+ * The short answer box: labelled, raised, one roomy line in a larger size than body text. A number
+ * answer opens the number keyboard; Return submits. Locked once checked, with its edge in the
+ * answer's colour.
+ */
+export function ShortAnswer({
+  value,
+  onChange,
+  onSubmit,
+  numeric,
+  result,
+  ref,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  onSubmit: () => void;
+  numeric?: boolean;
+  result: AnswerResult | null;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
+}) {
+  const t = useT();
+  const colors = useColors();
+  const bengali = hasBengali(value);
+  const edge = result ? (result.correct ? colors.accent : colors.danger) : colors.border;
+  return (
+    <View style={styles.short}>
+      <AppText variant="label" weight="semibold" tone="textSecondary">
+        {t('practice.yourAnswer')}
       </AppText>
-    </Tap>
+      <Raised edge={edge} face={result?.correct ? colors.accentWash : colors.surface}>
+        <TextInput
+          ref={ref}
+          value={value}
+          onChangeText={onChange}
+          editable={!result}
+          placeholder={numeric ? t('practice.typeNumber') : t('practice.typeAnswer')}
+          placeholderTextColor={colors.textTertiary}
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          accessibilityLabel={t('practice.yourAnswer')}
+          keyboardType={numeric ? NUMBER_KEYBOARD : 'default'}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
+          onSubmitEditing={onSubmit}
+          style={[
+            noOutline,
+            styles.input,
+            { color: colors.text, fontFamily: fontFamily('sans', 'medium', bengali ? 'bengali' : 'latin'), lineHeight: bengali ? 28 : 24 },
+          ]}
+        />
+      </Raised>
+    </View>
   );
 }
 
 /**
- * The verdict, in the footer next to the button that moves on: right or not quite (in the answer
- * colours, with what it paid in gold), the answer when it wasn't yours, and why. It rises into
- * place instead of the page changing under you.
+ * The verdict, right under the question it answers: a teal wash when right, a plain surface when
+ * not (no red block; the wrong option already says so). Then the correct answer on its own line,
+ * "Why this is correct" in reading size, and a way back to the concept. It rises into place; the
+ * screen scrolls to it.
  */
-export function AnswerFeedback({ result }: { result: AnswerResult }) {
+export function AnswerFeedback({ result, topic }: { result: AnswerResult; topic: TopicRef | null }) {
   const t = useT();
   const colors = useColors();
-  const tone = result.correct ? colors.accent : colors.danger;
   return (
-    <Animated.View entering={FadeInDown.duration(220)} style={styles.feedback} accessibilityLiveRegion="polite">
+    <Animated.View
+      entering={FadeInDown.duration(220)}
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.feedback,
+        result.correct ? { backgroundColor: colors.accentWash, borderColor: colors.accentWash } : { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.verdict}>
-        {result.correct ? <CheckCircle size={26} weight="fill" color={tone} /> : <XCircle size={26} weight="fill" color={tone} />}
-        <AppText variant="title" style={[styles.flex, { color: tone }]}>
+        {result.correct ? <CheckCircle size={24} weight="fill" color={colors.accent} /> : <Lightbulb size={24} weight="duotone" color={colors.text} />}
+        <AppText variant="title" style={[styles.flex, { color: result.correct ? colors.accent : colors.text }]}>
           {result.correct ? t('practice.right') : t('practice.incorrect')}
         </AppText>
         {result.xp?.awarded ? (
@@ -92,54 +174,127 @@ export function AnswerFeedback({ result }: { result: AnswerResult }) {
         ) : null}
       </View>
       {!result.correct ? (
-        <AppText variant="body">
-          <AppText variant="body" weight="semibold">
-            {`${t('practice.answerLabel')}: `}
+        <View style={styles.block}>
+          <AppText variant="label" weight="semibold" tone="textSecondary">
+            {t('practice.correctAnswer')}
           </AppText>
-          {result.correct_answer}
-        </AppText>
+          <AppText variant="lead">{result.correct_answer}</AppText>
+        </View>
       ) : null}
       {result.explanation ? (
-        <AppText variant="body" tone="textSecondary">
-          <AppText variant="body" weight="semibold" tone="text">
-            {`${t('practice.why')}: `}
+        <View style={styles.block}>
+          <AppText variant="label" weight="semibold" tone="textSecondary">
+            {t('practice.whyCorrect')}
           </AppText>
-          {result.explanation}
-        </AppText>
+          <AppText variant="reading">{result.explanation}</AppText>
+        </View>
+      ) : null}
+      {topic ? (
+        <Tap onPress={() => go.topic(topic.slug)} hitSlop={8} style={styles.revisit} accessibilityRole="link">
+          <AppText variant="label" weight="semibold" tone="accent">
+            {t('practice.revisit', { concept: topic.name })}
+          </AppText>
+          <ArrowRight size={14} weight="bold" color={colors.accent} />
+        </Tap>
       ) : null}
     </Animated.View>
   );
 }
 
-/** One 6 dp segment per question: right in teal, wrong in red, the current one in ink, the rest cream. */
-export function QuestionProgress({ total, current, outcomes }: { total: number; current: number; outcomes: ({ correct: boolean } | null | undefined)[] }) {
+/**
+ * Where you are in a session. One segment per question: answered ones fill teal (right or wrong:
+ * finishing is the progress), the current one is ink, the rest cream. Under it, the question number
+ * and, once you've answered one, a quiet tally ("✓ 2 right · 1 to review") with no red in it.
+ */
+export function QuestionProgress({ total, current, answered }: { total: number; current: number; answered: (boolean | null)[] }) {
+  const t = useT();
+  const colors = useColors();
+  const right = answered.filter((a) => a === true).length;
+  const review = answered.filter((a) => a === false).length;
+  return (
+    <View style={styles.progress}>
+      <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {Array.from({ length: total }, (_, i) => (
+          <Segment key={i} done={answered[i] != null} current={i === current} />
+        ))}
+      </View>
+      <View style={styles.tally}>
+        <AppText variant="label" weight="semibold" tone="textSecondary" style={styles.flex}>
+          {t('practice.progress', { n: current + 1, total })}
+        </AppText>
+        {right + review > 0 ? (
+          <View style={styles.count} accessible accessibilityLabel={t('practice.tally', { right, review })}>
+            {right > 0 ? <Check size={14} weight="bold" color={colors.accent} /> : null}
+            <AppText variant="label" weight="semibold" tone="textSecondary">
+              {t('practice.tally', { right, review })}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Segment({ done, current }: { done: boolean; current: boolean }) {
+  const colors = useColors();
+  const reduced = useReducedMotion();
+  const fill = useSharedValue(done ? 1 : 0);
+  useEffect(() => {
+    fill.set(reduced ? (done ? 1 : 0) : withTiming(done ? 1 : 0, { duration: 260, easing: Easing.out(Easing.cubic) }));
+  }, [done, reduced, fill]);
+  const style = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+  return (
+    <View style={[styles.segment, { backgroundColor: current ? colors.inverse : colors.elevated }]}>
+      <Animated.View style={[styles.segmentFill, { backgroundColor: colors.accent }, style]} />
+    </View>
+  );
+}
+
+/** A question loading: the progress row, the concept, two lines of question and four options. */
+export function QuestionSkeleton() {
   const colors = useColors();
   return (
-    <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: total }, (_, i) => {
-        const outcome = outcomes[i];
-        const color = outcome ? (outcome.correct ? colors.accent : colors.danger) : i === current ? colors.inverse : colors.elevated;
-        return <View key={i} style={[styles.segment, { backgroundColor: color }]} />;
-      })}
-    </View>
+    <Pulse style={styles.skeleton}>
+      <View style={styles.segments}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <Bone key={i} height={6} style={styles.flex} />
+        ))}
+      </View>
+      <Bone width={120} height={12} />
+      <View style={styles.skeletonQuestion}>
+        <Bone width="92%" height={22} />
+        <Bone width="64%" height={22} />
+      </View>
+      <Bone width={140} height={12} />
+      {Array.from({ length: 4 }, (_, i) => (
+        <View key={i} style={[styles.skeletonOption, { borderColor: colors.elevated }]}>
+          <Bone width={28} height={28} />
+          <Bone width={`${70 - i * 8}%`} height={14} />
+        </View>
+      ))}
+    </Pulse>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: 56,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    borderRadius: radius.md,
-    borderWidth: 2,
-  },
-  box: { width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  feedback: { gap: space.sm, paddingBottom: space.md },
+  option: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: 58, paddingHorizontal: space.md, paddingVertical: space.md },
+  box: { width: 28, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  // The first line (23 dp) centred on the 28 dp letter box.
+  optionText: { flex: 1, gap: space.xxs, paddingTop: 2 },
+  short: { gap: space.sm },
+  input: { minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: 18 },
+  feedback: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: EDGE.side },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  segments: { flexDirection: 'row', gap: space.xs, paddingHorizontal: layout.screenPadding, paddingBottom: space.sm },
-  segment: { flex: 1, height: 6, borderRadius: 3 },
+  block: { gap: space.xs },
+  revisit: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 32 },
+  progress: { paddingHorizontal: layout.screenPadding, paddingBottom: space.sm, gap: space.sm },
+  segments: { flexDirection: 'row', gap: space.xs },
+  segment: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  segmentFill: { height: '100%' },
+  tally: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 20 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  skeleton: { padding: layout.screenPadding, gap: space.lg },
+  skeletonQuestion: { gap: space.sm, marginVertical: space.xs },
+  skeletonOption: { flexDirection: 'row', alignItems: 'center', gap: space.md, height: 58, paddingHorizontal: space.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom, borderRadius: radius.md },
 });

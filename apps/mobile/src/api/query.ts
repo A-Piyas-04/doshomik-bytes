@@ -134,7 +134,9 @@ export const keys = {
   quizzes: (filter: { field?: string; topic?: string }) => ['quizzes', filter] as const,
   quiz: (id: string) => ['quiz', id] as const,
   practiceStats: ['me', 'practice', 'stats'] as const,
-  practiceHistory: ['me', 'practice', 'history'] as const,
+  practiceHistory: (result?: 'right' | 'wrong') => ['me', 'practice', 'history', result ?? 'all'] as const,
+  practiceModes: (field?: string) => ['me', 'practice', 'modes', field ?? 'all'] as const,
+  practiceTopics: (field?: string) => ['practice', 'topics', field ?? 'all'] as const,
   // XP
   myXp: ['me', 'xp'] as const,
   xpEvents: ['me', 'xp', 'events'] as const,

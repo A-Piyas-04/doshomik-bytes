@@ -2,6 +2,7 @@
 // Weight "regular" is the outline for inactive states, "fill" the engaged/active state.
 export { ArrowClockwiseIcon as ArrowClockwise } from 'phosphor-react-native/src/icons/ArrowClockwise';
 export { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
+export { ClockCounterClockwiseIcon as ClockCounterClockwise } from 'phosphor-react-native/src/icons/ClockCounterClockwise';
 export { ArrowDownIcon as ArrowDown } from 'phosphor-react-native/src/icons/ArrowDown';
 export { ArrowLeftIcon as ArrowLeft } from 'phosphor-react-native/src/icons/ArrowLeft';
 export { ArrowsDownUpIcon as ArrowsDownUp } from 'phosphor-react-native/src/icons/ArrowsDownUp';
@@ -17,6 +18,7 @@ export { SquaresFourIcon as SquaresFour } from 'phosphor-react-native/src/icons/
 export { BooksIcon as Books } from 'phosphor-react-native/src/icons/Books';
 export { CameraIcon as Camera } from 'phosphor-react-native/src/icons/Camera';
 export { CaretDownIcon as CaretDown } from 'phosphor-react-native/src/icons/CaretDown';
+export { CaretUpIcon as CaretUp } from 'phosphor-react-native/src/icons/CaretUp';
 export { CaretLeftIcon as CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
 export { CaretRightIcon as CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
 export { ChatCircleIcon as ChatCircle } from 'phosphor-react-native/src/icons/ChatCircle';
@@ -79,6 +81,7 @@ export { WarningIcon as Warning } from 'phosphor-react-native/src/icons/Warning'
 export { WifiHighIcon as WifiHigh } from 'phosphor-react-native/src/icons/WifiHigh';
 export { WifiSlashIcon as WifiSlash } from 'phosphor-react-native/src/icons/WifiSlash';
 export { XCircleIcon as XCircle } from 'phosphor-react-native/src/icons/XCircle';
+export { TargetIcon as Target } from 'phosphor-react-native/src/icons/Target';
 export { XIcon as X } from 'phosphor-react-native/src/icons/X';
 // Alias emblems (features/xp/emblems.ts): one glyph per level alias.
 export { BinocularsIcon as Binoculars } from 'phosphor-react-native/src/icons/Binoculars';

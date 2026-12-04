@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prefixQueryText } from '../src/db/search';
 import { call, createUser, useTestApp, type TestUser } from './helpers';
 
 const ctx = useTestApp();
@@ -51,6 +52,8 @@ describe('publishing workflow', () => {
     expect(live.published_at).toEqual(expect.any(String));
     expect(live.share_url).toBe(`http://localhost:3000/papers/${paper.id}`);
     expect((await ok(user, 'GET', '/v1/search?q=attention')).papers).toHaveLength(1);
+    // A half-typed last word is a prefix, so results agree with the suggestions that showed it.
+    expect((await ok(user, 'GET', '/v1/search?q=atten')).papers).toHaveLength(1);
 
     const log = (await ok(admin, 'GET', '/v1/admin/audit-log')).items.map((entry: { action: string }) => entry.action);
     expect(log).toEqual(expect.arrayContaining(['paper.create', 'paper.prerequisites', 'paper.publish', 'learn_item.publish']));
@@ -170,6 +173,19 @@ describe('Practice', () => {
 });
 
 describe('search', () => {
+  it('makes the last word a prefix only when that is safe', () => {
+    expect(prefixQueryText('atten')).toBe('atten:*');
+    expect(prefixQueryText('my transfo')).toBe('my & transfo:*');
+    // tsquery operators typed by the user never get through.
+    expect(prefixQueryText('relu & sigmoid:*|softmax!')).toBe('relu & sigmoid & softmax:*');
+    expect(prefixQueryText('নিউরাল নেট')).toBe('নিউরাল & নেট:*');
+    expect(prefixQueryText('"exact phrase"')).toBeNull();
+    expect(prefixQueryText('cats or dogs')).toBeNull();
+    expect(prefixQueryText('vision -cnn')).toBeNull();
+    expect(prefixQueryText('ab')).toBeNull();
+    expect(prefixQueryText('!!')).toBeNull();
+  });
+
   it('tolerates typos, leaves out private posts, and suggests while typing', async () => {
     const admin = await createUser(ctx.app, 'boss', { role: 'admin' });
     const user = await createUser(ctx.app, 'rahman_ml');
@@ -181,7 +197,12 @@ describe('search', () => {
 
     expect((await ok(admin, 'GET', '/v1/search?q=rahmn_ml')).users).toMatchObject([{ username: 'rahman_ml' }]);
     expect((await ok(admin, 'GET', '/v1/search?q=backpropogation')).topics).toMatchObject([{ slug: 'backpropagation' }]);
+    // Topics carry their area (null here: the topic was made without one), so the app can show its glyph.
+    expect((await ok(admin, 'GET', '/v1/search?q=backpropagation')).topics[0]).toHaveProperty('field', null);
     expect((await ok(admin, 'GET', '/v1/search?q=transformer&type=posts')).posts).toMatchObject([{ caption: 'My transformer notes' }]);
+    expect((await ok(admin, 'GET', '/v1/search?q=my%20transfo&type=posts')).posts).toMatchObject([{ caption: 'My transformer notes' }]);
+    // The search syntax still wins: an exclusion is not undone by the prefix match.
+    expect((await ok(admin, 'GET', '/v1/search?q=transfo%20-notes&type=posts')).posts).toHaveLength(0);
 
     const suggestions = (await ok(admin, 'GET', '/v1/search/suggest?q=ra')).items;
     expect(suggestions).toContainEqual({ type: 'user', id: user.id, label: 'rahman_ml' });

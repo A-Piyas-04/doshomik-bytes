@@ -9,6 +9,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
+import { EDGE } from '@/ui/Raised';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { areaIcon, fieldName } from '../fields';
@@ -32,6 +33,8 @@ interface PaperRowProps {
   inset?: number;
   /** Card variant: a fixed width (horizontal carousels). */
   width?: number;
+  /** Card variant: the raised-paper edge (Explore), instead of the hairline. */
+  raised?: boolean;
 }
 
 /**
@@ -39,7 +42,7 @@ interface PaperRowProps {
  * as "paper"), then the question the paper asks, the authors, and a footer with the reading dots
  * and the numbers. One tap target (the paper) plus the save toggle.
  */
-export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width }: PaperRowProps) {
+export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width, raised }: PaperRowProps) {
   const colors = useColors();
   const t = useT();
   const lang = useLang();
@@ -57,7 +60,7 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
   return (
     <View
       style={[
-        card ? [styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }] : styles.rowWrap,
+        card ? [styles.card, { backgroundColor: colors.surface, borderColor: raised ? colors.border : colors.divider }, raised ? styles.raised : null] : styles.rowWrap,
         width ? { width, marginHorizontal: 0 } : null,
       ]}
     >
@@ -155,6 +158,8 @@ const styles = StyleSheet.create({
   skeletonGap: { marginTop: space.xs },
   // The white card on the cream page is its own edge; the soft divider only keeps it in dark mode.
   card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  // Raised cards line up with Explore's heads and panels, at the screen margin.
+  raised: { marginHorizontal: layout.screenPadding, borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
   cardInner: { paddingLeft: space.lg, paddingVertical: space.lg, gap: space.sm },
   rowWrap: { position: 'relative' },
   row: { paddingVertical: space.lg, gap: space.xs + 2 },

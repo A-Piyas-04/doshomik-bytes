@@ -27,7 +27,8 @@ const REASON: Record<XpReason, MessageKey> = {
  * emblem, "+30 XP" counting up in gold, what paid it, and the bar to the next level filling from
  * where you were. It drops in under the screen's header, so it never covers a lesson's controls
  * at the bottom, and leaves on its own (a tap sends it away sooner). A level-up gets the
- * celebration dialog instead.
+ * celebration dialog instead, except mid-session, where this notice names the level and the
+ * dialog waits for the results.
  */
 export function AchievementToast() {
   const current = useAchievement((s) => s.current);
@@ -41,15 +42,16 @@ function Card({ achievement }: { achievement: Achievement }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const amount = useCountUp(achievement.awarded, { from: 0, duration: 500, delay: FILL_DELAY });
-  const { band, reason } = achievement;
+  const { band, reason, reachedLevel } = achievement;
   const title = t('xp.gained', { n: achievement.awarded });
   const remaining = band ? t('xp.toNext', { n: band.left, level: band.nextLevel }) : null;
+  const why = reachedLevel ? t('xp.levelReached', { n: reachedLevel }) : reason ? t(REASON[reason]) : null;
 
   useEffect(() => {
     const timer = setTimeout(dismissAchievement, SHOW_MS);
-    AccessibilityInfo.announceForAccessibility([title, reason ? t(REASON[reason]) : null, remaining].filter(Boolean).join('. '));
+    AccessibilityInfo.announceForAccessibility([title, why, remaining].filter(Boolean).join('. '));
     return () => clearTimeout(timer);
-  }, [title, reason, remaining, t]);
+  }, [title, why, remaining]);
 
   return (
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + layout.headerHeight + space.sm }]}>
@@ -61,9 +63,9 @@ function Card({ achievement }: { achievement: Achievement }) {
               <AppText variant="title" style={{ color: colors.highlight }}>
                 {t('xp.gained', { n: amount })}
               </AppText>
-              {reason ? (
+              {why ? (
                 <AppText variant="label" weight="semibold" numberOfLines={1} style={[styles.reason, { color: colors.onBanner }]}>
-                  {t(REASON[reason])}
+                  {why}
                 </AppText>
               ) : null}
             </View>

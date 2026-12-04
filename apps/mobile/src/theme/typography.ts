@@ -23,7 +23,9 @@ const scale = {
   display: { size: 26, line: 32, bnLine: 40, role: 'sans', weight: 'bold', tracking: -0.4 },
   /** Paper title on the paper screen. */
   paperTitle: { size: 23, line: 29, bnLine: 38, role: 'serif', weight: 'semibold' },
-  /** The one question on a quiz screen. */
+  /** The question being answered in a practice session: the largest text on that screen. */
+  question: { size: 22, line: 29, bnLine: 36, role: 'sans', weight: 'bold', tracking: -0.3 },
+  /** A heading inside a screen (a result, a sheet's lead line). */
   headline: { size: 20, line: 26, bnLine: 32, role: 'sans', weight: 'bold', tracking: -0.3 },
   /** Section heads, sheet titles. */
   title: { size: 18, line: 24, bnLine: 30, role: 'sans', weight: 'bold', tracking: -0.2 },

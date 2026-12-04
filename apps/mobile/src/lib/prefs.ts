@@ -29,6 +29,8 @@ interface PrefsStore extends Prefs {
   set: (changes: Partial<Prefs>) => void;
   rememberSearch: (kind: 'recentSearches' | 'recentPaperSearches', query: string) => void;
   forgetSearches: (kind: 'recentSearches' | 'recentPaperSearches') => void;
+  /** Remove one recent search. */
+  forgetSearch: (kind: 'recentSearches' | 'recentPaperSearches', query: string) => void;
 }
 
 const KEY = 'prefs:v1';
@@ -70,6 +72,7 @@ export const usePrefs = create<PrefsStore>((set, get) => ({
     get().set({ [kind]: next });
   },
   forgetSearches: (kind) => get().set({ [kind]: [] }),
+  forgetSearch: (kind, query) => get().set({ [kind]: get()[kind].filter((item) => item !== query) }),
 }));
 
 export async function loadPrefs(): Promise<void> {

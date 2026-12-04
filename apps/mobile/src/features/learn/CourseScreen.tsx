@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useCourse } from '@/api/learn';
+import { useCourse, usePracticeTopics } from '@/api/learn';
 import type { CourseDetail } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
 import { useT } from '@/i18n';
@@ -9,7 +9,7 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { ArrowRight, Check } from '@/ui/icons';
+import { ArrowRight, Check, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
@@ -56,6 +56,9 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const done = !!course.my_progress?.completed_at;
   const halfwayAfter = total >= 2 ? Math.ceil(total / 2) : 0;
   const next = done ? course.items[0] : course.items[Math.min(reached, total - 1)];
+  // A finished course leads into practice when its concepts have questions.
+  const practiceTopics = usePracticeTopics(undefined, done);
+  const practisable = done && course.items.some((item) => item.topic && practiceTopics.data?.some((topic) => topic.slug === item.topic!.slug));
   const open = (step: number) => {
     const item = course.items[step - 1];
     if (item) go.lesson(item.id, { id: course.id, step });
@@ -130,7 +133,14 @@ function OurCourse({ course }: { course: CourseDetail }) {
       {next ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
           {done ? (
-            <Button block kind="secondary" label={t('learn.reviewCourse')} onPress={() => open(next.step)} />
+            practisable ? (
+              <>
+                <Button icon={Target} label={t('learn.practiseCourse')} style={styles.flex} onPress={() => go.practiceSession({ course: course.id })} />
+                <Button kind="secondary" label={t('learn.reviewShort')} onPress={() => open(next.step)} />
+              </>
+            ) : (
+              <Button block kind="secondary" label={t('learn.reviewCourse')} onPress={() => open(next.step)} />
+            )
           ) : (
             <>
               <View style={styles.nextText}>
@@ -164,4 +174,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   nextText: { flex: 1, gap: space.xxs },
+  flex: { flex: 1 },
 });

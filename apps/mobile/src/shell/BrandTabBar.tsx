@@ -29,13 +29,17 @@ const IMMERSIVE = { bar: '#000000', active: '#FFFFFF', idle: 'rgba(255, 255, 255
 /** The reels feed's own path; a screen pushed on top of it (a profile, comments) has another and gets the normal bar. */
 const REELS_FEED = '/reels';
 
+/** A practice session is a focused task with its own close button and a footer action: no tab bar under it. */
+const FOCUSED = /\/practice\/session$/;
+
 /**
  * The bottom bar: five tabs with labels (icons alone make people guess). The active tab gets the
  * filled icon and a full-strength semibold label; the others are outlines in the tertiary tone.
  * Every glyph is 24 dp, 4 dp above its label; a press dips the glyph. The one rule on top is the
  * soft divider: posts share the bar's surface colour, and without it the two would run together.
  * It stays on Reels too, as in other short-video apps, so there is always a way out; there it
- * turns black so the video runs into it. The single-reel viewer covers it.
+ * turns black so the video runs into it. The single-reel viewer covers it, and a practice session
+ * hides it (the session's footer takes the bottom inset instead).
  */
 export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useColors();
@@ -45,6 +49,15 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
   const immersive = state.routes[state.index]?.name === '(reels)' && pathname === REELS_FEED;
   const active = immersive ? IMMERSIVE.active : colors.text;
   const idle = immersive ? IMMERSIVE.idle : colors.textTertiary;
+
+  if (FOCUSED.test(pathname)) {
+    return (
+      <View>
+        <UploadBanner />
+        <OfflineBanner />
+      </View>
+    );
+  }
 
   return (
     <View>

@@ -62,12 +62,38 @@ export function useRuleXp(): (code: string) => number {
 
 interface LevelUpState {
   pending: { level: number; title: TitleRef } | null;
+  /** While a practice session runs, the celebration waits for its results (see holdLevelUps). */
+  held: boolean;
 }
 
 /** The level-up to celebrate (LevelUpCelebration reads it); set by onXpGain. */
-export const useLevelUp = create<LevelUpState>(() => ({ pending: null }));
+export const useLevelUp = create<LevelUpState>(() => ({ pending: null, held: false }));
 
 export const dismissLevelUp = () => useLevelUp.setState({ pending: null });
+
+let holds = 0;
+
+/**
+ * Hold the level-up celebration while someone is mid-session, so a dialog never lands between a
+ * question and its feedback: a level reached meanwhile shows as the small achievement notice, and
+ * the celebration opens once every hold is released (results, or leaving the session). Holds are
+ * counted, so a session replacing another (Review mistakes from results) keeps its own. Returns
+ * the release, which is safe to call more than once.
+ */
+export function holdLevelUps(): () => void {
+  holds += 1;
+  useLevelUp.setState({ held: true });
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds = Math.max(0, holds - 1);
+    if (holds > 0) return;
+    // A level-up waiting: the celebration replaces the notice that stood in for it.
+    if (useLevelUp.getState().pending && useAchievement.getState().current?.reachedLevel) dismissAchievement();
+    useLevelUp.setState({ held: false });
+  };
+}
 
 /** What paid the XP, named on the achievement toast. */
 export type XpReason = 'lesson' | 'halfway' | 'course';
@@ -81,6 +107,8 @@ export interface Achievement {
   id: number;
   awarded: number;
   reason: XpReason | null;
+  /** A level reached while the celebration is held: the notice names it. */
+  reachedLevel?: number;
   level: number;
   levelSlug: string | null;
   band: { from: number; to: number; left: number; nextLevel: number } | null;
@@ -108,6 +136,7 @@ export function onXpGain(gain: XpGain | undefined, reason?: XpReason): void {
     void queryClient.invalidateQueries({ queryKey: keys.myTitles });
     void queryClient.invalidateQueries({ queryKey: ['user'] }); // profile headers show the level
     useLevelUp.setState({ pending: gain.level_up });
+    if (useLevelUp.getState().held) useAchievement.setState({ current: { ...achievement, reachedLevel: gain.level_up.level } });
     return;
   }
   if (achievement.band || queryClient.getQueryData(keys.levels)) {

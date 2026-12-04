@@ -1,57 +1,68 @@
-import { router, usePreventRemove } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { usePreventRemove } from 'expo-router';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnswer, useFinishQuizRun, usePracticeSet, useQuiz, useStartQuizRun } from '@/api/learn';
-import type { AnswerResult, Question, QuizRunResult } from '@/api/types';
-import { useMyXp } from '@/api/xp';
-import { useT } from '@/i18n';
+import { keys, queryClient } from '@/api/query';
+import type { AnswerResult, MyXp, PracticeFilter, Question, QuizRunResult } from '@/api/types';
+import { holdLevelUps } from '@/api/xp';
+import { useT, type MessageKey } from '@/i18n';
+import { go } from '@/shell/nav';
+import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { confirm } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
-import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { ArrowRight, CheckCircle, Exam, Minus, XCircle } from '@/ui/icons';
+import { ArrowRight, Target } from '@/ui/icons';
 import { KeyboardView } from '@/ui/Keyboard';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { TextField } from '@/ui/TextField';
-import { ProgressBar } from '@/ui/ProgressBar';
-import { Emblem } from '../xp/Emblem';
-import { AccuracyBar } from './PracticeStats';
-import { AnswerFeedback, QuestionProgress, QuizOption, type OptionState } from './quiz';
+import { AreaGlyph } from '../fields';
+import { PracticeResults } from './PracticeResults';
+import { AnswerFeedback, QuestionProgress, QuestionSkeleton, QuizOption, ShortAnswer, type OptionState } from './quiz';
 
 const LETTERS = 'ABCDEFGH';
 
-type Outcome = { correct: boolean } | null;
+/** An answer given in this session, with the server's verdict (results and review read it). */
+export interface SessionAnswer {
+  given: string;
+  result: AnswerResult;
+}
 
 /**
- * A practice session, one question per screen. A named quiz is a run scored on the server (it
- * starts when the screen opens and finishes on "See results"); a practice set is ten random
- * questions. Each answer is saved as it is given and shows what it paid.
+ * A practice session, one question per screen, with the tab bar out of the way. A named quiz is a
+ * run scored on the server (it starts when the screen opens and finishes on "See results"); any
+ * other session is ten questions from an area, a concept, a course, your mistakes or your recent
+ * concepts, or exactly the questions asked for. Each answer is saved as it is given; the feedback
+ * opens under the question, and the footer holds only the next step.
  */
-export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; topic?: string; quiz?: string }) {
+export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter: PracticeFilter }) {
   const t = useT();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const [session] = useState(() => String(Date.now()));
-  const set = usePracticeSet({ field, topic }, session, !quiz);
+  const set = usePracticeSet(filter, session, !quiz);
   const named = useQuiz(quiz);
   const startRun = useStartQuizRun();
   const finishRun = useFinishQuizRun();
   const answer = useAnswer();
-  const { height: screenHeight } = useWindowDimensions();
+  // Where the level bar stood when the session began, so the results can fill it from there.
+  const [startXp] = useState(() => queryClient.getQueryData<MyXp>(keys.myXp) ?? null);
 
   const questions: Question[] = useMemo(() => (quiz ? (named.data?.questions ?? []) : (set.data ?? [])), [quiz, named.data, set.data]);
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
-  const [result, setResult] = useState<AnswerResult | null>(null);
-  const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const [answers, setAnswers] = useState<(SessionAnswer | null)[]>([]);
   const [sessionXp, setSessionXp] = useState(0);
   const [runResult, setRunResult] = useState<QuizRunResult | null>(null);
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const revealing = useRef(false);
 
   // A quiz is taken as a run: start it once, when the screen opens.
   const started = useRef(false);
@@ -62,16 +73,33 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   }, [quiz, startRun]);
   const runId = startRun.data?.id;
 
-  const inProgress = outcomes.some(Boolean) && !finished && !leaving;
+  // A level reached mid-session is celebrated at the results (or on leaving), not over a question.
+  const releaseLevelUps = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const release = holdLevelUps();
+    releaseLevelUps.current = release;
+    return release;
+  }, []);
+  useEffect(() => {
+    if (finished) releaseLevelUps.current?.();
+  }, [finished]);
+
+  const inProgress = answers.some(Boolean) && !finished && !leaving;
   usePreventRemove(inProgress, ({ repeat }) => {
-    void confirm({ title: t('practice.leaveTitle'), message: t('practice.leaveBody'), confirmLabel: t('practice.leave') }).then((ok) => {
+    void confirm({
+      title: t('practice.leaveTitle'),
+      message: quiz ? t('practice.leaveQuiz') : t('practice.leaveSet'),
+      confirmLabel: t('practice.leave'),
+      cancelLabel: t('practice.keepGoing'),
+    }).then((ok) => {
       if (!ok) return;
       setLeaving(true);
       repeat();
     });
   });
 
-  const title = quiz ? (named.data?.title ?? t('practice.title')) : t('practice.title');
+  // A named quiz or a concept goes by its name; any other session by what kind it is.
+  const title = quiz ? (named.data?.title ?? t('practice.title')) : filter.topic && set.data?.[0]?.topic ? set.data[0].topic.name : t(sessionTitle(filter));
   const loading = quiz ? named.isPending || startRun.isPending : set.isPending;
   const failed = quiz ? named.isError || startRun.isError : set.isError;
   const xpBadge = sessionXp > 0 ? <SessionXp n={sessionXp} /> : undefined;
@@ -79,9 +107,9 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   if (loading || failed || !questions.length) {
     return (
       <View style={[styles.root, { backgroundColor: colors.bg }]}>
-        <ScreenHeader title={title} leading="close" />
+        <ScreenHeader title={title} leading="close" divider={false} />
         {loading ? (
-          <RowsSkeleton rows={3} />
+          <QuestionSkeleton />
         ) : failed ? (
           <ErrorState
             onRetry={() => {
@@ -91,7 +119,7 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
             }}
           />
         ) : (
-          <EmptyState icon={Exam} message={t('practice.empty')} />
+          <NothingToPractise filter={filter} />
         )}
       </View>
     );
@@ -99,39 +127,36 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
 
   if (finished) {
     return (
-      <Results
+      <PracticeResults
         title={title}
         questions={questions}
-        outcomes={outcomes}
+        answers={answers}
         run={runResult}
         sessionXp={sessionXp}
-        onAgain={
-          quiz
-            ? undefined
-            : () =>
-                router.replace({
-                  pathname: '/practice/session',
-                  params: Object.fromEntries(Object.entries({ field, topic }).filter(([, v]) => !!v)) as Record<string, string>,
-                })
-        }
+        startXp={startXp}
+        onAgain={quiz || filter.ids?.length || filter.mode === 'mistakes' ? undefined : () => go.practiceSession(filter, true)}
       />
     );
   }
 
   const question = questions[index]!;
+  const result = answers[index]?.result ?? null;
   const given = question.kind === 'mcq' ? choice : typed.trim();
   const last = index + 1 >= questions.length;
+  const numeric = question.kind !== 'mcq' && question.answer_format === 'number';
 
   const submit = () => {
-    if (!given) return;
+    // One answer per question: ignore a second tap (or Return) while the first is being checked.
+    if (!given || result || answer.isPending) return;
+    input.current?.blur();
     answer.mutate(
       { questionId: question.id, answer: given, quizRun: runId },
       {
         onSuccess: (res) => {
-          setResult(res);
-          setOutcomes((all) => {
+          revealing.current = true;
+          setAnswers((all) => {
             const next = [...all];
-            next[index] = { correct: res.correct };
+            next[index] = { given, result: res };
             return next;
           });
           setSessionXp((n) => n + (res.xp?.awarded ?? 0));
@@ -142,6 +167,7 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
 
   const finish = () => {
     if (quiz && runId) {
+      if (finishRun.isPending) return;
       finishRun.mutate(runId, {
         onSuccess: (run) => {
           setRunResult(run);
@@ -157,7 +183,7 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   const optionState = (option: string): OptionState => {
     if (!result) return choice === option ? 'picked' : 'idle';
     if (option === result.correct_answer) return 'correct';
-    return choice === option ? 'wrong' : 'dimmed';
+    return answers[index]?.given === option ? 'wrong' : 'dimmed';
   };
 
   const next = () => {
@@ -168,56 +194,52 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
     setIndex((i) => i + 1);
     setChoice(null);
     setTyped('');
-    setResult(null);
+    scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={title} leading="close" right={xpBadge} divider={false} />
-      <QuestionProgress total={questions.length} current={index} outcomes={outcomes} />
+      <QuestionProgress total={questions.length} current={index} answered={questions.map((_, i) => answers[i]?.result.correct ?? null)} />
       <KeyboardView>
-        <ScrollView contentContainerStyle={styles.question} keyboardShouldPersistTaps="handled">
-          <View style={styles.questionMeta}>
-            <AppText variant="meta" tone="textTertiary" numberOfLines={1} style={styles.flex}>
-              {question.topic?.name ?? ''}
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => {
+            if (!revealing.current) return;
+            revealing.current = false;
+            scroll.current?.scrollToEnd({ animated: true });
+          }}
+        >
+          {/* Keyed by question, so each one fades in instead of the text swapping under you. */}
+          <Animated.View key={question.id} entering={FadeIn.duration(180)} style={styles.question}>
+            <Concept topic={question.topic} />
+            <AppText variant="question" accessibilityRole="header">
+              {question.prompt}
             </AppText>
-            <AppText variant="mono" weight="semibold" tone="textSecondary" accessibilityLabel={t('practice.progress', { n: index + 1, total: questions.length })}>
-              {`${index + 1}/${questions.length}`}
+            <AppText variant="label" tone="textSecondary" style={styles.instruction}>
+              {question.kind === 'mcq' ? t('practice.chooseOne') : numeric ? t('practice.typeANumber') : t('practice.typeShort')}
             </AppText>
-          </View>
-          <AppText variant="headline" style={styles.prompt} accessibilityRole="header">
-            {question.prompt}
-          </AppText>
 
-          {question.kind === 'mcq' ? (
-            <View style={styles.options} accessibilityRole="radiogroup">
-              {(question.options ?? []).map((option, i) => (
-                <QuizOption key={option} letter={LETTERS[i] ?? ''} label={option} state={optionState(option)} onPress={() => setChoice(option)} />
-              ))}
-            </View>
-          ) : (
-            <TextField
-              value={typed}
-              onChangeText={setTyped}
-              editable={!result}
-              placeholder={t('practice.typeAnswer')}
-              accessibilityLabel={t('practice.typeAnswer')}
-              onSubmitEditing={submit}
-              returnKeyType="done"
-              containerStyle={styles.options}
-            />
-          )}
+            {question.kind === 'mcq' ? (
+              <View style={styles.options} accessibilityRole="radiogroup">
+                {(question.options ?? []).map((option, i) => (
+                  <QuizOption key={option} letter={LETTERS[i] ?? ''} label={option} state={optionState(option)} onPress={() => setChoice(option)} />
+                ))}
+              </View>
+            ) : (
+              <ShortAnswer ref={input} value={result ? (answers[index]?.given ?? typed) : typed} onChange={setTyped} onSubmit={submit} numeric={numeric} result={result} />
+            )}
+
+            {result ? <AnswerFeedback result={result} topic={question.topic} /> : null}
+          </Animated.View>
         </ScrollView>
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
+        <View style={[styles.footer, { backgroundColor: colors.bg, borderTopColor: colors.divider, paddingBottom: Math.max(insets.bottom, space.md) }]}>
           {result ? (
-            <>
-              <ScrollView style={{ maxHeight: screenHeight * 0.36 }} bounces={false}>
-                <AnswerFeedback result={result} />
-              </ScrollView>
-              <Button label={last ? t('practice.finish') : t('practice.next')} trailingIcon={ArrowRight} block loading={finishRun.isPending} onPress={next} />
-            </>
+            <Button size="lg" label={last ? t('practice.finish') : t('practice.next')} trailingIcon={ArrowRight} block loading={finishRun.isPending} onPress={next} />
           ) : (
-            <Button label={t('practice.submit')} block disabled={!given} loading={answer.isPending} onPress={submit} />
+            <Button size="lg" label={t('practice.submit')} block disabled={!given} loading={answer.isPending} onPress={submit} />
           )}
         </View>
       </KeyboardView>
@@ -225,130 +247,70 @@ export function PracticeSessionScreen({ field, topic, quiz }: { field?: string; 
   );
 }
 
-/** XP earned so far in this session, in the header. */
+/** The header title of a session that isn't a named quiz. */
+function sessionTitle(filter: PracticeFilter): MessageKey {
+  if (filter.ids?.length) return 'practice.reviewTitle';
+  if (filter.mode === 'mistakes') return 'practice.mistakes';
+  if (filter.mode === 'recent') return 'practice.recent';
+  if (filter.course || filter.topic) return 'practice.title';
+  return 'practice.quick';
+}
+
+/** The concept a question tests: its area's glyph, bare, and the name in the area's colour. */
+function Concept({ topic }: { topic: Question['topic'] }) {
+  const area = useArea(topic?.field);
+  if (!topic) return null;
+  return (
+    <View style={styles.concept}>
+      <AreaGlyph slug={topic.field} size={16} weight="duotone" color={area.ink} />
+      <AppText variant="label" weight="semibold" numberOfLines={1} style={[styles.flexText, { color: area.ink }]}>
+        {topic.name}
+      </AppText>
+    </View>
+  );
+}
+
+/** XP earned so far in this session, in the header: gold, and small. */
 function SessionXp({ n }: { n: number }) {
   const colors = useColors();
   const t = useT();
   return (
-    <AppText variant="mono" style={[styles.sessionXp, { color: colors.highlightText }]} accessibilityLiveRegion="polite">
+    <AppText variant="mono" weight="semibold" style={[styles.sessionXp, { color: colors.highlightText }]} accessibilityLiveRegion="polite">
       {t('xp.gained', { n })}
     </AppText>
   );
 }
 
 /**
- * The end of a session: the score (the server's, for a quiz), what the session paid, where that
- * leaves your level, and each question marked right, wrong or not answered.
+ * A session with no questions: what happened, why, and something to do instead, by what was asked
+ * for (mistakes, recent concepts, a concept or course, an area).
  */
-function Results({
-  title,
-  questions,
-  outcomes,
-  run,
-  sessionXp,
-  onAgain,
-}: {
-  title: string;
-  questions: Question[];
-  outcomes: Outcome[];
-  run: QuizRunResult | null;
-  sessionXp: number;
-  onAgain?: () => void;
-}) {
+function NothingToPractise({ filter }: { filter: PracticeFilter }) {
   const t = useT();
-  const colors = useColors();
-  const xp = useMyXp();
-  const correct = run ? run.correct_count : outcomes.filter((o) => o?.correct).length;
-  const total = run ? run.question_count : questions.length;
-
-  return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader title={title} leading="close" />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.score}>
-          <AppText variant="display" accessibilityRole="header">
-            {t('practice.score', { c: correct, t: total })}
-          </AppText>
-          <AccuracyBar correct={correct} wrong={total - correct} style={styles.scoreBar} />
-          {sessionXp > 0 ? (
-            <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
-              {t('practice.sessionXp', { n: sessionXp })}
-            </AppText>
-          ) : null}
-          {xp.data ? (
-            <View style={styles.level}>
-              <Emblem slug={xp.data.level.title.slug} level={xp.data.level.level} size={40} />
-              <View style={styles.levelBody}>
-                <View style={styles.levelLine}>
-                  <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
-                    {t('xp.levelN', { n: xp.data.level.level })}
-                  </AppText>
-                  <AppText variant="label" tone="textSecondary" style={styles.flexText}>
-                    {xp.data.next_level ? t('xp.toNext', { n: xp.data.next_level.xp_to_go, level: xp.data.next_level.level }) : t('xp.topLevel')}
-                  </AppText>
-                </View>
-                <ProgressBar value={xp.data.progress} />
-              </View>
-            </View>
-          ) : null}
-        </View>
-
-        <AppText variant="title" style={styles.reviewHead}>
-          {t('practice.yourAnswers')}
-        </AppText>
-        <View style={[styles.review, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
-          {questions.map((question, i) => {
-            const outcome = outcomes[i];
-            return (
-              <View key={question.id}>
-                {i > 0 ? <Divider inset={layout.screenPadding + 24 + space.md} /> : null}
-                <View style={styles.reviewRow}>
-                  {outcome ? (
-                    outcome.correct ? (
-                      <CheckCircle size={24} weight="fill" color={colors.accent} />
-                    ) : (
-                      <XCircle size={24} weight="fill" color={colors.danger} />
-                    )
-                  ) : (
-                    <View accessible accessibilityLabel={t('practice.unanswered')}>
-                      <Minus size={24} color={colors.textTertiary} />
-                    </View>
-                  )}
-                  <AppText variant="body" tone={outcome ? 'text' : 'textSecondary'} style={styles.flex} numberOfLines={3}>
-                    {question.prompt}
-                  </AppText>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      </ScrollView>
-      <View style={[styles.bar, styles.resultActions, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
-        {onAgain ? <Button label={t('practice.again')} style={styles.flex} onPress={onAgain} /> : null}
-        <Button label={t('common.done')} kind={onAgain ? 'secondary' : 'primary'} style={styles.flex} onPress={() => router.back()} />
-      </View>
-    </View>
-  );
+  const quick = () => go.practiceSession({ field: filter.field }, true);
+  if (filter.mode === 'mistakes') {
+    return <EmptyState icon={Target} title={t('practice.noMistakesTitle')} message={t('practice.noMistakesBody')} actionLabel={t('practice.quick')} onAction={quick} />;
+  }
+  if (filter.mode === 'recent') {
+    return <EmptyState icon={Target} title={t('practice.noRecentTitle')} message={t('practice.noRecentBody')} actionLabel={t('practice.quick')} onAction={quick} />;
+  }
+  if (filter.topic || filter.course || filter.ids?.length) {
+    return <EmptyState icon={Target} title={t('practice.noQuestionsTitle')} message={t('practice.noConceptBody')} actionLabel={t('practice.practiseAll')} onAction={() => go.practiceSession({}, true)} />;
+  }
+  if (filter.field) {
+    return <EmptyState icon={Target} title={t('practice.noQuestionsTitle')} message={t('practice.noAreaBody')} actionLabel={t('practice.practiseAll')} onAction={() => go.practiceSession({}, true)} />;
+  }
+  return <EmptyState icon={Target} title={t('practice.noQuestionsTitle')} message={t('practice.noneYet')} />;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  flex: { flex: 1 },
-  scroll: { paddingBottom: space.x4 },
-  sessionXp: { paddingHorizontal: space.md },
-  question: { padding: layout.screenPadding, paddingTop: space.xl, gap: space.md },
-  questionMeta: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  prompt: { marginBottom: space.sm },
-  options: { gap: space.sm + space.xxs },
-  bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, gap: space.xs },
-  resultActions: { flexDirection: 'row', gap: space.sm },
-  score: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.sm },
-  scoreBar: { marginVertical: space.xs },
-  level: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
-  levelBody: { flex: 1, gap: space.sm },
-  levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flexText: { flexShrink: 1 },
-  reviewHead: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
-  review: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  reviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
+  sessionXp: { paddingHorizontal: space.md },
+  scroll: { flexGrow: 1, paddingBottom: space.xxl },
+  question: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, gap: space.md, width: '100%', maxWidth: layout.maxTextWidth, alignSelf: 'center' },
+  concept: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },
+  instruction: { marginTop: -space.xs },
+  options: { gap: space.sm + space.xxs, marginTop: space.xs },
+  footer: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth },
 });

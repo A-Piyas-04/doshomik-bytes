@@ -16,16 +16,17 @@ import { localName } from './xp-text';
 const EMBLEM_SIZE = 112;
 
 /**
- * The level-up moment: a centred dialog with the new alias's emblem, which pops in once while one
- * burst of confetti rises from it. With reduced motion on, it simply appears. Mounted once at the
- * root; onXpGain opens it.
+ * The level-up moment: a centred dialog with the new alias's emblem, which springs in from small
+ * while one burst of confetti rises from it. With reduced motion on, it simply appears. Mounted
+ * once at the root; onXpGain opens it, and a practice session holds it until its results.
  *
  * Most people show their level's alias automatically, so the new one is already on their profile;
  * someone who picked another alias is offered the new one instead.
  */
 export function LevelUpCelebration() {
   const pending = useLevelUp((s) => s.pending);
-  if (!pending) return null;
+  const held = useLevelUp((s) => s.held);
+  if (!pending || held) return null;
   // Keyed by level, so a second level-up in a row plays again.
   return <Celebration key={pending.level} level={pending.level} title={pending.title} />;
 }
@@ -42,11 +43,12 @@ function Celebration({ level, title }: { level: number; title: TitleRef }) {
   // The emblem's centre in the panel, measured, so the burst starts there in either language.
   const [origin, setOrigin] = useState<number | null>(null);
 
-  const pop = useSharedValue(reduced ? 1 : 0.6);
+  // The badge's entrance: from small and a little turned, a spring to rest.
+  const pop = useSharedValue(reduced ? 1 : 0.4);
   useEffect(() => {
-    if (!reduced) pop.set(withDelay(60, withSpring(1, { damping: 9, stiffness: 180 })));
+    if (!reduced) pop.set(withDelay(80, withSpring(1, { damping: 9, stiffness: 170 })));
   }, [reduced, pop]);
-  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const popStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.get() * 1.6), transform: [{ scale: pop.get() }, { rotate: `${(1 - pop.get()) * -18}deg` }] }));
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(t('xp.levelUpA11y', { n: level, alias }));
@@ -88,7 +90,7 @@ function Celebration({ level, title }: { level: number; title: TitleRef }) {
             <View style={styles.actions}>
               {automatic ? (
                 <>
-                  <Button label={t('common.done')} block onPress={dismissLevelUp} />
+                  <Button label={t('learn.continueLearning')} block onPress={dismissLevelUp} />
                   <Button label={t('xp.seeProgress')} kind="ghost" block onPress={seeProgress} />
                 </>
               ) : (
