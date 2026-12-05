@@ -9,13 +9,11 @@ import { storage } from './storage';
  */
 export type Lang = 'en' | 'bn';
 export type ThemePreference = 'dark' | 'light' | 'system';
-export type HomePane = 'feed' | 'research';
 export type DevUser = 'admin' | 'learner1' | 'learner2';
 
 interface Prefs {
   lang: Lang;
   theme: ThemePreference;
-  homePane: HomePane;
   /** Development only: which seeded account the API should act as (x-dev-user). */
   devUser: DevUser | null;
   /** Recent Explore searches, newest first. */
@@ -47,15 +45,14 @@ function deviceLang(): Lang {
 const defaults = (): Prefs => ({
   lang: deviceLang(),
   theme: 'light', // the owner's colour theme is light-first; dark is a full alternative
-  homePane: 'feed',
   devUser: null,
   recentSearches: [],
   recentPaperSearches: [],
 });
 
 function persisted(state: PrefsStore): Prefs {
-  const { lang, theme, homePane, devUser, recentSearches, recentPaperSearches } = state;
-  return { lang, theme, homePane, devUser, recentSearches, recentPaperSearches };
+  const { lang, theme, devUser, recentSearches, recentPaperSearches } = state;
+  return { lang, theme, devUser, recentSearches, recentPaperSearches };
 }
 
 export const usePrefs = create<PrefsStore>((set, get) => ({

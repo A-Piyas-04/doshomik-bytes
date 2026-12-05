@@ -18,6 +18,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { byDay } from '../xp/xp-text';
+import { EDGE } from '@/ui/Raised';
 
 type Filter = 'all' | 'wrong' | 'right';
 
@@ -105,7 +106,7 @@ export function PracticeHistoryScreen() {
               ) : null}
             </View>
           ) : (
-            <View style={[{ backgroundColor: colors.surface, borderColor: colors.divider }, item.first ? styles.groupTop : null, item.last ? styles.groupBottom : null]}>
+            <View style={[{ backgroundColor: colors.surface, borderTopColor: colors.border, borderBottomColor: colors.edge }, item.first ? styles.groupTop : null, item.last ? styles.groupBottom : null]}>
               {!item.first ? <Divider inset={layout.screenPadding + MARK + space.md} /> : null}
               <AnswerRow entry={item.entry} expanded={open.has(item.key)} onToggle={() => toggle(item.key)} />
             </View>
@@ -200,7 +201,8 @@ const styles = StyleSheet.create({
   filter: { paddingHorizontal: layout.screenPadding, paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
   day: { flexDirection: 'row', alignItems: 'baseline', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
   groupTop: { borderTopWidth: StyleSheet.hairlineWidth },
-  groupBottom: { borderBottomWidth: StyleSheet.hairlineWidth },
+  // A day's answers are one white sheet: a hairline on top, the ledge under the last.
+  groupBottom: { borderBottomWidth: EDGE.bottom },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md + space.xxs },
   text: { flex: 1, gap: space.xs },
   details: { gap: space.md, paddingLeft: layout.screenPadding + MARK + space.md, paddingRight: layout.screenPadding, paddingBottom: space.lg },

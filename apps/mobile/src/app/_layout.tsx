@@ -40,6 +40,7 @@ function RootStack() {
         <Stack.Screen name="create" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="trail-editor" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="edit-profile" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="reels" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: '#000' } }} />
         <Stack.Screen name="reel/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
         <Stack.Screen name="viewer" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       </Stack>

@@ -8,7 +8,7 @@
 
 ## 0. Condensed context (paste this when you only have room for one paragraph)
 
-Doshomik Bytes (দশমিক বাইটস) is a bilingual Bangla/English mobile social-learning app for machine learning, AI and research: a short-form social feed whose content is educational rather than entertainment. Prototype v1 is Android-first, built with React Native + Expo + TypeScript, a Node.js API and one PostgreSQL database with 16 tables across four areas: Social, Learn, Practice and Research. Users post text, one image, or one reel (up to 90 seconds), follow people, like, comment and reply. They learn from short learn items and team-made courses, practise MCQ and short-answer questions by topic, and read structured summaries of research papers with a "Learn first" list, a saved/reading/completed tracker, a starting roadmap per field and a discussion thread. The app has five tabs (Home with Feed and Research sub-tabs, Learn with Practice inside, Explore, Reels, Profile); Create, the language switch and Notifications sit in Home's header. The UI follows mainstream social-app conventions users already know from Instagram-class apps: a fixed bottom tab bar, a full-screen vertical swipe reel viewer, bottom sheets for secondary actions, double-tap to like and pull-to-refresh, so navigation needs no learning. The visual identity is our own (our palette, our wordmark, our icon set): we borrow the *interaction patterns*, never the *branding*. Light-first in the owner's colour theme (dark available), Bangla-first typography, fast on cheap Android phones and slow networks.
+Doshomik Bytes (দশমিক বাইটস) is a bilingual Bangla/English mobile social-learning app for machine learning, AI and research: a short-form social feed whose content is educational rather than entertainment. Prototype v1 is Android-first, built with React Native + Expo + TypeScript, a Node.js API and one PostgreSQL database with 16 tables across four areas: Social, Learn, Practice and Research. Users post text, one image, or one reel (up to 90 seconds), follow people, like, comment and reply. They learn from short learn items and team-made courses, practise MCQ and short-answer questions by topic, and read structured summaries of research papers with a "Learn first" list, a saved/reading/completed tracker, a starting roadmap per field and a discussion thread. The app has five tabs (Home, Learn with Practice inside, Explore, Research, Profile); Create, Reels and Notifications sit in Home's header; the language is chosen in Settings. The UI follows mainstream social-app conventions users already know from Instagram-class apps: a fixed bottom tab bar, a full-screen vertical swipe reel viewer, bottom sheets for secondary actions, double-tap to like and pull-to-refresh, so navigation needs no learning. The visual identity is our own (our palette, our wordmark, our icon set): we borrow the *interaction patterns*, never the *branding*. Light-first in the owner's colour theme (dark available), Bangla-first typography, fast on cheap Android phones and slow networks.
 
 ---
 
@@ -93,36 +93,34 @@ So layout, navigation, gestures, affordance placement and information density sh
 
 ### 2.2 Information architecture
 
-> Updated 26 Nov 2026 to the owner's frontend brief (it replaces the earlier five-tab layout). Decisions and the full Research design: [`frontend-implementation-notes.md`](frontend-implementation-notes.md).
+> Updated 26 Nov 2026 to the owner's frontend brief (it replaces the earlier five-tab layout), and on 5 Dec 2026: Research moved from a Home sub-tab into the tab bar, in Reels' place, and Reels became a page opened from Home's header. Decisions and the full Research design: [`frontend-implementation-notes.md`](frontend-implementation-notes.md) (§18 for the 5 Dec change).
 
-**Five fixed bottom tabs. Home has its own header and two sub-tabs:**
+**Five fixed bottom tabs. Home has its own header and holds the feed only:**
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│  (+)            Doshomik. (wordmark)       [বাং|EN]  Bell  │  ← Home header
-│               Feed               Research                  │  ← Home sub-tabs
+│  (+)                 Doshomik. (wordmark)       Reels  Bell │  ← Home header
 ├────────────────────────────────────────────────────────────┤
 │                         CONTENT                            │
 ├────────────────────────────────────────────────────────────┤
-│   Home      Learn      Explore      Reels      Profile     │  ← tab bar
+│   Home      Learn      Explore     Research     Profile    │  ← tab bar
 └────────────────────────────────────────────────────────────┘
 ```
 
-- **Home › Feed** — posts (text, image, reel) from people you follow, newest first. Reels show a poster that opens the full-screen viewer. With few follows, "Suggested for you" and a way into Research.
-- **Home › Research** — the main attraction: your desk (one contextual row: Up next, this month, pick your fields, or start a roadmap), reading paths (Roadmaps, Trails), then papers by area with search. Pushes Paper, Learn first, Roadmaps, Trails, Trail, Library.
+- **Home** — the feed: posts (text, image, reel) from people you follow, newest first. Reels show a poster that opens the full-screen viewer. With few follows, "Suggested for you" and a way into Research.
+- **Research** — the main attraction: your desk (one contextual row: Up next, this month, pick your fields, or start a roadmap), reading paths (Roadmaps, Trails), then papers by area; paper search in the tab's header. Pushes Paper, Learn first, Roadmaps, Trails, Trail, Library.
 - **Learn** — the level and XP in the header (opens Progress), then `Study · Practice`. Study has its own tabs, `Courses · External free · Concepts`. The areas (ML fundamentals, Deep learning, Computer vision, Transformers, LLMs) are a **filter**, not tabs: a funnel button on each bar, with 'Showing <area> · Clear' under it while one is on. Courses: the next step (one ink block) and our courses; External free: free courses on other sites (1 XP for "I finished this", self-reported). Practice: accuracy and streak, a set of 10 questions (by area or Random), named quizzes (scored on the server), history. Redesigned 29 Nov 2026: [frontend notes §8](frontend-implementation-notes.md#8-learn-and-xp-redesign-29-nov-2026).
 - **Explore** — one search box for people, papers, lessons, courses, topics and posts (results in Top · Papers · Learn · People · Posts); while not searching, a grid of posts filtered by area.
-- **Reels** — reel posts only, full-height vertical paging; the tab bar stays.
-- **Profile** — avatar, name, bio, counts, Edit profile or Follow, then `Posts · Research` (reading counts and published trails). Settings from the gear.
-- **Header: Create (+)** — a sheet: `Text · Image · Reel`, each a full-screen flow. **Language switch** — EN/বাং for the whole app. **Bell** — notifications with an unread dot.
+- **Profile** — avatar, name, bio, counts, Edit profile or Follow, then `Posts · Research` (reading counts and published trails). Settings from the gear: the app language (English/বাংলা, the only place to change it) and theme first.
+- **Header: Create (+)** — a sheet: `Text · Image · Reel`, each a full-screen flow. **Reels** — the reels feed, a full-screen page of its own over the tabs (reel posts only, vertical paging, Back at the top left). **Bell** — notifications with an unread dot.
 
-The tab bar has labels; the active tab gets a filled icon, full-strength label and a small amber dot. Tapping the active tab returns its stack to the top. It is hidden only under full-screen screens (create flows, trail editor, edit profile, the single-reel viewer, the image viewer).
+The tab bar has labels; the active tab gets a filled icon and a full-strength label. Tapping the active tab returns its stack to the top. It is hidden only under full-screen screens (create flows, trail editor, edit profile, the reels feed, the single-reel viewer, the image viewer, a practice session).
 
 **Pushed screens**, shared by every tab's stack: Paper, Learn first, Roadmaps, Trails, Trail, Library, Paper search, Course (ours, or a free outside course), Lesson, Topic, Practice, Practice session, Practice history, Progress, XP history, Post, Comments, Profile, Notifications, Settings.
 
 ### 2.3 Visual language
 
-**Light-first**, in the owner's direction of 5 Dec 2026: "white, a teal bluish colour and a yellow", made clear and apparent. Ink `#151820`, teal-blue `#0B7A8C`, bright teal `#2BB3C0`, deep teal `#0F4C5C`, amber `#EBA10A`, Practice yellow `#F3C55B`, snow `#F0F4F6`. A cool near-white page, pure white surfaces, ink text, teal-blue for actions and progress, amber for XP and reward, yellow for practice and exams. Nothing is beige: it replaced the 30 Nov cream palette (cream `#F1E0C5`, deep teal `#285763`, gold `#D2A452`), which the owner found dull. White blocks are lifted off the page by a cool-grey 3 dp ledge (`edge`), never by a shadow. Dark is a full first-class theme on the ink, with snow text and the bright teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
+**Light-first**, in the owner's direction of 5 Dec 2026: "white, a teal bluish colour and a yellow", made clear and apparent. Ink `#151820`, teal-blue `#0B7A8C`, bright teal `#2BB3C0`, deep teal `#0F4C5C`, amber `#EBA10A`, Practice yellow `#F3C55B`, snow `#F0F4F6`. A cool near-white page, pure white surfaces, ink text, teal-blue for actions and progress, amber for XP and reward, yellow for practice and exams. Nothing is beige: it replaced the 30 Nov cream palette (cream `#F1E0C5`, deep teal `#285763`, gold `#D2A452`), which the owner found dull. Depth is one language on every screen, never a shadow: white blocks stand on a cool-grey 3 dp ledge (`edge`), coloured blocks on a 4 dp ledge in a deeper shade of their own colour, filled buttons on a 3 dp ledge that presses in, and an area's colour washes across its sheets and detail-page heads (`ui/Raised.tsx`, `ui/Wash.tsx`; frontend notes §19). Dark is a full first-class theme on the ink, with snow text and the bright teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
 
 **Energy comes from the five learn areas.** Each area owns one vivid colour, and that colour follows its content everywhere: area chips, the feed's area circles, text posts set on a colour block, Explore tiles, course covers, the paper screen's header, the roadmap header. The chrome stays calm (grey page, white cards, ink text); the content is what is colourful. This is the owner's "Instagram formula for education": the page should pull people in, never read like a dull professional network.
 
@@ -140,16 +138,22 @@ text          #151820   // ink
 textSecondary #46505A
 textTertiary  #626C76
 accent        #0B7A8C   // teal-blue: primary actions, links, progress, done
+accentEdge    #075E6B   // the ledge under a teal fill (primary button)
 accentWash    #DDF1F3   // pale teal wash
 highlight     #EBA10A   // amber: XP, levels, reward marks
 highlightWash #FFF3D6
 highlightText #8A5A00   // amber for text on light (readable)
 practice      #F3C55B   // yellow: practice and exams, ink on it (softened from #F6B829)
+practiceEdge  #D9A23A   // the ledge under a yellow block or button
 inverse       #151820   // ink: the Up next block (text in white)
+inkFace       #262D3A   // a raised ink control (slate, lifted so its ledge shows); same in dark
+inkEdge       #07090D   // its near-black ledge; same in dark
+bannerFace    #262D3A   // the raised Continue tile's face (dark: #0F4C5C)
+bannerEdge    #07090D   // its ledge (dark: #062A33)
 
 // Dark theme
 bg #151820 · surface #1D2229 · elevated #272D35 · border #2F3640 · edge #3A424D
-text #EEF2F4 · accent #2BB3C0 · highlight #F0B23A · Up next block #0F4C5C
+text #EEF2F4 · accent #2BB3C0 (ledge #178692) · highlight #F0B23A · practice #E2B45A (ledge #A87F30) · Up next block #0F4C5C
 
 // Semantic
 like #E5484D · danger #D33A40 · alert (unread dot) #EF5350

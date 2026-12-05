@@ -10,24 +10,24 @@
  *    `/post/[id]`, `/paper/[id]` and `/course/[id]`.
  *
  * 2. **Cold starts → the right tab.** Shared screens exist in every tab's stack
- *    (`(tabs)/(home,learn,explore,reels,profile)/`). A path like `/paper/123` matches all five,
+ *    (`(tabs)/(home,learn,explore,research,profile)/`). A path like `/paper/123` matches all five,
  *    and without a current tab Expo Router takes the first in its sort order (Explore). On a cold
  *    start the link is pinned to the tab the content belongs to, so Back lands somewhere that
- *    makes sense (a paper → Home, which holds Research; a lesson → Learn). While the app is
+ *    makes sense (a paper → Research; a lesson → Learn). While the app is
  *    running, links stay unpinned and open in the current tab, like any in-app push.
  */
 
-type Tab = '(home)' | '(learn)' | '(profile)';
+type Tab = '(home)' | '(learn)' | '(research)' | '(profile)';
 
 /** The tab a shared screen opens in on a cold start, by the route's first segment. */
 const HOME_TAB: Record<string, Tab> = {
-  // Research lives in Home.
-  paper: '(home)',
-  'paper-search': '(home)',
-  roadmaps: '(home)',
-  trails: '(home)',
-  trail: '(home)',
-  library: '(home)',
+  // Research has its own tab (5 Dec 2026; it was a pane of Home).
+  paper: '(research)',
+  'paper-search': '(research)',
+  roadmaps: '(research)',
+  trails: '(research)',
+  trail: '(research)',
+  library: '(research)',
   // Social.
   post: '(home)',
   comments: '(home)',

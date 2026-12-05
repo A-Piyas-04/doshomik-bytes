@@ -13,11 +13,15 @@ export interface SegmentOption<T extends string> {
 
 const HEIGHT = 36;
 const PAD = 2;
+/** The thumb's ledge: smaller than a sheet's 3 dp, to suit a 32 dp control. */
+const THUMB_LEDGE = 2;
 
 /**
  * A segmented control for a setting with two or three values (language, theme): equal segments on
- * a track, and a raised thumb that slides to the chosen one. The same shape as the language switch
- * in Home's header. For filters over a list, use chips; for sections of a screen, `SegmentedTabs`.
+ * a track, and a raised thumb that slides to the chosen one. The thumb stands on a 2 dp ledge in
+ * the `edge` grey, the app's one depth cue at the size of a control, never a shadow. The same shape
+ * as the language switch in Home's header. For filters over a list, use chips; for sections of a
+ * screen, `SegmentedTabs`.
  */
 export function Segmented<T extends string>({ options, value, onChange, label, style }: { options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; style?: StyleProp<ViewStyle> }) {
   const { scheme, colors } = useTheme();
@@ -43,7 +47,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.track, { backgroundColor: track }, style]}
     >
-      {segment > 0 ? <Animated.View style={[styles.thumb, { width: segment, backgroundColor: raised }, thumb]} /> : null}
+      {segment > 0 ? <Animated.View style={[styles.thumb, { width: segment, backgroundColor: raised, borderBottomColor: colors.edge }, thumb]} /> : null}
       {options.map((option) => {
         const on = option.value === value;
         return (
@@ -68,6 +72,6 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
 
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', height: HEIGHT, padding: PAD, borderRadius: radius.sm },
-  thumb: { position: 'absolute', top: PAD, left: PAD, bottom: PAD, borderRadius: radius.sm - PAD },
+  thumb: { position: 'absolute', top: PAD, left: PAD, bottom: PAD, borderRadius: radius.sm - PAD, borderBottomWidth: THUMB_LEDGE },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

@@ -53,15 +53,13 @@ export const bn: Record<MessageKey, string> = {
   'tab.home': 'হোম',
   'tab.learn': 'শিখুন',
   'tab.explore': 'এক্সপ্লোর',
+  'tab.research': 'রিসার্চ',
   'tab.reels': 'রিলস',
   'tab.profile': 'প্রোফাইল',
   'header.create': 'পোস্ট তৈরি করুন',
+  'header.reels': 'রিলস',
   'header.notifications': 'নোটিফিকেশন',
   'header.notificationsUnread': 'নোটিফিকেশন, {n}টি অপঠিত',
-  'header.langToggle': 'EN',
-  'header.langToggleLabel': 'অ্যাপটি ইংরেজিতে দেখুন',
-  'home.feed': 'ফিড',
-  'home.research': 'রিসার্চ',
 
   // ----- Feed and posts -----
   'feed.emptyTitle': 'আপনার ফিড এখনো ফাঁকা',

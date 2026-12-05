@@ -13,10 +13,15 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { Wash } from '@/ui/Wash';
+import { useArea } from '@/theme/area';
 import { AreaName, ExamRow, LessonRow, ROW_TEXT_INSET } from './rows';
 import { Heading, Rows } from './Section';
 
-/** A concept: what it is, its lessons and its quizzes, and practice on it. */
+/**
+ * A concept: what it is (its head washed in its area's colour, fading into the page, as a course's
+ * is), its lessons and its exams on sheets, and practice on it.
+ */
 export function TopicScreen({ slug }: { slug: string }) {
   const t = useT();
   const colors = useColors();
@@ -25,6 +30,7 @@ export function TopicScreen({ slug }: { slug: string }) {
   // Offer practice only when the concept has questions (from the cached list of practisable concepts).
   const practisable = usePracticeTopics().data?.some((topic) => topic.slug === slug);
   const [expanded, setExpanded] = useState(false);
+  const area = useArea(topic.data?.field?.slug);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -34,6 +40,7 @@ export function TopicScreen({ slug }: { slug: string }) {
       {topic.data ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.intro}>
+            <Wash color={area.solid} until={1} />
             <AreaName slug={topic.data.field?.slug} variant="label" />
             <AppText variant="display" accessibilityRole="header">
               {topic.data.name}
@@ -84,6 +91,7 @@ export function TopicScreen({ slug }: { slug: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, gap: space.sm },
+  // The area's colour washes down the head and fades into the page.
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, gap: space.sm, overflow: 'hidden' },
   practice: { alignSelf: 'flex-start', marginTop: space.sm },
 });

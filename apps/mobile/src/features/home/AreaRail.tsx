@@ -7,7 +7,7 @@ import { useAreaPalette } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { SheetGap } from '@/ui/Raised';
+import { EDGE } from '@/ui/Raised';
 import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName, shortFieldName } from '../fields';
@@ -22,7 +22,8 @@ const CIRCLE = 58;
 /**
  * The learn areas as a row of coloured circles at the top of the feed, where a social app shows
  * stories. One tap opens Explore on that area. Every glyph is the bold outline at 24 dp, so the
- * five read as one set; the ring is a thin line in the area's colour.
+ * five read as one set; the ring is a thin line in the area's colour. The rail is the feed's first
+ * sheet: it ends on the 3 dp ledge, and the feed lays the page under it (FeedPane).
  */
 export function AreaRail() {
   const lang = useLang();
@@ -31,15 +32,12 @@ export function AreaRail() {
   const palette = useAreaPalette();
   if (!fields.data?.length) return null;
   return (
-    <View>
-      <View style={{ backgroundColor: colors.surface }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={styles.row}>
-          {fields.data.map((field) => (
-            <AreaItem key={field.slug} slug={field.slug} name={fieldName(field, lang)} short={shortFieldName(field, lang)} color={palette(field.slug)} />
-          ))}
-        </ScrollView>
-      </View>
-      <SheetGap />
+    <View style={[styles.sheet, { backgroundColor: colors.surface, borderBottomColor: colors.edge }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={styles.row}>
+        {fields.data.map((field) => (
+          <AreaItem key={field.slug} slug={field.slug} name={fieldName(field, lang)} short={shortFieldName(field, lang)} color={palette(field.slug)} />
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -61,6 +59,8 @@ function AreaItem({ slug, name, short, color }: { slug: string; name: string; sh
 }
 
 const styles = StyleSheet.create({
+  // Home's header draws the hairline above it.
+  sheet: { borderBottomWidth: EDGE.bottom },
   // The first ring starts at the 16 dp edge, and the last one ends as far from the other.
   row: { paddingHorizontal: layout.screenPadding - (ITEM - RING) / 2, paddingTop: space.md, paddingBottom: space.md, gap: space.sm },
   item: { width: ITEM, alignItems: 'center', gap: space.sm },

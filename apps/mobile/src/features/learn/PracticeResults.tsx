@@ -39,6 +39,9 @@ function verdict(share: number): { head: MessageKey; body: MessageKey } {
  * missed), and every answer, folded away until asked for. The footer leads with Review mistakes
  * when there are any, else Practise again.
  *
+ * The score and the level each sit on a raised panel, like every block on the page (owner, 5 Dec
+ * 2026: one depth language everywhere).
+ *
  * An exam (`run` is set) ends the same way, but says passed or not against the pass mark, draws
  * the score against it (the tick on the bar), and opens every answer with its explanation, since
  * the answers weren't checked one by one. Short of the pass mark with nothing missed to review
@@ -81,41 +84,43 @@ export function PracticeResults({
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={title} leading="close" />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Animated.View entering={FadeIn.duration(220)} style={styles.score}>
-          <AppText variant="label" weight="semibold" tone="textSecondary">
-            {exam ? t('exam.complete') : t('practice.sessionComplete')}
-          </AppText>
-          <View style={styles.figure} accessible accessibilityLabel={t('practice.score', { c: correct, t: total })}>
-            <AppText variant="stat">{shown}</AppText>
-            <AppText variant="title" tone="textSecondary">{`/ ${total}`}</AppText>
-          </View>
-          <AppText variant="bodyStrong">{t('practice.tally', { right: correct, review })}</AppText>
-          {run ? (
-            <>
-              <View style={styles.scoreBar}>
-                <ScoreBar share={share} passPercent={run.pass_percent} passed={run.passed} from={0} delay={200} />
-              </View>
-              <View style={styles.examVerdict}>
-                {run.passed ? <CheckCircle size={24} weight="fill" color={colors.accent} /> : null}
-                <AppText variant="headline" accessibilityRole="header" style={styles.flex}>
-                  {run.passed ? t('exam.resultPassed') : t('exam.resultNotPassed')}
+        <Animated.View entering={FadeIn.duration(220)} style={styles.scoreWrap}>
+          <Raised style={styles.score}>
+            <AppText variant="label" weight="semibold" tone="textSecondary">
+              {exam ? t('exam.complete') : t('practice.sessionComplete')}
+            </AppText>
+            <View style={styles.figure} accessible accessibilityLabel={t('practice.score', { c: correct, t: total })}>
+              <AppText variant="stat">{shown}</AppText>
+              <AppText variant="title" tone="textSecondary">{`/ ${total}`}</AppText>
+            </View>
+            <AppText variant="bodyStrong">{t('practice.tally', { right: correct, review })}</AppText>
+            {run ? (
+              <>
+                <View style={styles.scoreBar}>
+                  <ScoreBar share={share} passPercent={run.pass_percent} passed={run.passed} from={0} delay={200} />
+                </View>
+                <View style={styles.examVerdict}>
+                  {run.passed ? <CheckCircle size={24} weight="fill" color={colors.accent} /> : null}
+                  <AppText variant="headline" accessibilityRole="header" style={styles.flex}>
+                    {run.passed ? t('exam.resultPassed') : t('exam.resultNotPassed')}
+                  </AppText>
+                </View>
+                <AppText variant="reading" tone="textSecondary">
+                  {t(run.passed ? 'exam.resultPassedBody' : 'exam.resultNotPassedBody', { got: Math.round(share * 100), need: run.pass_percent })}
                 </AppText>
-              </View>
-              <AppText variant="reading" tone="textSecondary">
-                {t(run.passed ? 'exam.resultPassedBody' : 'exam.resultNotPassedBody', { got: Math.round(share * 100), need: run.pass_percent })}
-              </AppText>
-            </>
-          ) : (
-            <>
-              <ProgressBar value={share} from={0} delay={200} style={styles.scoreBar} />
-              <AppText variant="headline" accessibilityRole="header" style={styles.verdict}>
-                {t(head)}
-              </AppText>
-              <AppText variant="reading" tone="textSecondary">
-                {t(body)}
-              </AppText>
-            </>
-          )}
+              </>
+            ) : (
+              <>
+                <ProgressBar value={share} from={0} delay={200} style={styles.scoreBar} />
+                <AppText variant="headline" accessibilityRole="header" style={styles.verdict}>
+                  {t(head)}
+                </AppText>
+                <AppText variant="reading" tone="textSecondary">
+                  {t(body)}
+                </AppText>
+              </>
+            )}
+          </Raised>
         </Animated.View>
 
         <LevelLine sessionXp={sessionXp} startXp={startXp} />
@@ -165,7 +170,7 @@ export function PracticeResults({
           ) : null}
         </View>
       </ScrollView>
-      <View style={[styles.footer, { backgroundColor: colors.bg, borderTopColor: colors.divider, paddingBottom: Math.max(insets.bottom, space.md) }]}>
+      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, space.md) }]}>
         {missed.length ? (
           <Button
             size="lg"
@@ -205,19 +210,21 @@ function LevelLine({ sessionXp, startXp }: { sessionXp: number; startXp: MyXp | 
   const level = xp.data.level;
   const from = startXp && startXp.level.level === level.level ? startXp.progress : 0;
   return (
-    <Animated.View entering={FadeInDown.delay(80).duration(220)} style={styles.level}>
-      <Emblem slug={level.title.slug} level={level.level} size={44} />
-      <View style={styles.levelBody}>
-        <View style={styles.levelLine}>
-          <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
-            {sessionXp > 0 ? t('practice.xpEarned', { n: sessionXp }) : t('xp.levelN', { n: level.level })}
-          </AppText>
-          <AppText variant="label" tone="textSecondary" numberOfLines={1} style={styles.flexText}>
-            {xp.data.next_level ? t('xp.toNext', { n: xp.data.next_level.xp_to_go, level: xp.data.next_level.level }) : t('xp.topLevel')}
-          </AppText>
+    <Animated.View entering={FadeInDown.delay(80).duration(220)} style={styles.levelWrap}>
+      <Raised style={styles.level}>
+        <Emblem slug={level.title.slug} level={level.level} size={44} />
+        <View style={styles.levelBody}>
+          <View style={styles.levelLine}>
+            <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
+              {sessionXp > 0 ? t('practice.xpEarned', { n: sessionXp }) : t('xp.levelN', { n: level.level })}
+            </AppText>
+            <AppText variant="label" tone="textSecondary" numberOfLines={1} style={styles.flexText}>
+              {xp.data.next_level ? t('xp.toNext', { n: xp.data.next_level.xp_to_go, level: xp.data.next_level.level }) : t('xp.topLevel')}
+            </AppText>
+          </View>
+          <ProgressBar value={xp.data.progress} from={from} delay={300} color={colors.highlight} />
         </View>
-        <ProgressBar value={xp.data.progress} from={from} delay={300} color={colors.highlight} />
-      </View>
+      </Raised>
     </Animated.View>
   );
 }
@@ -291,12 +298,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flexText: { flexShrink: 1 },
   scroll: { paddingBottom: space.x4, width: '100%', maxWidth: layout.maxTextWidth, alignSelf: 'center' },
-  score: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, gap: space.xs },
+  scoreWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl },
+  score: { padding: space.lg, gap: space.xs },
   figure: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginTop: space.xs },
   scoreBar: { marginTop: space.sm, marginBottom: space.md },
   verdict: { marginTop: space.xs },
   examVerdict: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
-  level: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, marginTop: space.xxl },
+  levelWrap: { paddingHorizontal: layout.screenPadding, paddingTop: space.md },
+  level: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   levelBody: { flex: 1, gap: space.sm },
   levelLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   section: { paddingHorizontal: layout.screenPadding, paddingTop: space.x3, gap: space.xs },

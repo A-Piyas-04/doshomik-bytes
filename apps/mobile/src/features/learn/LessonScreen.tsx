@@ -21,6 +21,7 @@ import { HtmlLesson } from './HtmlLesson';
 import { KIND_LABEL } from './kinds';
 import { EndMark, LessonHeader, LessonNavigation } from './LessonParts';
 import { LessonVideo } from './LessonVideo';
+import { EDGE } from '@/ui/Raised';
 
 /** True when the URL is a file a player can stream (our HLS, or an mp4 link). */
 const playable = (url: string) => /\.(m3u8|mp4|webm|mov)(\?|$)/i.test(url);
@@ -118,7 +119,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
           )}
         </Animated.View>
       </ScrollView>
-      <View style={[styles.bar, { borderTopColor: colors.divider }]}>
+      <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         {inCourse ? (
           <LessonNavigation
             step={step!}
@@ -182,9 +183,9 @@ function Media({ item }: { item: LearnItem }) {
     const aspect = item.media?.width && item.media.height ? item.media.width / item.media.height : 16 / 9;
     return <LessonVideo uri={source} poster={item.media?.thumbnail_url ?? null} aspect={aspect} />;
   }
-  // An outside video page (YouTube, Coursera…): open it where it lives.
+  // An outside video page (YouTube, Coursera…): open it where it lives, from a raised panel.
   return (
-    <View style={[styles.external, { borderColor: colors.divider, backgroundColor: colors.bg }]}>
+    <View style={[styles.external, { borderColor: colors.edge, backgroundColor: colors.bg }]}>
       <PlayCircle size={32} color={colors.textSecondary} />
       <AppText variant="body" tone="textSecondary" style={styles.flex} numberOfLines={1}>
         {hostOf(source)}
@@ -209,7 +210,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     marginHorizontal: layout.screenPadding,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: EDGE.side,
+    borderBottomWidth: EDGE.bottom,
     borderRadius: radius.md,
     padding: space.md,
   },

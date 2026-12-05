@@ -18,8 +18,8 @@ import { EmptyState } from '@/ui/States';
 import { PaperRow } from './PaperRow';
 import { STEP_LABEL } from './ReadingDots';
 import { CardGap } from './ResearchHome';
-import { SurfaceDivider, TrailRow } from './TrailsScreen';
-import { EDGE } from '@/ui/Raised';
+import { TrailRow } from './TrailsScreen';
+import { Sheet } from '@/ui/Raised';
 
 type Tab = 'saved' | 'read' | 'trails';
 
@@ -36,7 +36,7 @@ export function LibraryScreen() {
   const toggleSave = useToggleSave();
   const onSave = useCallback((id: string, save: boolean) => toggleSave.mutate({ id, save }), [toggleSave]);
   const renderPaper = useCallback(({ item }: { item: PaperCard }) => <PaperRow paper={item} onOpen={go.paper} onToggleSave={onSave} />, [onSave]);
-  const renderTrail = useCallback(({ item }: { item: Trail }) => <TrailRow trail={item} showStatus />, []);
+  const renderTrail = useCallback(({ item }: { item: Trail }) => <TrailRow trail={item} showStatus variant="card" />, []);
 
   const options = useMemo(
     () => [
@@ -49,11 +49,11 @@ export function LibraryScreen() {
 
   const header = (
     <View>
-      <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+      <Sheet style={styles.stats}>
         <StatColumn title={t('lib.thisMonth')} counts={stats.data?.this_month} />
         <View style={[styles.statRule, { backgroundColor: colors.divider }]} />
         <StatColumn title={t('lib.allTime')} counts={stats.data?.total} />
-      </View>
+      </Sheet>
       <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />
     </View>
   );
@@ -68,7 +68,7 @@ export function LibraryScreen() {
           renderItem={renderTrail}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={header}
-          ItemSeparatorComponent={SurfaceDivider}
+          ItemSeparatorComponent={CardGap}
           ListEmptyComponent={trails.isPending ? <RowsSkeleton rows={2} /> : <EmptyState icon={Path} message={t('lib.trailsEmpty')} actionLabel={t('trails.new')} onAction={() => go.newTrail()} />}
           onEndReached={trails.loadMore}
           ListFooterComponent={<ListFooter loading={trails.isFetchingNextPage} />}
@@ -123,7 +123,7 @@ function StatColumn({ title, counts }: { title: string; counts?: { explored: num
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  stats: { flexDirection: 'row', marginTop: space.md, paddingVertical: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  stats: { flexDirection: 'row', marginTop: space.md, paddingVertical: space.lg },
   statColumn: { flex: 1, paddingHorizontal: layout.screenPadding, gap: space.xs },
   statRule: { width: StyleSheet.hairlineWidth },
   statRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },

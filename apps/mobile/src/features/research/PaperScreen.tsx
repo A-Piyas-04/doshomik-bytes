@@ -21,7 +21,8 @@ import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { go } from '@/shell/nav';
 import { AreaGlyph, fieldName } from '../fields';
-import { useArea, useWash } from '@/theme/area';
+import { useArea, useWashBlock } from '@/theme/area';
+import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { StatusBar } from 'expo-status-bar';
 import { AddToTrailSheet } from './AddToTrailSheet';
 import { DotMeter } from './DotMeter';
@@ -33,10 +34,13 @@ import { ReadingSheet } from './ReadingSheet';
 type Tab = 'summary' | 'connections' | 'discussion';
 
 /**
- * The paper: one scrolling page in layers. First what it is (meta, title, authors), then the
- * question it asks, then the one prominent secondary action, "Before you read". Below, three
- * in-page tabs keep the rest out of the way: Summary, Connections, Discussion. The bar at the
- * bottom holds the primary action (open the paper) and the reading tracker.
+ * The paper: one scrolling page in layers. First what it is (meta, title, authors) on a block
+ * washed in the paper's area colour, which carries on from the header and ends on a 4 dp ledge of
+ * the same colour, deeper (owner, 5 Dec 2026: blocks read as raised, no shadow). Then the question
+ * it asks, then the one prominent secondary action, "Before you read", as a raised card. Below,
+ * three in-page tabs keep the rest out of the way: Summary, Connections, Discussion; the reading
+ * itself stays calm on the white page. The bar at the bottom holds the primary action (open the
+ * paper) and the reading tracker, both raised.
  */
 export function PaperScreen({ id }: { id: string }) {
   const t = useT();
@@ -45,9 +49,9 @@ export function PaperScreen({ id }: { id: string }) {
   const paper = usePaper(id);
   const learnFirst = useLearnFirst(id);
   const area = useArea(paper.data?.field.slug);
-  const wash = useWash();
+  const washBlock = useWashBlock();
   const { scheme } = useTheme();
-  const heroBg = wash(area.solid);
+  const { face: heroBg, edge: heroEdge } = washBlock(area.solid);
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
   const markRead = useMarkRead(id);
@@ -138,7 +142,7 @@ export function PaperScreen({ id }: { id: string }) {
       />
       <ScrollView stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={{ paddingBottom: space.x4 }}>
         <View>
-        <View style={[styles.hero, { backgroundColor: heroBg }]}>
+        <View style={[styles.hero, { backgroundColor: heroBg, borderBottomColor: heroEdge }]}>
           <View style={styles.metaLine}>
             <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
               <AreaGlyph slug={data.field.slug} size={13} weight="fill" color={area.ink} />
@@ -238,7 +242,8 @@ export function PaperScreen({ id }: { id: string }) {
 
           {/* The one prominent secondary action: get ready to read. */}
           {lf && lf.total > 0 ? (
-            <Tap feedback="fill" onPress={() => go.learnFirst(id)} style={[styles.ready, { borderColor: colors.border }]} accessibilityHint={t('lf.title')}>
+            <View style={styles.readyWrap}>
+            <RaisedTap onPress={() => go.learnFirst(id)} style={styles.ready} accessibilityHint={t('lf.title')}>
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{t('paper.beforeRead')}</AppText>
                 <View style={styles.readyMeter}>
@@ -249,7 +254,8 @@ export function PaperScreen({ id }: { id: string }) {
                 </View>
               </View>
               <CaretRight size={18} color={colors.textTertiary} />
-            </Tap>
+            </RaisedTap>
+            </View>
           ) : null}
         </View>
         </View>
@@ -266,23 +272,24 @@ export function PaperScreen({ id }: { id: string }) {
       <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>
         <Button label={t('paper.openPaper')} trailingIcon={ArrowUpRight} onPress={() => void openExternal(data.links.open_url)} style={styles.flex} accessibilityHint={t('common.opensOutside')} />
         {step > 0 ? (
-          <Tap
+          <RaisedTap
             onPress={() => setReadingOpen(true)}
-            style={[styles.tracker, { borderColor: colors.border, backgroundColor: colors.bg }]}
+            face={colors.bg}
+            style={styles.tracker}
             accessibilityLabel={`${t('reading.title')}: ${t(STEP_LABEL[step as 1 | 2 | 3])}`}
           >
             <ReadingDots step={step} />
             <AppText variant="label" weight="semibold" tone="accent">
               {t(STEP_LABEL[step as 1 | 2 | 3])}
             </AppText>
-          </Tap>
+          </RaisedTap>
         ) : (
-          <Tap onPress={() => markRead.mutate()} style={[styles.tracker, { borderColor: colors.border, backgroundColor: colors.bg }]} accessibilityLabel={t('paper.markRead')}>
+          <RaisedTap onPress={() => markRead.mutate()} face={colors.bg} style={styles.tracker} accessibilityLabel={t('paper.markRead')}>
             <ReadingDots step={0} />
             <AppText variant="label" weight="semibold">
               {t('paper.markRead')}
             </AppText>
-          </Tap>
+          </RaisedTap>
         )}
       </View>
 
@@ -313,7 +320,8 @@ function PaperSkeleton() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm },
+  // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
+  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
   below: { paddingHorizontal: layout.screenPadding, paddingBottom: space.lg },
   areaPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
@@ -324,10 +332,14 @@ const styles = StyleSheet.create({
   langSwitch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.sm, padding: 2 },
   langOption: { paddingHorizontal: space.md, height: 28, justifyContent: 'center', borderRadius: radius.xs },
   more: { alignSelf: 'flex-start' },
-  ready: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderWidth: 1, borderRadius: radius.md, padding: space.lg, marginTop: space.lg },
+  // The space above sits on a wrapper: a pressed RaisedTap owns its own top margin.
+  readyWrap: { marginTop: space.lg },
+  ready: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   readyMeter: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
   bar: { flexDirection: 'row', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  tracker: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 44, paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1 },
+  // No fixed height: it stretches to the bar's row (the 44 dp button beside it), so pressing it in
+  // never moves the bar.
+  tracker: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.sm },
   skeleton: { padding: layout.screenPadding, gap: space.md },
   skeletonGap: { marginTop: space.lg },
 });

@@ -11,6 +11,7 @@ import { AppText } from '@/ui/AppText';
 import { ArrowRight, Play, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
+import { block } from '@/ui/Raised';
 
 // The top of the Learn tab (5 Dec 2026, from the owner's design): two tiles side by side. The ink
 // one picks up the course you're in; the yellow one opens Practice, which used to be a tab of
@@ -130,7 +131,7 @@ function TileShell({ tone, onPress, label, children }: { tone: 'banner' | 'pract
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  const fill = tone === 'banner' ? { backgroundColor: colors.bannerFace, borderColor: colors.bannerEdge } : { backgroundColor: colors.practice, borderColor: colors.practiceEdge };
+  const fill = tone === 'banner' ? block(colors.bannerFace, colors.bannerEdge) : block(colors.practice, colors.practiceEdge);
   if (!onPress) return <View style={[styles.half, styles.tile, fill]} />;
   return (
     <Tap
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg },
   // Each tile takes an equal share of the row: half beside the other, the whole row alone.
   half: { flex: 1, flexBasis: 0 },
-  tile: { flex: 1, minHeight: 172, borderRadius: radius.lg, padding: space.lg, gap: space.sm, borderWidth: 1.5, borderBottomWidth: 4 },
+  tile: { flex: 1, minHeight: 172, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   shrink: { flexShrink: 1 },
   grow: { flexGrow: 1 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },

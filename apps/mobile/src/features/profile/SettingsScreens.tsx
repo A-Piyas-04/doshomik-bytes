@@ -22,7 +22,7 @@ import { EmptyState } from '@/ui/States';
 import { go } from '@/shell/nav';
 import { PostTile } from '../explore/PostTile';
 import { InterestsSheet } from '../fields';
-import { EDGE } from '@/ui/Raised';
+import { EDGE, Sheet } from '@/ui/Raised';
 
 /** Settings: language and theme, your fields, saved posts, privacy and blocked accounts. */
 export function SettingsScreen() {
@@ -36,14 +36,13 @@ export function SettingsScreen() {
   const me = useMe();
   const update = useUpdateMe();
   const [interests, setInterests] = useState(false);
-  const surface = [styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('set.title')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <SectionLabel label={t('set.app')} />
-        <View style={surface}>
+        <Sheet>
           <View style={styles.choice}>
             <AppText variant="bodyStrong">{t('set.language')}</AppText>
             <Segmented<Lang>
@@ -70,10 +69,10 @@ export function SettingsScreen() {
               onChange={(value) => setPrefs({ theme: value })}
             />
           </View>
-        </View>
+        </Sheet>
 
         <SectionLabel label={t('set.account')} />
-        <View style={surface}>
+        <Sheet>
           <NavRow icon={MapTrifold} title={t('set.interests')} subtitle={t('int.hint')} onPress={() => setInterests(true)} />
           <Divider inset={NAV_TEXT_INSET} />
           <NavRow icon={BookmarkSimple} title={t('set.savedPosts')} onPress={go.savedPosts} />
@@ -98,12 +97,12 @@ export function SettingsScreen() {
           </View>
           <Divider inset={NAV_TEXT_INSET} />
           <NavRow icon={Prohibit} title={t('set.blocked')} onPress={go.blocked} />
-        </View>
+        </Sheet>
 
         {__DEV__ ? (
           <>
             <SectionLabel label={t('set.devUser')} />
-            <View style={[surface, styles.choice]}>
+            <Sheet style={styles.choice}>
               <ChipRow<DevUser>
                 wrap
                 options={(['admin', 'learner1', 'learner2'] as const).map((value) => ({ value, label: value }))}
@@ -114,7 +113,7 @@ export function SettingsScreen() {
                   queryClient.clear();
                 }}
               />
-            </View>
+            </Sheet>
           </>
         ) : null}
 
@@ -165,6 +164,7 @@ function Gap() {
   return <View style={{ height: 2 }} />;
 }
 
+/** The accounts you blocked, as rows on one white sheet, each with Unblock. */
 export function BlockedScreen() {
   const t = useT();
   const colors = useColors();
@@ -176,8 +176,15 @@ export function BlockedScreen() {
       <FlashList
         data={blocks.items}
         keyExtractor={(item) => item.user.id}
-        renderItem={({ item }) => (
-          <View style={[styles.blockRow, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
+        renderItem={({ item, index }) => (
+          <View
+            style={[
+              styles.blockRow,
+              { backgroundColor: colors.surface, borderBottomColor: colors.divider },
+              index === 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null,
+              index === blocks.items.length - 1 ? { borderBottomWidth: EDGE.bottom, borderBottomColor: colors.edge } : null,
+            ]}
+          >
             <Avatar url={item.user.avatar_url} name={item.user.display_name ?? item.user.username} size={40} />
             <AppText variant="bodyStrong" style={styles.flex}>
               {item.user.username}
@@ -186,6 +193,7 @@ export function BlockedScreen() {
           </View>
         )}
         ListEmptyComponent={blocks.isPending ? <RowsSkeleton rows={2} avatar /> : <EmptyState icon={Prohibit} message={t('set.blockedEmpty')} />}
+        contentContainerStyle={styles.list}
       />
     </View>
   );
@@ -195,11 +203,12 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  surface: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   choice: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.md },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
   icon: { width: 24, alignItems: 'center' },
   pad: { paddingHorizontal: layout.screenPadding },
   cell: { paddingHorizontal: 1 },
+  // The page shows between the header's rule and the sheet's own hairline.
+  list: { paddingTop: space.md },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
 });

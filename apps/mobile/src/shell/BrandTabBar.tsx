@@ -10,7 +10,7 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
-import { BookOpen, FilmSlate, House, MagnifyingGlass, type IconComponent } from '@/ui/icons';
+import { BookOpen, Flask, House, MagnifyingGlass, type IconComponent } from '@/ui/icons';
 import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { OfflineBanner } from './OfflineBanner';
@@ -19,15 +19,9 @@ const TABS: Record<string, { label: MessageKey; icon?: IconComponent }> = {
   '(home)': { label: 'tab.home', icon: House },
   '(learn)': { label: 'tab.learn', icon: BookOpen },
   '(explore)': { label: 'tab.explore', icon: MagnifyingGlass },
-  '(reels)': { label: 'tab.reels', icon: FilmSlate },
+  '(research)': { label: 'tab.research', icon: Flask },
   '(profile)': { label: 'tab.profile' },
 };
-
-/** On the reels feed the bar is part of the video: black, no rule, white marks. */
-const IMMERSIVE = { bar: '#000000', active: '#FFFFFF', idle: 'rgba(255, 255, 255, 0.6)' };
-
-/** The reels feed's own path; a screen pushed on top of it (a profile, comments) has another and gets the normal bar. */
-const REELS_FEED = '/reels';
 
 /** A practice session is a focused task with its own close button and a footer action: no tab bar under it. */
 const FOCUSED = /\/practice\/session$/;
@@ -37,18 +31,16 @@ const FOCUSED = /\/practice\/session$/;
  * filled icon and a full-strength semibold label; the others are outlines in the tertiary tone.
  * Every glyph is 24 dp, 4 dp above its label; a press dips the glyph. The one rule on top is the
  * soft divider: posts share the bar's surface colour, and without it the two would run together.
- * It stays on Reels too, as in other short-video apps, so there is always a way out; there it
- * turns black so the video runs into it. The single-reel viewer covers it, and a practice session
- * hides it (the session's footer takes the bottom inset instead).
+ * The reels feed and the single-reel viewer are pages over the tabs, so they cover it; a practice
+ * session hides it (the session's footer takes the bottom inset instead).
  */
 export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useColors();
   const t = useT();
   const me = useMe();
   const pathname = usePathname();
-  const immersive = state.routes[state.index]?.name === '(reels)' && pathname === REELS_FEED;
-  const active = immersive ? IMMERSIVE.active : colors.text;
-  const idle = immersive ? IMMERSIVE.idle : colors.textTertiary;
+  const active = colors.text;
+  const idle = colors.textTertiary;
 
   if (FOCUSED.test(pathname)) {
     return (
@@ -64,11 +56,7 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
       <UploadBanner />
       <OfflineBanner />
       <View
-        style={[
-          styles.bar,
-          immersive ? { backgroundColor: IMMERSIVE.bar } : { backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-          { paddingBottom: insets.bottom },
-        ]}
+        style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom }]}
       >
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
@@ -135,7 +123,7 @@ function TabButton({ label, focused, tint, onPress, onLongPress, children }: Tab
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row' },
+  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, height: layout.tabBarHeight, alignItems: 'center', justifyContent: 'center', gap: space.xs },
   // The ring sits outside the 24 dp picture without growing its box, so every label lines up.
   avatarRing: { borderWidth: 1.5, borderRadius: 14, padding: 1, margin: -2.5 },

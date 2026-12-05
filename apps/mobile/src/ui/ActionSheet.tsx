@@ -67,7 +67,7 @@ export function ActionSheetHost() {
       <View style={styles.anchor} pointerEvents="box-none">
         <Animated.View
           entering={SlideInDown.duration(220)}
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}
+          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
         >
           <SheetHandle />
           {request.title ? (

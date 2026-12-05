@@ -5,7 +5,7 @@ import { useT } from '@/i18n';
 import { openExternal } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
@@ -15,13 +15,13 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { DotMeter } from './DotMeter';
-import { EDGE } from '@/ui/Raised';
+import { RaisedTap, Sheet } from '@/ui/Raised';
 
 const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Article, quiz: Exam, reel: FilmSlate };
 
 /**
- * Before you read: the paper's prerequisite concepts in order. Each says why it matters and links
- * to one thing to do (a lesson, a note, a quiz or a reel). Done is computed by the server; "I
+ * Before you read: the paper's prerequisite concepts in order, on one sheet. Each says why it
+ * matters and links to one thing to do (a lesson, a note, a quiz or a reel) with a raised button. Done is computed by the server; "I
  * already know this" counts too. Coming back here after a lesson refreshes the meter.
  */
 export function LearnFirstScreen({ id }: { id: string }) {
@@ -53,14 +53,14 @@ export function LearnFirstScreen({ id }: { id: string }) {
             {t('lf.coverage', { n: lf.topics.filter((topic) => topic.link).length, total: lf.total })}
           </AppText>
         </View>
-        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+        <Sheet>
           {lf.topics.map((topic, index) => (
             <View key={topic.slug}>
               {index > 0 ? <Divider inset={layout.screenPadding + 36} /> : null}
               <ConceptRow index={index} topic={topic} onKnow={(known) => know.mutate({ slug: topic.slug, known })} />
             </View>
           ))}
-        </View>
+        </Sheet>
         {lf.ai_suggested ? (
           <View style={styles.aiNote}>
             <Sparkle size={14} color={colors.textTertiary} />
@@ -148,12 +148,12 @@ function ConceptRow({ index, topic, onKnow }: { index: number; topic: Prerequisi
         ) : null}
         <View style={styles.actions}>
           {link && LinkIcon ? (
-            <Tap onPress={openLink} style={[styles.link, { borderColor: colors.border, backgroundColor: colors.bg }]} accessibilityLabel={`${linkLabel}: ${link.title ?? topic.label}`}>
+            <RaisedTap onPress={openLink} face={colors.bg} style={styles.link} accessibilityLabel={`${linkLabel}: ${link.title ?? topic.label}`}>
               <LinkIcon size={18} color={colors.accent} weight="fill" />
               <AppText variant="label" weight="semibold" tone="accent">
                 {linkLabel}
               </AppText>
-            </Tap>
+            </RaisedTap>
           ) : (
             <AppText variant="caption" tone="textTertiary">
               {t('lf.noLink')}
@@ -188,11 +188,12 @@ const styles = StyleSheet.create({
   pad: { padding: layout.screenPadding },
   paper: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, gap: space.xs },
   summary: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.lg, gap: space.sm },
-  list: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   concept: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
   state: { paddingTop: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.md, marginTop: space.sm },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 36, paddingHorizontal: space.md, borderRadius: 8, borderWidth: 1 },
+  // A raised button, about 36 dp tall from its padding and edge; no fixed height, so pressing it in
+  // keeps its footprint and the row never moves.
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 7, paddingHorizontal: space.md, borderRadius: radius.sm },
   know: { paddingVertical: space.sm },
   aiNote: { flexDirection: 'row', gap: space.sm, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.lg },
   bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },

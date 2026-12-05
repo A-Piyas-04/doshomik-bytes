@@ -13,18 +13,22 @@ import { fontFamily } from '@/theme/fonts';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ListFooter, SectionLabel } from '@/ui/Bits';
+import { Divider, ListFooter, SectionLabel } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { CaretLeft, MagnifyingGlass, X } from '@/ui/icons';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/States';
+import { Sheet } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
 import { hasBengali } from '@/lib/script';
 import { ALL, FieldChips } from '../fields';
 import { PaperRow as PaperRowLazy } from './PaperRow';
 import { CardGap } from './ResearchHome';
 
-/** Paper search: title, authors and the card questions, in English and Bangla. Recent searches stay on the device. */
+/**
+ * Paper search: title, authors and the card questions, in English and Bangla. Results are raised
+ * paper cards; recent searches stay on the device and list on one sheet.
+ */
 export function PaperSearchScreen() {
   const t = useT();
   const colors = useColors();
@@ -76,12 +80,17 @@ export function PaperSearchScreen() {
         recent.length ? (
           <View>
             <SectionLabel label={t('research.recent')} action={t('common.clear')} onAction={() => forget('recentPaperSearches')} />
-            {recent.map((item) => (
-              <Tap key={item} feedback="fill" onPress={() => setText(item)} style={styles.recent}>
-                <MagnifyingGlass size={16} color={colors.textTertiary} />
-                <AppText variant="body">{item}</AppText>
-              </Tap>
-            ))}
+            <Sheet>
+              {recent.map((item, index) => (
+                <View key={item}>
+                  {index > 0 ? <Divider inset={layout.screenPadding + 16 + space.md} /> : null}
+                  <Tap feedback="fill" onPress={() => setText(item)} style={styles.recent}>
+                    <MagnifyingGlass size={16} color={colors.textTertiary} />
+                    <AppText variant="body">{item}</AppText>
+                  </Tap>
+                </View>
+              ))}
+            </Sheet>
           </View>
         ) : null
       ) : (

@@ -11,6 +11,7 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
 import { useCountUp } from '@/ui/useCountUp';
 import { Emblem } from './Emblem';
+import { block } from '@/ui/Raised';
 
 const SHOW_MS = 3600;
 /** The bar waits for the toast to land before it fills. */
@@ -25,8 +26,9 @@ const REASON: Record<XpReason, MessageKey> = {
 /**
  * XP paid by a lesson or a course, shown as an achievement rather than a system message: the level's
  * emblem, "+30 XP" counting up in gold, what paid it, and the bar to the next level filling from
- * where you were. It drops in under the screen's header, so it never covers a lesson's controls
- * at the bottom, and leaves on its own (a tap sends it away sooner). A level-up gets the
+ * where you were, on a slate card standing on its near-black ledge (the banner tile's look). It
+ * drops in under the screen's header, so it never covers a lesson's controls at the bottom, and
+ * leaves on its own (a tap sends it away sooner). A level-up gets the
  * celebration dialog instead, except mid-session, where this notice names the level and the
  * dialog waits for the results.
  */
@@ -56,7 +58,7 @@ function Card({ achievement }: { achievement: Achievement }) {
   return (
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + layout.headerHeight + space.sm }]}>
       <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(160)} style={styles.lane}>
-        <Tap feedback="none" onPress={dismissAchievement} accessibilityLabel={title} style={[styles.card, { backgroundColor: colors.banner }]}>
+        <Tap feedback="none" onPress={dismissAchievement} accessibilityLabel={title} style={[styles.card, block(colors.bannerFace, colors.bannerEdge)]}>
           <Emblem slug={achievement.levelSlug} level={achievement.level} size={40} />
           <View style={styles.body}>
             <View style={styles.line}>

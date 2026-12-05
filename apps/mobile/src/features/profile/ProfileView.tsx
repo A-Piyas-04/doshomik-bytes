@@ -29,7 +29,7 @@ import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
 import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
-import { EDGE } from '@/ui/Raised';
+import { Sheet } from '@/ui/Raised';
 
 type Tab = 'posts' | 'research';
 const GAP = 2;
@@ -95,7 +95,7 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
   const header = (
     <View>
       <ProfileHeader profile={profile} />
-      {locked ? null : <SegmentedTabs options={options} value={tab} onChange={setTab} />}
+      {locked ? null : <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />}
     </View>
   );
 
@@ -138,6 +138,10 @@ function GridGap() {
   return <View style={{ height: GAP }} />;
 }
 
+/**
+ * Who they are, on one white sheet under the top bar (a hairline above it, the ledge under it): the
+ * picture and counts, the name, level and bio, and the one action (edit, follow, following).
+ */
 function ProfileHeader({ profile }: { profile: Profile }) {
   const t = useT();
   const follow = useFollow();
@@ -169,7 +173,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   else action = <Button label={t('profile.follow')} block onPress={() => follow.mutate({ user: profile, follow: true, isPrivate: profile.is_private })} />;
 
   return (
-    <View style={styles.header}>
+    <Sheet style={styles.header}>
       <View style={styles.identity}>
         <Avatar url={profile.avatar_url} name={name} size={88} />
         <View style={styles.counts}>
@@ -184,7 +188,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
         {profile.bio ? <AppText variant="body">{profile.bio}</AppText> : null}
       </View>
       {action}
-    </View>
+    </Sheet>
   );
 }
 
@@ -247,7 +251,6 @@ function OtherMenu({ profile }: { profile: Profile }) {
 /** Profile › Research: what they read (this month, all time) and the trails they published. */
 function ResearchTab({ userId }: { userId: string }) {
   const t = useT();
-  const colors = useColors();
   const reading = useUserReading(userId);
   const trails = useUserTrails(userId);
   const published = trails.items.filter((trail) => trail.status === 'published');
@@ -256,7 +259,7 @@ function ResearchTab({ userId }: { userId: string }) {
     <View style={styles.research}>
       <SectionLabel label={t('profile.reading')} />
       {r?.visible && r.this_month && r.total ? (
-        <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+        <Sheet style={styles.statsRow}>
           {([1, 2, 3] as const).map((step) => {
             const gain = [r.this_month!.explored, r.this_month!.studied, r.this_month!.reproduced][step - 1] ?? 0;
             return (
@@ -274,7 +277,7 @@ function ResearchTab({ userId }: { userId: string }) {
               </View>
             );
           })}
-        </View>
+        </Sheet>
       ) : reading.isPending ? (
         <RowsSkeleton rows={1} />
       ) : null}
@@ -286,14 +289,14 @@ function ResearchTab({ userId }: { userId: string }) {
         </AppText>
       ) : null}
       {published.length ? (
-        <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+        <Sheet>
           {published.map((trail, i) => (
             <View key={trail.id}>
               {i > 0 ? <Divider /> : null}
               <TrailRow trail={trail} />
             </View>
           ))}
-        </View>
+        </Sheet>
       ) : null}
     </View>
   );
@@ -305,7 +308,9 @@ const styles = StyleSheet.create({
   // The name, or the back glyph, starts on the 16 dp edge, and the gear ends on it.
   spacer: { width: layout.screenPadding - 6 - space.xs },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: layout.headerHeight, paddingHorizontal: 6, gap: space.xs },
-  header: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg, gap: space.md },
+  header: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.lg, gap: space.md },
+  // The page shows between the head's ledge and the tabs.
+  tabs: { marginTop: space.sm },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center' },
@@ -313,8 +318,7 @@ const styles = StyleSheet.create({
   levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', marginVertical: space.xxs },
   cell: { paddingHorizontal: GAP / 2 },
   research: { paddingBottom: space.x4 },
-  statsRow: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space.lg },
+  statsRow: { flexDirection: 'row', paddingVertical: space.lg },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   pad: { paddingHorizontal: layout.screenPadding },
-  surface: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
 });

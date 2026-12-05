@@ -3,8 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFields, useInterests, useRoadmap } from '@/api/research';
 import { useLang, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { useArea, useAreaPalette, useWash } from '@/theme/area';
-import { radius, space } from '@/theme/tokens';
+import { useArea, useAreaPalette, useWashBlock } from '@/theme/area';
+import { layout, radius, space } from '@/theme/tokens';
+import { block } from '@/ui/Raised';
 import { AppText } from '@/ui/AppText';
 import { ChipRow } from '@/ui/Chips';
 import { MapTrifold } from '@/ui/icons';
@@ -16,13 +17,15 @@ import { pathProgress, Timeline } from './Timeline';
 
 /**
  * Roadmaps: one screen. Pick a field with the chips (it opens on the field asked for, else the
- * user's first interest, else the first field), then read its papers in order.
+ * user's first interest, else the first field), then read its papers in order. The field's head is
+ * a block washed in its colour on a ledge of the same colour, deeper, and the papers follow on one
+ * sheet, on a rail.
  */
 export function RoadmapsScreen({ initialField }: { initialField?: string }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
-  const wash = useWash();
+  const washBlock = useWashBlock();
   const fields = useFields();
   const interests = useInterests();
   const [picked, setPicked] = useState<string | undefined>(initialField);
@@ -31,6 +34,7 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
 
   const palette = useAreaPalette();
   const area = useArea(field);
+  const head = washBlock(area.solid);
   const options = (fields.data ?? []).map((f) => {
     const c = palette(f.slug);
     return { value: f.slug, label: fieldName(f, lang), icon: areaIcon(f.slug), color: { solid: c.solid, on: c.on } };
@@ -45,7 +49,7 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
       <ScrollView contentContainerStyle={styles.scroll}>
         {field ? <ChipRow options={options} value={field} onChange={setPicked} style={styles.chips} /> : null}
         {current ? (
-          <View style={[styles.intro, { backgroundColor: wash(area.solid) }]}>
+          <View style={[styles.intro, block(head.face, head.edge)]}>
             <AreaGlyph slug={field} size={112} weight="fill" color={area.solid} style={styles.glyph} />
             <AppText variant="display">{fieldName(current, lang)}</AppText>
             {current.description ? (
@@ -79,7 +83,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
   chips: { flexGrow: 0, paddingTop: space.md },
-  intro: { marginHorizontal: space.md, marginTop: space.md, marginBottom: space.sm, padding: space.lg, borderRadius: radius.lg, gap: space.sm, overflow: 'hidden' },
+  intro: { marginHorizontal: layout.screenPadding, marginTop: space.md, marginBottom: space.lg, padding: space.lg, borderRadius: radius.lg, gap: space.sm, overflow: 'hidden' },
   glyph: { position: 'absolute', right: -16, bottom: -22, opacity: 0.28 },
   description: { maxWidth: '86%' },
   progress: { gap: 6, marginTop: space.xs },

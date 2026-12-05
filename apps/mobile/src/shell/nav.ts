@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { usePrefs } from '@/lib/prefs';
 
 export interface PracticeSessionParams {
   field?: string;
@@ -64,12 +63,11 @@ export const go = {
   blocked: () => router.push('/settings/blocked'),
   editProfile: () => router.push('/edit-profile'),
   reel: (id: string) => router.push({ pathname: '/reel/[id]', params: { id } }),
+  /** The reels feed: a page of its own over the tabs, opened from Home's header. */
+  reels: () => router.push('/reels'),
   image: (url: string) => router.push({ pathname: '/viewer', params: { url } }),
   create: (kind: 'text' | 'image' | 'reel') => router.push(`/create/${kind}`),
   explore: () => router.navigate('/explore'),
-  /** Home's Research pane (trending papers), from elsewhere. */
-  research: () => {
-    usePrefs.getState().set({ homePane: 'research' });
-    router.navigate('/');
-  },
+  /** The Research tab (trending papers), from elsewhere. */
+  research: () => router.navigate('/research'),
 };

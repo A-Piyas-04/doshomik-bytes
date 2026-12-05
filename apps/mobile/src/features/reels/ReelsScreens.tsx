@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -15,14 +15,16 @@ import { ReelPager } from './ReelPager';
 
 const WHITE = '#FFFFFF';
 
-/** The Reels tab: every visible reel, newest first, full height above the tab bar. */
-export function ReelsTab() {
+/**
+ * The reels feed: every visible reel, newest first, full screen. A page of its own over the tabs,
+ * opened from Home's header (owner, 5 Dec 2026: it was a tab; Research took its place), with Back
+ * at the top left.
+ */
+export function ReelsFeed() {
   const t = useT();
   const reels = useReels();
-  const focused = useIsFocused();
-  // Video is dark whatever the theme: light status-bar icons while the feed is on screen. The tab
-  // stays mounted, so this follows focus and gives the bar back to the root when another tab shows.
-  const statusBar = focused ? <StatusBar style="light" /> : null;
+  // Video is dark whatever the theme: light status-bar icons while the feed is on screen.
+  const statusBar = <StatusBar style="light" />;
 
   if (reels.isPending) {
     return (
@@ -55,17 +57,20 @@ export function ReelsTab() {
 }
 
 /**
- * The title at the size of the other tabs' titles, with the sound switch and "post a reel" on the
- * right. No bar behind it: the pager's top scrim keeps it readable on any frame.
+ * Back, then the title at the size of the tabs' titles, with the sound switch and "post a reel" on
+ * the right. No bar behind it: the pager's top scrim keeps it readable on any frame.
  */
 function ReelsHeader({ mute }: { mute?: ReactNode }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: insets.top, height: insets.top + layout.headerHeight }]} pointerEvents="box-none">
-      <AppText variant="display" accessibilityRole="header" style={[styles.white, styles.textShadow]}>
-        {t('tab.reels')}
-      </AppText>
+    <View style={[styles.header, styles.viewerHeader, { paddingTop: insets.top, height: insets.top + layout.headerHeight }]} pointerEvents="box-none">
+      <View style={styles.titleRow} pointerEvents="box-none">
+        <IconButton icon={CaretLeft} size={26} color={WHITE} label={t('a11y.back')} onPress={leave} style={styles.glyphShadow} />
+        <AppText variant="display" accessibilityRole="header" style={[styles.white, styles.textShadow]}>
+          {t('tab.reels')}
+        </AppText>
+      </View>
       <View style={styles.actions}>
         {mute}
         <IconButton icon={Camera} size={26} color={WHITE} label={t('reels.create')} onPress={() => go.create('reel')} style={styles.glyphShadow} />
@@ -74,11 +79,14 @@ function ReelsHeader({ mute }: { mute?: ReactNode }) {
   );
 }
 
+/** Back to where the feed was opened from, or Home when it was opened by a link. */
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 /** One reel, full screen, opened from a post, Explore or Learn first. */
 export function ReelViewer({ id }: { id: string }) {
   const t = useT();
   const post = usePost(id);
-  const back = (mute?: ReactNode) => <ViewerHeader mute={mute} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} label={t('a11y.back')} />;
+  const back = (mute?: ReactNode) => <ViewerHeader mute={mute} onBack={leave} label={t('a11y.back')} />;
   if (!post.data) {
     return (
       <View style={[styles.root, styles.center]}>
@@ -128,6 +136,7 @@ const styles = StyleSheet.create({
   },
   viewerHeader: { paddingLeft: space.xs },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
   white: { color: WHITE },
   textShadow: { textShadowColor: 'rgba(0, 0, 0, 0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   glyphShadow: { filter: 'drop-shadow(0px 1px 3px rgba(0, 0, 0, 0.45))' },

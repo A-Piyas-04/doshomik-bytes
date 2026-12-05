@@ -261,7 +261,8 @@ const styles = StyleSheet.create({
   abstractToggle: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm, minHeight: 44 },
   aiNote: { flexDirection: 'row', gap: space.sm, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl },
   groupLabel: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
-  cards: { gap: space.sm },
+  // Raised cards, 12 dp apart like every list of sheets.
+  cards: { gap: space.md },
   more: { alignSelf: 'flex-start', marginLeft: layout.screenPadding - space.sm },
   discussHead: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.sm },
 });

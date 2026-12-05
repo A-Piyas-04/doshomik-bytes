@@ -6,28 +6,38 @@ import type { Trail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
+import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Divider, ListFooter, Tag } from '@/ui/Bits';
+import { ListFooter, Tag } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { Path, Plus } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
+import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
+import { Wash } from '@/ui/Wash';
 import { ALL, FieldChips, fieldName } from '../fields';
+import { CardGap } from './ResearchHome';
 
-/** A trail in a list: title, one line of description, who made it, how many papers. */
-export const TrailRow = memo(function TrailRow({ trail, showStatus }: { trail: Trail; showStatus?: boolean }) {
+/**
+ * A trail in a list: title, one line of description, who made it, how many papers. `card` (the
+ * Trails and Library lists) makes it a raised sheet of its own, washed across the top in its area's
+ * colour when it has one and pressing in, like a course on Learn (owner, 5 Dec 2026); `row` (the
+ * default, for a white sheet that already holds it, such as a profile's trails) keeps it a plain row.
+ */
+export const TrailRow = memo(function TrailRow({ trail, showStatus, variant = 'row' }: { trail: Trail; showStatus?: boolean; variant?: 'card' | 'row' }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
+  const area = useArea(trail.field?.slug);
   const meta = [t('trails.by', { name: trail.creator.username }), t('trails.papers', { n: trail.paper_count }), trail.field ? fieldName(trail.field, lang) : null]
     .filter(Boolean)
     .join(' · ');
-  return (
-    <Tap feedback="fill" onPress={() => go.trail(trail.id)} style={[styles.row, { backgroundColor: colors.surface }]}>
+  const body = (
+    <>
       {trail.lang === 'bn' || (showStatus && trail.status !== 'published') ? (
         <View style={styles.tags}>
           {trail.lang === 'bn' ? <Tag label={t('trails.inBangla')} /> : null}
@@ -47,17 +57,33 @@ export const TrailRow = memo(function TrailRow({ trail, showStatus }: { trail: T
       <AppText variant="caption" tone="textTertiary" numberOfLines={1}>
         {meta}
       </AppText>
+    </>
+  );
+  if (variant === 'card') {
+    return (
+      <RaisedTap onPress={() => go.trail(trail.id)} style={styles.card} accessibilityLabel={trail.title}>
+        {trail.field ? <Wash color={area.solid} /> : null}
+        {body}
+      </RaisedTap>
+    );
+  }
+  return (
+    <Tap feedback="fill" onPress={() => go.trail(trail.id)} style={[styles.row, { backgroundColor: colors.surface }]}>
+      {body}
     </Tap>
   );
 });
 
-/** Trails: reading paths people made. One filter (the area chips) and one action (New trail). */
+/**
+ * Trails: reading paths people made, each a raised sheet on the page. One filter (the area chips)
+ * and one action (New trail).
+ */
 export function TrailsScreen() {
   const t = useT();
   const colors = useColors();
   const [chip, setChip] = useState(ALL);
   const trails = useTrails(chip === ALL ? undefined : chip);
-  const renderItem = useCallback(({ item }: { item: Trail }) => <TrailRow trail={item} />, []);
+  const renderItem = useCallback(({ item }: { item: Trail }) => <TrailRow trail={item} variant="card" />, []);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -72,10 +98,9 @@ export function TrailsScreen() {
               {t('research.trailsHint')}
             </AppText>
             <FieldChips value={chip} onChange={setChip} style={styles.chips} />
-            <View style={[styles.rule, { backgroundColor: colors.divider }]} />
           </View>
         }
-        ItemSeparatorComponent={SurfaceDivider}
+        ItemSeparatorComponent={CardGap}
         ListEmptyComponent={
           trails.isPending ? (
             <RowsSkeleton rows={3} />
@@ -96,21 +121,14 @@ export function TrailsScreen() {
   );
 }
 
-export function SurfaceDivider() {
-  const colors = useColors();
-  return (
-    <View style={{ backgroundColor: colors.surface }}>
-      <Divider />
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingTop: space.md },
   intro: { paddingHorizontal: layout.screenPadding, paddingBottom: space.md },
   chips: { flexGrow: 0, paddingBottom: space.md },
-  rule: { height: StyleSheet.hairlineWidth },
   row: { paddingHorizontal: layout.screenPadding, paddingVertical: space.lg, gap: space.xs + 2 },
+  // A raised sheet at the screen margin; the wash is clipped to its corners.
+  card: { marginHorizontal: layout.screenPadding, paddingHorizontal: space.lg, paddingVertical: space.lg, gap: space.xs + 2, overflow: 'hidden' },
   tags: { flexDirection: 'row', gap: space.sm },
 });

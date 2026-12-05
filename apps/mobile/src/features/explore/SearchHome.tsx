@@ -19,11 +19,13 @@ import { ExploreHead, pickForDay } from './parts';
 
 const GLYPH = 22;
 const TEXT_INSET = space.lg + GLYPH + space.md;
+/** A recent search's clock glyph is smaller; its divider starts at the text all the same. */
+const RECENT_INSET = space.lg + 18 + space.md;
 
 /**
  * The search box focused, before typing: never a blank page. Recent searches (each removable, or
  * all at once), then two ways to start without knowing the word: browse an area, or try one of a
- * few concepts (a different few each day).
+ * few concepts (a different few each day). Each list is a raised panel under its head.
  */
 export function SearchHome({ onSearch, onArea }: { onSearch: (q: string) => void; onArea: (slug: string) => void }) {
   const t = useT();
@@ -41,19 +43,24 @@ export function SearchHome({ onSearch, onArea }: { onSearch: (q: string) => void
       {recent.length ? (
         <>
           <ExploreHead title={t('explore.recent')} action={t('common.clear')} onAction={() => forgetAll('recentSearches')} />
-          {recent.map((item) => (
-            <View key={item} style={styles.recent}>
-              <Tap feedback="fill" onPress={() => onSearch(item)} style={styles.recentTap} accessibilityLabel={item}>
-                <ClockCounterClockwise size={18} color={colors.textTertiary} />
-                <AppText variant="body" numberOfLines={1} style={styles.flex}>
-                  {item}
-                </AppText>
-              </Tap>
-              <Tap onPress={() => forget('recentSearches', item)} style={styles.remove} accessibilityLabel={t('explore.removeRecent', { q: item })}>
-                <X size={16} color={colors.textTertiary} />
-              </Tap>
-            </View>
-          ))}
+          <Raised style={styles.panel}>
+            {recent.map((item, index) => (
+              <View key={item}>
+                {index > 0 ? <Divider inset={RECENT_INSET} /> : null}
+                <View style={styles.recent}>
+                  <Tap feedback="fill" onPress={() => onSearch(item)} style={styles.recentTap} accessibilityLabel={item}>
+                    <ClockCounterClockwise size={18} color={colors.textTertiary} />
+                    <AppText variant="body" numberOfLines={1} style={styles.flex}>
+                      {item}
+                    </AppText>
+                  </Tap>
+                  <Tap onPress={() => forget('recentSearches', item)} style={styles.remove} accessibilityLabel={t('explore.removeRecent', { q: item })}>
+                    <X size={16} color={colors.textTertiary} />
+                  </Tap>
+                </View>
+              </View>
+            ))}
+          </Raised>
         </>
       ) : null}
 
@@ -124,27 +131,29 @@ const KIND: Record<Suggestion2['type'], MessageKey> = {
 };
 
 /**
- * Suggestions while typing: each with its area's glyph (a person gets the person glyph), the
- * matching part of the name in bold, and what kind of thing it is on the right. The last row
- * searches for exactly what was typed.
+ * Suggestions while typing, in one raised panel: each with its area's glyph (a person gets the
+ * person glyph), the matching part of the name in bold, and what kind of thing it is on the right.
+ * The last row searches for exactly what was typed.
  */
 export function Suggestions({ q, items, onPick, onSearch }: { q: string; items: Suggestion2[]; onPick: (item: Suggestion2) => void; onSearch: () => void }) {
   const t = useT();
   const colors = useColors();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-      {items.map((item) => (
-        <View key={`${item.type}-${item.id}`}>
-          <SuggestionRow q={q} item={item} onPress={() => onPick(item)} />
-          <Divider inset={layout.screenPadding + GLYPH + space.md} />
-        </View>
-      ))}
-      <Tap feedback="fill" onPress={onSearch} style={styles.suggestion} accessibilityLabel={t('explore.searchFor', { q })}>
-        <MagnifyingGlass size={GLYPH} weight="bold" color={colors.accent} />
-        <AppText variant="body" weight="semibold" tone="accent" numberOfLines={1} style={styles.flex}>
-          {t('explore.searchFor', { q })}
-        </AppText>
-      </Tap>
+      <Raised style={[styles.panel, styles.suggestions]}>
+        {items.map((item) => (
+          <View key={`${item.type}-${item.id}`}>
+            <SuggestionRow q={q} item={item} onPress={() => onPick(item)} />
+            <Divider inset={TEXT_INSET} />
+          </View>
+        ))}
+        <Tap feedback="fill" onPress={onSearch} style={styles.suggestion} accessibilityLabel={t('explore.searchFor', { q })}>
+          <MagnifyingGlass size={GLYPH} weight="bold" color={colors.accent} />
+          <AppText variant="body" weight="semibold" tone="accent" numberOfLines={1} style={styles.flex}>
+            {t('explore.searchFor', { q })}
+          </AppText>
+        </Tap>
+      </Raised>
     </ScrollView>
   );
 }
@@ -185,10 +194,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
   recent: { flexDirection: 'row', alignItems: 'center' },
-  recentTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: layout.screenPadding, minHeight: 48 },
-  remove: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
+  recentTap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, minHeight: 48 },
+  remove: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   panel: { marginHorizontal: layout.screenPadding, overflow: 'hidden' },
+  // Typing has no head over the list, so it starts a step below the search band.
+  suggestions: { marginTop: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 60, paddingVertical: space.sm },
   rowText: { flex: 1, gap: space.xxs },
-  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 52 },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 52 },
 });

@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Confetti } from './Confetti';
 import { Emblem } from './Emblem';
 import { localName } from './xp-text';
+import { EDGE } from '@/ui/Raised';
 
 const EMBLEM_SIZE = 112;
 
@@ -70,7 +71,7 @@ function Celebration({ level, title }: { level: number; title: TitleRef }) {
           <Animated.View
             entering={reduced ? undefined : FadeIn.duration(180)}
             accessibilityViewIsModal
-            style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.edge }]}
           >
             <AppText variant="title" align="center" accessibilityRole="header">
               {t('xp.congrats')}
@@ -115,9 +116,11 @@ function Celebration({ level, title }: { level: number; title: TitleRef }) {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: layout.screenPadding },
   stage: { width: '100%', maxWidth: 340 },
+  // Raised like every white panel: a 1.5 dp edge and the 3 dp ledge under it.
   panel: {
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: EDGE.side,
+    borderBottomWidth: EDGE.bottom,
     paddingHorizontal: space.xl,
     paddingTop: space.xxl,
     paddingBottom: space.lg,

@@ -9,15 +9,16 @@ import type { Post, Topic } from '@/api/types';
 import { countKey, useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
-import { useArea, useWash } from '@/theme/area';
+import { useArea, useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ListFooter } from '@/ui/Bits';
 import { ArrowRight, MapTrifold, MagnifyingGlass, Target, type IconComponent } from '@/ui/icons';
-import { RaisedTap } from '@/ui/Raised';
+import { block, EDGE, RaisedTap } from '@/ui/Raised';
 import { GridSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
+import { Wash } from '@/ui/Wash';
 import { ALL, AreaGlyph, FieldChips, fieldName } from '../fields';
 import { PaperRow } from '../research/PaperRow';
 import { ExploreHead, pickForDay, RAIL_GAP, RailSkeleton, SectionError } from './parts';
@@ -88,7 +89,8 @@ export function Discover() {
       getItemType={(item) => item.kind}
       ListHeaderComponent={
         <View>
-          <View style={[styles.chipBand, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
+          {/* The chips close the white band under the search box, which stands on the ledge like any sheet. */}
+          <View style={[styles.chipBand, { backgroundColor: colors.surface, borderBottomColor: colors.edge }]}>
             <FieldChips value={area} onChange={setArea} style={styles.chips} />
           </View>
           {field ? <AreaSpotlight slug={field} /> : null}
@@ -161,16 +163,18 @@ function GridGap() {
 /**
  * A chosen area, in its colour: "Learning area", its name and what it is, how much there is to
  * learn ("14 concepts · 6 courses"), and the two ways in, as raised buttons: its roadmap, and
- * practice on it. The area's glyph sits large and faint in the corner, as its mark.
+ * practice on it. The area's glyph sits large and faint in the corner, as its mark. The block is
+ * the area's wash on a ledge of the same colour, deeper.
  */
 function AreaSpotlight({ slug }: { slug: string }) {
   const t = useT();
   const lang = useLang();
-  const wash = useWash();
+  const washBlock = useWashBlock();
   const fields = useFields();
   const topics = useTopics(slug);
   const courses = useCourses(slug);
   const area = useArea(slug);
+  const paint = washBlock(area.solid);
   const info = fields.data?.find((f) => f.slug === slug);
   if (!info) return null;
   const conceptCount = topics.data?.length;
@@ -180,7 +184,7 @@ function AreaSpotlight({ slug }: { slug: string }) {
     courseCount ? t(countKey(courseCount, 'explore.courseOne', 'explore.courseCount'), { n: courses.hasNextPage ? `${courseCount}+` : courseCount }) : null,
   ].filter(Boolean);
   return (
-    <View style={[styles.spotlight, { backgroundColor: wash(area.solid) }]}>
+    <View style={[styles.spotlight, block(paint.face, paint.edge)]}>
       <AreaGlyph slug={slug} size={120} weight="fill" color={area.solid} style={styles.spotGlyph} />
       <AppText variant="label" weight="semibold" style={{ color: area.ink }}>
         {t('explore.learningArea')}
@@ -220,7 +224,8 @@ function SpotAction({ icon: Icon, label, ink, onPress }: { icon: IconComponent; 
 /**
  * Concepts to explore: eight concepts on raised cards, a different eight each day (in the chosen
  * area, or across all). A card is the concept's area, its name, what it is, and where a tap goes:
- * "Practise it" when it has questions, else "Open concept".
+ * "Practise it" when it has questions, else "Open concept". Its area's colour washes across its
+ * top, as on Learn's concept sheets.
  */
 function ConceptRail({ field }: { field?: string }) {
   const t = useT();
@@ -254,6 +259,7 @@ const ConceptCard = memo(function ConceptCard({ topic, practisable }: { topic: T
   const area = useArea(topic.field?.slug);
   return (
     <RaisedTap onPress={() => go.topic(topic.slug)} style={styles.concept} accessibilityLabel={`${topic.name}. ${topic.summary ?? ''}`}>
+      {topic.field ? <Wash color={area.solid} /> : null}
       {topic.field ? (
         <View style={styles.conceptArea}>
           <AreaGlyph slug={topic.field.slug} size={16} weight="duotone" color={area.ink} />
@@ -278,7 +284,7 @@ const ConceptCard = memo(function ConceptCard({ topic, practisable }: { topic: T
   );
 });
 
-/** Trending papers, as raised cards on a rail; "See all" opens Home's Research. */
+/** Trending papers, as raised cards on a rail; "See all" opens the Research tab. */
 function TrendingPapers({ field }: { field?: string }) {
   const t = useT();
   const papers = usePapers({ field, sort: 'trend' });
@@ -306,7 +312,7 @@ function TrendingPapers({ field }: { field?: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
-  chipBand: { borderBottomWidth: StyleSheet.hairlineWidth },
+  chipBand: { borderBottomWidth: EDGE.bottom },
   chips: { flexGrow: 0, paddingTop: space.xxs, paddingBottom: space.md },
   gridContent: { paddingBottom: space.x4 },
   spotlight: { marginHorizontal: layout.screenPadding, marginTop: space.lg, borderRadius: radius.lg, padding: space.lg, gap: space.xs, overflow: 'hidden', minHeight: 168 },
@@ -315,7 +321,7 @@ const styles = StyleSheet.create({
   spotActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
   spotAction: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs, minHeight: 44, paddingHorizontal: space.md },
   rail: { paddingHorizontal: layout.screenPadding, gap: RAIL_GAP, paddingBottom: space.xxs },
-  concept: { width: CONCEPT_WIDTH, height: CONCEPT_HEIGHT, padding: space.lg, gap: space.xs + space.xxs },
+  concept: { width: CONCEPT_WIDTH, height: CONCEPT_HEIGHT, padding: space.lg, gap: space.xs + space.xxs, overflow: 'hidden' },
   conceptArea: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   conceptFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   mosaicRow: { flexDirection: 'row', gap: GAP },

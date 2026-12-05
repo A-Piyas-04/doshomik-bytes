@@ -297,7 +297,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
             {result && !exam ? <AnswerFeedback result={result} topic={question.topic} /> : null}
           </Animated.View>
         </ScrollView>
-        <View style={[styles.footer, { backgroundColor: colors.bg, borderTopColor: colors.divider, paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, space.md) }]}>
           {exam ? (
             // Once the last answer is in (or the clock ran out) and finishing failed, the button
             // retries the finish instead of standing disabled.

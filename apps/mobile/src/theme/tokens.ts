@@ -37,6 +37,8 @@ export interface Palette {
   accent: string;
   /** Text and icons on an accent fill. */
   onAccent: string;
+  /** The ledge under an accent fill (the primary button): a deeper teal. */
+  accentEdge: string;
   /** Pale teal wash behind accent tags ("#MLBasics", "Read") and selected rows. */
   accentWash: string;
   /** Amber, the second accent: XP and reward, "New"/"Trending" badges, highlight text on ink. */
@@ -46,6 +48,12 @@ export interface Palette {
   /** Ink blocks: the selected chip, the "Up next" banner. */
   inverse: string;
   onInverse: string;
+  /**
+   * A raised ink control (Practice's Start on the yellow band): a lifted slate face over a
+   * near-black ledge, the same in both themes, since a ledge darker than plain ink can't be seen.
+   */
+  inkFace: string;
+  inkEdge: string;
   /** The "Up next" banner: ink on the light page, a raised block on the dark one. */
   banner: string;
   onBanner: string;
@@ -113,6 +121,8 @@ export const palettes: Record<SchemeName, Palette> = {
     // 5.0:1 on white, 4.5:1 on the page.
     accent: brand.teal,
     onAccent: '#FFFFFF',
+    // 1.5:1 against the teal face, like the other ledges.
+    accentEdge: '#075E6B',
     accentWash: '#DDF1F3',
     highlight: brand.amber,
     highlightWash: '#FFF3D6',
@@ -120,6 +130,8 @@ export const palettes: Record<SchemeName, Palette> = {
     highlightText: '#8A5A00',
     inverse: brand.ink,
     onInverse: '#FFFFFF',
+    inkFace: '#262D3A',
+    inkEdge: '#07090D',
     banner: brand.ink,
     onBanner: '#FFFFFF',
     bannerTrack: 'rgba(255, 255, 255, 0.2)',
@@ -159,12 +171,15 @@ export const palettes: Record<SchemeName, Palette> = {
     // 6.3:1 on the surface; ink on it is 7.0:1.
     accent: brand.mint,
     onAccent: brand.ink,
+    accentEdge: '#178692',
     accentWash: 'rgba(43, 179, 192, 0.16)',
     highlight: '#F0B23A',
     highlightWash: 'rgba(240, 178, 58, 0.16)',
     highlightText: '#F5C96B',
     inverse: '#EEF2F4',
     onInverse: brand.ink,
+    inkFace: '#262D3A',
+    inkEdge: '#07090D',
     banner: brand.deepTeal,
     // 8.4:1 on the deep teal banner.
     onBanner: '#EEF2F4',

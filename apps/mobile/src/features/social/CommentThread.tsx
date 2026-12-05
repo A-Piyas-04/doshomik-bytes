@@ -16,6 +16,7 @@ import { ListFooter } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { ChatsCircle, Flag, PaperPlaneTilt, Trash, X } from '@/ui/icons';
 import { noOutline } from '@/ui/noOutline';
+import { EDGE } from '@/ui/Raised';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
@@ -105,7 +106,8 @@ interface ComposerProps {
 /**
  * Your avatar, then one rounded field with Post inside it at the right. The avatar and Post are
  * centred on the first line and stay on the last one as the field grows. Post fills with the
- * accent once there is something to send.
+ * accent once there is something to send, raised on a deeper teal ledge like every filled button.
+ * The composer is a bottom bar: white, with the `border` hairline on top.
  */
 function Composer({ thread, focus, bottomInset, replyTo, onCancelReply, inputRef }: ComposerProps) {
   const t = useT();
@@ -130,7 +132,7 @@ function Composer({ thread, focus, bottomInset, replyTo, onCancelReply, inputRef
   };
 
   return (
-    <View style={[styles.composer, { borderTopColor: colors.divider, backgroundColor: colors.surface, paddingBottom: Math.max(bottomInset, space.sm) }]}>
+    <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.surface, paddingBottom: Math.max(bottomInset, space.sm) }]}>
       {replyTo ? (
         <View style={styles.replying}>
           <AppText variant="caption" tone="textSecondary" style={styles.flex}>
@@ -175,9 +177,9 @@ function SendButton({ ready, onPress, label }: { ready: boolean; onPress: () => 
   const fill = useAnimatedStyle(() => ({ opacity: on.get(), transform: [{ scale: 0.8 + on.get() * 0.2 }] }));
   return (
     <Tap onPress={onPress} disabled={!ready} accessibilityLabel={label} accessibilityState={{ disabled: !ready }} hitSlop={6} style={styles.send}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.sendFill, { backgroundColor: colors.accent }, fill]} />
-      {/* In a View, so on web the glyph stacks above the positioned fill. */}
-      <View>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.sendFill, { backgroundColor: colors.accent, borderBottomColor: colors.accentEdge }, fill]} />
+      {/* In a View, so on web the glyph stacks above the positioned fill; lifted to the face's middle, above the ledge. */}
+      <View style={styles.sendGlyph}>
         <PaperPlaneTilt size={18} weight="fill" color={ready ? colors.onAccent : colors.textTertiary} />
       </View>
     </Tap>
@@ -194,5 +196,6 @@ const styles = StyleSheet.create({
   field: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', minHeight: FIELD, borderRadius: radius.md, paddingLeft: space.md, paddingRight: space.xs },
   input: { flex: 1, maxHeight: 120, paddingTop: 10, paddingBottom: 10, paddingRight: space.sm, fontSize: 15, lineHeight: 20 },
   send: { width: 32, height: 32, marginBottom: (FIELD - 32) / 2, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, overflow: 'hidden' },
-  sendFill: { borderRadius: radius.sm },
+  sendFill: { borderRadius: radius.sm, borderBottomWidth: EDGE.bottom },
+  sendGlyph: { marginBottom: EDGE.bottom - 1 },
 });

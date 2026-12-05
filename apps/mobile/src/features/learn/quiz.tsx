@@ -6,6 +6,7 @@ import { useT } from '@/i18n';
 import { hasBengali } from '@/lib/script';
 import { go } from '@/shell/nav';
 import { fontFamily } from '@/theme/fonts';
+import { useLedgeOf } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -176,20 +177,22 @@ export function ShortAnswer({
 
 /**
  * The verdict, right under the question it answers: a teal wash when right, a plain surface when
- * not (no red block; the wrong option already says so). Then the correct answer on its own line,
+ * not (no red block; the wrong option already says so), raised on a ledge like the options above it
+ * (a deeper teal under the wash, the grey edge under the surface). Then the correct answer on its own line,
  * "Why this is correct" in reading size, and a way back to the concept. It rises into place; the
  * screen scrolls to it.
  */
 export function AnswerFeedback({ result, topic }: { result: AnswerResult; topic: TopicRef | null }) {
   const t = useT();
   const colors = useColors();
+  const ledgeOf = useLedgeOf();
   return (
     <Animated.View
       entering={FadeInDown.duration(220)}
       accessibilityLiveRegion="polite"
       style={[
         styles.feedback,
-        result.correct ? { backgroundColor: colors.accentWash, borderColor: colors.accentWash } : { backgroundColor: colors.surface, borderColor: colors.border },
+        result.correct ? { backgroundColor: colors.accentWash, borderColor: ledgeOf(colors.accent) } : { backgroundColor: colors.surface, borderColor: colors.edge },
       ]}
     >
       <View style={styles.verdict}>
@@ -325,7 +328,7 @@ const styles = StyleSheet.create({
   optionText: { flex: 1, gap: space.xxs, paddingTop: 2 },
   short: { gap: space.sm },
   input: { minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: 18 },
-  feedback: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: EDGE.side },
+  feedback: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   block: { gap: space.xs },
   revisit: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 32 },

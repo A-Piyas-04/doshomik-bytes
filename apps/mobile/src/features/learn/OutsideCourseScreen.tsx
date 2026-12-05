@@ -13,11 +13,14 @@ import { ArrowUpRight, Check } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Tap } from '@/ui/Tap';
 import { AreaName } from './rows';
-import { EDGE } from '@/ui/Raised';
+import { Sheet } from '@/ui/Raised';
+import { Wash } from '@/ui/Wash';
+import { useArea } from '@/theme/area';
 
 /**
- * A free course on another site: what it is and where it runs, a button to open it, and "I
- * finished this course" for when you're done (it pays XP once; undoing keeps the XP).
+ * A free course on another site: what it is and where it runs (the head washed in its area's
+ * colour, as our courses' are), a button to open it, and "I finished this course" on a sheet for
+ * when you're done (it pays XP once; undoing keeps the XP).
  */
 export function OutsideCourse({ course }: { course: CourseDetail }) {
   const t = useT();
@@ -29,12 +32,14 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
   const site = hostOf(course.external_url!);
   const finishedAt = course.my_progress?.completed_at ?? null;
   const reward = xpOf('external_course.completed');
+  const area = useArea(course.field?.slug);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.intro}>
+          <Wash color={area.solid} until={1} />
           <AreaName slug={course.field?.slug} variant="label" />
           <AppText variant="display" accessibilityRole="header">
             {course.title}
@@ -61,7 +66,7 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
           />
         </View>
 
-        <View style={[styles.finish, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+        <Sheet style={styles.finish}>
           {finishedAt ? (
             <>
               <View style={styles.finishedLine}>
@@ -95,7 +100,7 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
               <Button label={t('learn.iFinished')} kind="secondary" block loading={mark.isPending} onPress={() => mark.mutate(true)} />
             </>
           )}
-        </View>
+        </Sheet>
       </ScrollView>
     </View>
   );
@@ -105,11 +110,12 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm },
+  // The area's colour washes down the head and fades into the page.
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, overflow: 'hidden' },
   site: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   description: { marginTop: space.xs },
   open: { alignSelf: 'flex-start', marginTop: space.md },
-  finish: { paddingHorizontal: layout.screenPadding, paddingVertical: space.lg, gap: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  finish: { paddingHorizontal: layout.screenPadding, paddingVertical: space.lg, gap: space.md },
   finishedLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   undo: { alignSelf: 'flex-start', marginLeft: -space.sm },
 });

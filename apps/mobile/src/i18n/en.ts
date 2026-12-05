@@ -55,15 +55,13 @@ export const en = {
   'tab.home': 'Home',
   'tab.learn': 'Learn',
   'tab.explore': 'Explore',
+  'tab.research': 'Research',
   'tab.reels': 'Reels',
   'tab.profile': 'Profile',
   'header.create': 'Create a post',
+  'header.reels': 'Reels',
   'header.notifications': 'Notifications',
   'header.notificationsUnread': 'Notifications, {n} unread',
-  'header.langToggle': 'বাং',
-  'header.langToggleLabel': 'Switch the app to Bangla',
-  'home.feed': 'Feed',
-  'home.research': 'Research',
 
   // ----- Feed and posts -----
   'feed.emptyTitle': 'Your feed is quiet',

@@ -1,5 +1,5 @@
 import { createElement, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { usePracticeModes, usePracticeStats, usePracticeTopics, useQuizzes } from '@/api/learn';
 import { useFields } from '@/api/research';
 import type { PracticeModes, PracticeStats } from '@/api/types';
@@ -15,7 +15,7 @@ import { Divider } from '@/ui/Bits';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { IconButton } from '@/ui/IconButton';
 import { ArrowCounterClockwise, ArrowRight, CaretDown, CaretRight, ClockCounterClockwise, SquaresFour, Target, X, type IconComponent } from '@/ui/icons';
-import { Raised } from '@/ui/Raised';
+import { BLOCK, EDGE, Raised } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
@@ -88,6 +88,9 @@ export function PracticeScreen() {
 /**
  * The yellow band: where the questions come from, Quick practice, your three numbers with ink
  * hairlines between them, and the ink Start. Everything on it is ink, so it reads in both themes.
+ * It runs on from the yellow header and ends on a 4 dp ledge of deeper yellow, and Start is a
+ * raised slate key on its own near-black ledge that presses in (owner, 5 Dec 2026: the 3D look on
+ * every block and action).
  */
 function Band({ area, onArea, stats, statsPending }: { area: string; onArea: (area: string) => void; stats: PracticeStats | undefined; statsPending: boolean }) {
   const t = useT();
@@ -98,7 +101,7 @@ function Band({ area, onArea, stats, statsPending }: { area: string; onArea: (ar
   const ink = { color: colors.onPractice };
 
   return (
-    <View style={[styles.band, { backgroundColor: colors.practice }]}>
+    <View style={[styles.band, { backgroundColor: colors.practice, borderBottomColor: colors.practiceEdge }]}>
       <AreaChooser area={area} onArea={onArea} />
       <View style={styles.bandHead}>
         <AppText variant="display" style={ink} accessibilityRole="header">
@@ -109,12 +112,21 @@ function Band({ area, onArea, stats, statsPending }: { area: string; onArea: (ar
         </AppText>
       </View>
       <Numbers stats={stats} pending={statsPending} />
-      <Tap onPress={() => go.practiceSession({ field: current?.slug })} style={[styles.start, { backgroundColor: colors.onPractice }]} accessibilityRole="button" accessibilityLabel={t('practice.start')}>
+      <Pressable
+        onPress={() => go.practiceSession({ field: current?.slug })}
+        style={({ pressed }) => [
+          styles.start,
+          { backgroundColor: colors.inkFace, borderBottomColor: colors.inkEdge },
+          pressed ? styles.startPressed : null,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={t('practice.start')}
+      >
         <AppText variant="lead" style={{ color: colors.practice }}>
           {t('practice.start')}
         </AppText>
         <ArrowRight size={18} weight="bold" color={colors.practice} />
-      </Tap>
+      </Pressable>
     </View>
   );
 }
@@ -377,14 +389,16 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   shrink: { flexShrink: 1 },
   scroll: { paddingBottom: space.x5 },
-  band: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.lg, borderBottomLeftRadius: radius.sheet, borderBottomRightRadius: radius.sheet },
+  band: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, gap: space.lg, borderBottomLeftRadius: radius.sheet, borderBottomRightRadius: radius.sheet, borderBottomWidth: BLOCK.bottom },
   bandHead: { gap: space.xs, ...WIDTH },
   chooser: { flexDirection: 'row', alignItems: 'center', ...WIDTH },
   chooserPick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   numbers: { flexDirection: 'row', alignItems: 'stretch', ...WIDTH },
   number: { flex: 1, gap: space.xxs },
   rule: { width: StyleSheet.hairlineWidth * 2, opacity: 0.18, marginHorizontal: space.md },
-  start: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, height: 52, borderRadius: radius.sm, ...WIDTH },
+  start: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, height: 52, borderRadius: radius.sm, borderBottomWidth: EDGE.bottom, ...WIDTH },
+  // Pressed in: the ledge drops to 1 dp and the face moves down inside the same 52 dp footprint.
+  startPressed: { borderBottomWidth: EDGE.pressed, marginTop: EDGE.bottom - EDGE.pressed, height: 52 - (EDGE.bottom - EDGE.pressed) },
   body: { paddingHorizontal: layout.screenPadding, ...WIDTH },
   sectionHead: { paddingTop: space.x3, paddingBottom: space.md, gap: space.xxs },
   panel: { overflow: 'hidden' },

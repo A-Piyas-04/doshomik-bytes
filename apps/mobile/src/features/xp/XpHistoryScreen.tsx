@@ -12,17 +12,20 @@ import { Sparkle } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
+import { EDGE } from '@/ui/Raised';
 import { Emblem } from './Emblem';
 import { AMOUNT_WIDTH, XpEventRow } from './ProgressScreen';
 import { byDay, localName } from './xp-text';
 
 type Entry = { kind: 'event'; at: number; iso: string; event: XpEvent } | { kind: 'milestone'; at: number; iso: string; title: HeldTitle };
-type Row = { kind: 'day'; label: string } | (Entry & { first: boolean });
+type Row = { kind: 'day'; label: string } | (Entry & { first: boolean; last: boolean });
 
 /**
  * Every award, newest first, under day headers, with the levels and aliases reached placed where
  * they happened (from each alias's unlock time). An alias shows once the loaded awards reach back
- * to it, so it never sits out of order above awards still to load.
+ * to it, so it never sits out of order above awards still to load. Each day is one white sheet:
+ * a hairline above its first row, hairlines between rows, and the 3 dp ledge under its last row
+ * (never a ledge per row, which would read as a stack of cards).
  */
 export function XpHistoryScreen() {
   const t = useT();
@@ -47,7 +50,7 @@ export function XpHistoryScreen() {
     entries.sort((a, b) => b.at - a.at || (a.kind === b.kind ? 0 : a.kind === 'milestone' ? -1 : 1));
     return byDay(entries, (entry) => entry.iso, lang).flatMap((day) => [
       { kind: 'day' as const, label: day.label },
-      ...day.items.map((entry, index) => ({ ...entry, first: index === 0 })),
+      ...day.items.map((entry, index) => ({ ...entry, first: index === 0, last: index === day.items.length - 1 })),
     ]);
   }, [events.items, events.data, events.hasNextPage, titles.data, lang]);
 
@@ -66,9 +69,10 @@ export function XpHistoryScreen() {
           ) : (
             <View
               style={[
-                { backgroundColor: colors.surface, borderColor: colors.divider },
                 styles.row,
-                item.first ? { borderTopWidth: StyleSheet.hairlineWidth } : null,
+                { backgroundColor: colors.surface, borderBottomColor: colors.divider },
+                item.first ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null,
+                item.last ? { borderBottomWidth: EDGE.bottom, borderBottomColor: colors.edge } : null,
               ]}
             >
               {item.kind === 'event' ? <XpEventRow event={item.event} /> : <MilestoneRow title={item.title} />}

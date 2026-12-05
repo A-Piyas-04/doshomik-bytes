@@ -3,12 +3,12 @@ import { useToggleSave } from '@/api/research';
 import type { Step } from '@/api/types';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
-import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { PaperRow } from './PaperRow';
-import { EDGE } from '@/ui/Raised';
+import { Sheet } from '@/ui/Raised';
+import { useColors } from '@/theme/theme';
 
 /** "3 of 8 read", from the reading step of each paper in a path. */
 export function pathProgress(steps: Step[]) {
@@ -18,8 +18,9 @@ export function pathProgress(steps: Step[]) {
 }
 
 /**
- * A reading path (a roadmap or a trail) as a vertical timeline: a mono step number on a rail, the
- * paper, and the line on why it comes at that point. The first unread step is marked Next.
+ * A reading path (a roadmap or a trail) as a vertical timeline on one white sheet, like a course's
+ * journey: a mono step number on a rail, the paper, and the line on why it comes at that point. The
+ * first unread step is marked Next.
  */
 export function Timeline({ steps }: { steps: Step[] }) {
   const t = useT();
@@ -27,7 +28,7 @@ export function Timeline({ steps }: { steps: Step[] }) {
   const toggleSave = useToggleSave();
   const { next } = pathProgress(steps);
   return (
-    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+    <Sheet style={styles.list}>
       {steps.map((item, index) => {
         const done = item.paper.my_step > 0;
         const isNext = item.step === next;
@@ -63,12 +64,12 @@ export function Timeline({ steps }: { steps: Step[] }) {
           </View>
         );
       })}
-    </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingTop: space.sm },
+  list: { paddingTop: space.sm },
   step: { flexDirection: 'row', paddingLeft: layout.screenPadding },
   rail: { width: 32, alignItems: 'center' },
   segment: { width: 2, height: 18 },

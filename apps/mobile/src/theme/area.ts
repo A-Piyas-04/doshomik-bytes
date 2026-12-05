@@ -49,6 +49,26 @@ export function useWash(): (color: string) => string {
   return (color) => mix(color, colors.surface, WASH_STRENGTH);
 }
 
+/**
+ * How much colour the ledge under a washed or coloured block takes: a deeper shade of the block's
+ * own colour, so a washed tile (Up next, a reading path, an area spotlight) sits on a ledge of its
+ * colour, the way white sheets sit on the grey `edge` (owner, 5 Dec 2026: every block reads as
+ * raised, with no shadow).
+ */
+const LEDGE_STRENGTH = 0.55;
+
+/** A washed block's face and the ledge under it, from one colour (an area's solid, the accent, the highlight). */
+export function useWashBlock(): (color: string) => { face: string; edge: string } {
+  const { colors } = useTheme();
+  return (color) => ({ face: mix(color, colors.surface, WASH_STRENGTH), edge: mix(color, colors.surface, LEDGE_STRENGTH) });
+}
+
+/** The ledge for a block whose face is already set (a text post's wash): the same colour, deeper. */
+export function useLedgeOf(): (color: string) => string {
+  const { colors } = useTheme();
+  return (color) => mix(color, colors.surface, LEDGE_STRENGTH);
+}
+
 export function usePersonColor(name: string): AreaColor {
   const { scheme } = useTheme();
   return personColor(name, scheme);

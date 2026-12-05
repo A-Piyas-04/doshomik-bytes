@@ -23,7 +23,9 @@ interface BottomSheetProps {
 
 /**
  * A bottom sheet on a native Modal: scrim, rounded top, the shared handle, title, scrolling body, pinned
- * footer, and keyboard avoidance for inputs. Android Back and a tap on the scrim close it.
+ * footer, and keyboard avoidance for inputs. Android Back and a tap on the scrim close it. The sheet
+ * is white like every surface rows live on (and like the action sheet), edged in `border`; the
+ * footer is a bottom bar with a `border` rule on top.
  */
 export function BottomSheet({ visible, onClose, title, subtitle, children, footer, maxHeight = '85%' }: BottomSheetProps) {
   const colors = useColors();
@@ -39,7 +41,7 @@ export function BottomSheet({ visible, onClose, title, subtitle, children, foote
         <View style={styles.anchor} pointerEvents="box-none">
           <Animated.View
             entering={SlideInDown.duration(240)}
-            style={[styles.sheet, { maxHeight, backgroundColor: colors.bg, borderColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}
+            style={[styles.sheet, { maxHeight, backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
           >
             <SheetHandle />
             {title ? (
@@ -57,7 +59,7 @@ export function BottomSheet({ visible, onClose, title, subtitle, children, foote
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
               {children}
             </ScrollView>
-            {footer ? <View style={[styles.footer, { borderTopColor: colors.divider }]}>{footer}</View> : null}
+            {footer ? <View style={[styles.footer, { borderTopColor: colors.border }]}>{footer}</View> : null}
           </Animated.View>
         </View>
       </KeyboardView>

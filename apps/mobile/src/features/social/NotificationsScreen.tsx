@@ -14,6 +14,7 @@ import { Divider, ListFooter } from '@/ui/Bits';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Bell, CaretRight, UserPlus } from '@/ui/icons';
+import { EDGE, SheetGap } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
@@ -33,7 +34,8 @@ const TEXT: Record<string, MessageKey> = {
 /**
  * Notifications: follow requests first (when there are any), then follows, likes, comments and
  * replies, newest first. Unread rows carry a dot and a faint wash; opening one marks it read and
- * goes to the post, the paper discussion or the profile.
+ * goes to the post, the paper discussion or the profile. Requests are a sheet of their own above
+ * the list, and the list is one white sheet that ends on the ledge.
  */
 export function NotificationsScreen() {
   const t = useT();
@@ -68,23 +70,31 @@ export function NotificationsScreen() {
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
           pending ? (
-            <Tap feedback="fill" onPress={() => setRequestsOpen(true)} style={[styles.requests, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
-              <View style={[styles.requestIcon, { backgroundColor: colors.accentWash }]}>
-                <UserPlus size={22} color={colors.accent} />
-              </View>
-              <View style={styles.flex}>
-                <AppText variant="bodyStrong">{t('notif.requests')}</AppText>
-                <AppText variant="caption" tone="textSecondary">
-                  {t('notif.requestsCount', { n: pending })}
-                </AppText>
-              </View>
-              <CaretRight size={16} color={colors.textTertiary} />
-            </Tap>
+            <View>
+              <Tap feedback="fill" onPress={() => setRequestsOpen(true)} style={[styles.requests, { backgroundColor: colors.surface }]}>
+                <View style={[styles.requestIcon, { backgroundColor: colors.accentWash }]}>
+                  <UserPlus size={22} color={colors.accent} />
+                </View>
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">{t('notif.requests')}</AppText>
+                  <AppText variant="caption" tone="textSecondary">
+                    {t('notif.requestsCount', { n: pending })}
+                  </AppText>
+                </View>
+                <CaretRight size={16} color={colors.textTertiary} />
+              </Tap>
+              {list.items.length ? <SheetGap /> : <View style={[styles.ledge, { backgroundColor: colors.edge }]} />}
+            </View>
           ) : null
         }
         ListEmptyComponent={list.isPending ? <RowsSkeleton rows={5} avatar /> : list.isError ? <ErrorState onRetry={() => void list.refetch()} /> : <EmptyState icon={Bell} message={t('notif.empty')} />}
         onEndReached={list.loadMore}
-        ListFooterComponent={<ListFooter loading={list.isFetchingNextPage} />}
+        ListFooterComponent={
+          <>
+            {list.items.length ? <View style={[styles.ledge, { backgroundColor: colors.edge }]} /> : null}
+            <ListFooter loading={list.isFetchingNextPage} />
+          </>
+        }
         refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => {
               tick();
               void list.refetch();
@@ -164,7 +174,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  requests: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  requests: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
+  // The list's last row ends on the 3 dp ledge, like every white block on the page.
+  ledge: { height: EDGE.bottom },
   requestIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   requestRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm },
   pad: { padding: layout.screenPadding },

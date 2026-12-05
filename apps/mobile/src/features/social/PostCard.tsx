@@ -7,14 +7,15 @@ import type { MediaView, Post } from '@/api/types';
 import { compactNumber, countKey, relativeTime, useLang, useT } from '@/i18n';
 import { shareLink } from '@/lib/share';
 import { go } from '@/shell/nav';
-import { useArea, useTextPostPaint } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { useArea, useLedgeOf, useTextPostPaint } from '@/theme/area';
+import { useTheme } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
 import { BookmarkSimple, ChatCircle, DotsThree, Heart, PaperPlaneTilt, Play } from '@/ui/icons';
 import { MoreText } from '@/ui/MoreText';
 import { usePop } from '@/ui/Pop';
+import { block } from '@/ui/Raised';
 import { Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph } from '../fields';
@@ -47,15 +48,20 @@ const ON_MEDIA = 'rgba(0, 0, 0, 0.5)';
 /**
  * A post in the feed, in the familiar order: author row, media full-bleed, actions, the like
  * count, caption, "view comments". Double-tap the media to like (with a heart pop). Short text
- * posts sit on a block of their area's colour; long ones read as text. Reels show a poster that
- * opens the full-screen viewer. Posts are separated by the page colour around them, never lines.
+ * posts sit on a tile of their area's colour, raised on a ledge of the same colour, deeper (the
+ * app's one depth language, owner 5 Dec 2026); long ones read as text. Reels show a poster that
+ * opens the full-screen viewer. Each post is a white sheet: the feed lays `SheetGap` between them.
  */
 export const PostCard = memo(function PostCard({ post, onLike, onSave, onMore, width: widthProp }: PostCardProps) {
-  const colors = useColors();
+  const { scheme, colors } = useTheme();
   const t = useT();
   const lang = useLang();
   const area = useArea(post.topic?.field);
   const paint = useTextPostPaint(post.topic?.field);
+  const ledgeOf = useLedgeOf();
+  // A post with no topic sits on the neutral grey, which a lighter mix can't deepen: the grey edge
+  // takes the ledge in light, the page in dark.
+  const ledge = post.topic?.field ? ledgeOf(area.solid) : scheme === 'dark' ? colors.bg : colors.edge;
   const { width: screen } = useWindowDimensions();
   const width = Math.min(widthProp ?? screen, 640);
   // Recycling state: a recycled card starts folded for its new post.
@@ -134,7 +140,7 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onMore, w
 
       {post.type === 'text' ? (
         colourBlock ? (
-          <Tap feedback="none" onPress={onMediaPress} accessibilityLabel={caption} style={[styles.block, { backgroundColor: paint.bg }]}>
+          <Tap feedback="none" onPress={onMediaPress} accessibilityLabel={caption} style={[styles.block, block(paint.bg, ledge)]}>
             <AreaGlyph slug={post.topic?.field} size={22} weight="fill" color={paint.fg} style={styles.blockGlyph} />
             <AppText variant="lead" weight="regular" tone="text" style={styles.blockText}>
               {caption}
@@ -256,7 +262,7 @@ function boxAspect(post: Post): number {
  * has its final size from the start, so nothing moves when it does.
  */
 function PostMedia({ post, media }: { post: Post; media: MediaView }) {
-  const colors = useColors();
+  const { colors } = useTheme();
   const [loaded, setLoaded] = useRecyclingState(false, [post.id]);
   const own = media.width && media.height ? media.width / media.height : post.type === 'reel' ? 9 / 16 : 1;
   const box = boxAspect(post);
@@ -324,8 +330,9 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   dot: { marginHorizontal: space.xs + space.xxs },
   more: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },
-  block: { minHeight: 168, paddingHorizontal: layout.screenPadding + space.xs, paddingVertical: space.xl, justifyContent: 'center', overflow: 'hidden' },
-  blockGlyph: { position: 'absolute', top: space.lg, left: space.xl, opacity: 0.85 },
+  // Inset like a raised tile, so its ledge reads as depth and never as a stripe across the post.
+  block: { minHeight: 168, marginHorizontal: layout.screenPadding, borderRadius: radius.lg, paddingHorizontal: space.xl, paddingVertical: space.xl, justifyContent: 'center', overflow: 'hidden' },
+  blockGlyph: { position: 'absolute', top: space.lg, left: space.lg, opacity: 0.85 },
   blockText: { marginTop: space.lg },
   textBody: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xs, gap: space.xs },
   media: { overflow: 'hidden' },

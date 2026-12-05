@@ -45,6 +45,7 @@ export { ExamIcon as Exam } from 'phosphor-react-native/src/icons/Exam';
 export { FilePdfIcon as FilePdf } from 'phosphor-react-native/src/icons/FilePdf';
 export { FileTextIcon as FileText } from 'phosphor-react-native/src/icons/FileText';
 export { FilmSlateIcon as FilmSlate } from 'phosphor-react-native/src/icons/FilmSlate';
+export { FlaskIcon as Flask } from 'phosphor-react-native/src/icons/Flask';
 export { FlagIcon as Flag } from 'phosphor-react-native/src/icons/Flag';
 export { GearIcon as Gear } from 'phosphor-react-native/src/icons/Gear';
 export { GraduationCapIcon as GraduationCap } from 'phosphor-react-native/src/icons/GraduationCap';

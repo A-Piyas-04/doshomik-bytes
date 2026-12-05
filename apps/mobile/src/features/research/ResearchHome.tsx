@@ -6,35 +6,35 @@ import type { PaperCard } from '@/api/types';
 import { useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
-import { useWash } from '@/theme/area';
+import { useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { showActions } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
 import { ListFooter, NavRow, SectionLabel } from '@/ui/Bits';
-import { IconButton } from '@/ui/IconButton';
-import { ArrowRight, ArrowsDownUp, Books, CaretRight, FileText, MagnifyingGlass, MapTrifold, Path, type IconComponent } from '@/ui/icons';
+import { ArrowRight, ArrowsDownUp, Books, CaretRight, FileText, MapTrifold, Path, type IconComponent } from '@/ui/icons';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { ALL, FieldChips, FOR_YOU, fieldName, InterestsSheet } from '../fields';
 import { paperMeta } from './paper-text';
 import { PaperCardsSkeleton, PaperRow } from './PaperRow';
-import { EDGE } from '@/ui/Raised';
+import { RaisedTap, Sheet } from '@/ui/Raised';
 
 export interface ScrollableHandle {
   scrollToTop: () => void;
 }
 
 /**
- * Home › Research. Three zones, top to bottom, so the first view never offers more than a handful
- * of choices:
+ * The Research tab's page. Three zones, top to bottom, so the first view never offers more than a
+ * handful of choices:
  *   1. Your desk: exactly one row that depends on where the user is (up next, this month,
  *      pick your fields, or start a roadmap), plus the way into the Library.
  *   2. Reading paths: Roadmaps (staff, by field) and Trails (made by people).
- *   3. Papers: one row of area chips, a quiet sort switch and search, then the list.
+ *   3. Papers: one row of area chips and a quiet sort switch, then the list. Search is the tab's
+ *      header glyph.
  */
-export const ResearchHome = forwardRef<ScrollableHandle, { active: boolean }>(function ResearchHome({ active }, ref) {
+export const ResearchHome = forwardRef<ScrollableHandle>(function ResearchHome(_props, ref) {
   const t = useT();
   const colors = useColors();
   const interests = useInterests();
@@ -45,7 +45,7 @@ export const ResearchHome = forwardRef<ScrollableHandle, { active: boolean }>(fu
     () => ({ sort, field: chip !== ALL && chip !== FOR_YOU ? chip : undefined, interests: chip === FOR_YOU ? true : undefined }),
     [chip, sort],
   );
-  const papers = usePapers(filter, active || chip === ALL);
+  const papers = usePapers(filter);
   const toggleSave = useToggleSave();
   const listRef = useRef<FlashListRef<PaperCard>>(null);
 
@@ -85,7 +85,6 @@ export const ResearchHome = forwardRef<ScrollableHandle, { active: boolean }>(fu
             {t(sort === 'trend' ? 'research.sortTrending' : 'research.sortNewest')}
           </AppText>
         </Tap>
-        <IconButton icon={MagnifyingGlass} size={22} label={t('research.searchPapers')} onPress={go.paperSearch} />
       </View>
       <FieldChips value={chip} onChange={setChip} forYou={hasInterests} style={styles.chips} />
     </View>
@@ -122,14 +121,15 @@ export function CardGap() {
 }
 
 /**
- * A reading path: a tile washed in its colour, with its glyph, name and one line on what it is. The
- * glyph stands on its own (only avatars are circles), with the arrow across from it.
+ * A reading path: a tile washed in its colour, standing on a ledge of the same colour, deeper, and
+ * pressing in like every raised block (owner, 5 Dec 2026). Its glyph, name and one line on what it
+ * is; the glyph stands on its own (only avatars are circles), with the arrow across from it.
  */
 function PathTile({ icon: Icon, title, hint, color, ink, onPress }: { icon: IconComponent; title: string; hint: string; color: string; ink: string; onPress: () => void }) {
   const colors = useColors();
-  const wash = useWash();
+  const { face, edge } = useWashBlock()(color);
   return (
-    <Tap onPress={onPress} style={[styles.pathTile, { backgroundColor: wash(color) }]} accessibilityLabel={title} accessibilityHint={hint}>
+    <RaisedTap onPress={onPress} face={face} edge={edge} style={styles.pathTile} accessibilityLabel={title} accessibilityHint={hint}>
       <Icon size={26} weight="bold" color={ink} />
       <View style={styles.pathText}>
         <AppText variant="title">{title}</AppText>
@@ -138,7 +138,7 @@ function PathTile({ icon: Icon, title, hint, color, ink, onPress }: { icon: Icon
         </AppText>
       </View>
       <ArrowRight size={18} weight="bold" color={colors.text} style={styles.pathArrow} />
-    </Tap>
+    </RaisedTap>
   );
 }
 
@@ -148,7 +148,7 @@ function Desk() {
   const lang = useLang();
   const colors = useColors();
   const upNext = useUpNext();
-  const wash = useWash();
+  const washBlock = useWashBlock();
   const stats = useReadingStats();
   const interests = useInterests();
   const fields = useFields();
@@ -164,9 +164,10 @@ function Desk() {
     );
   } else if (upNext.data) {
     const paper = upNext.data;
-    // Where to pick up again: the one washed block at the top of the page.
+    const { face, edge } = washBlock(colors.accent);
+    // Where to pick up again: the one washed block at the top of the page, raised on a teal ledge.
     row = (
-      <Tap onPress={() => go.paper(paper.id)} style={[styles.banner, { backgroundColor: wash(colors.accent) }]} accessibilityHint={t('research.upNext')}>
+      <RaisedTap onPress={() => go.paper(paper.id)} face={face} edge={edge} style={styles.banner} accessibilityHint={t('research.upNext')}>
         <View style={styles.flex}>
           <AppText variant="meta" tone="accent">
             {t('research.upNext')}
@@ -179,7 +180,7 @@ function Desk() {
           </AppText>
         </View>
         <CaretRight size={16} color={colors.text} />
-      </Tap>
+      </RaisedTap>
     );
   } else if ((stats.data?.total.explored ?? 0) > 0) {
     row = (
@@ -209,7 +210,7 @@ function Desk() {
   return (
     <View>
       <SectionLabel label={t('research.library')} action={t('common.seeAll')} onAction={go.library} style={styles.deskLabel} />
-      {onSurface ? <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>{row}</View> : row}
+      {onSurface ? <Sheet>{row}</Sheet> : row}
       <InterestsSheet visible={picking} onClose={() => setPicking(false)} onSaved={(picked) => picked[0] && go.roadmaps(picked[0])} />
     </View>
   );
@@ -218,15 +219,16 @@ function Desk() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   deskLabel: { paddingTop: space.lg },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, padding: space.lg, borderRadius: radius.md },
-  surface: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, padding: space.lg },
   cardGap: { height: space.md },
-  paths: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.md },
-  pathTile: { flex: 1, minHeight: 132, borderRadius: radius.lg, padding: space.lg, justifyContent: 'space-between', gap: space.md },
+  // The tiles line up with the paper cards and the banner, at the screen margin.
+  paths: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding },
+  pathTile: { flex: 1, minHeight: 132, padding: space.lg, justifyContent: 'space-between', gap: space.md },
   pathText: { gap: 2 },
   pathArrow: { position: 'absolute', top: space.lg, right: space.lg },
   deskSkeleton: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.sm },
-  papersHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: layout.screenPadding, paddingRight: space.xs, paddingTop: space.xxl },
+  // The sort switch's own 8 dp padding puts its text on the 16 dp edge.
+  papersHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: layout.screenPadding, paddingRight: layout.screenPadding - space.sm, paddingTop: space.xxl },
   sort: { flexDirection: 'row', alignItems: 'center', gap: space.xs, height: 44, paddingHorizontal: space.sm },
   chips: { flexGrow: 0, paddingBottom: space.md },
 });

@@ -5,9 +5,10 @@ import { useComments, useDeletePost, useMe, usePost, useToggleLike, useToggleSav
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
-import { space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { ImageGlyph } from '@/ui/icons';
+import { Sheet, SheetGap } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
@@ -15,7 +16,10 @@ import { CommentRow } from './CommentRow';
 import { postMenu } from './menus';
 import { PostCard } from './PostCard';
 
-/** One post (from Explore, a profile grid or a notification) with its first comments. */
+/**
+ * One post (from Explore, a profile grid or a notification) with its first comments. The post and
+ * its comments are two sheets on the page, the gap between them like the feed's.
+ */
 export function PostScreen({ id }: { id: string }) {
   const t = useT();
   const colors = useColors();
@@ -41,12 +45,14 @@ export function PostScreen({ id }: { id: string }) {
           onSave={(pid, value) => save.mutate({ id: pid, save: value })}
           onMore={(p) => postMenu(p, p.author.id === me.data?.id, (pid) => remove.mutate(pid, { onSuccess: () => router.back() }))}
         />
-        <View style={[styles.comments, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        <SheetGap />
+        {/* The gap draws the hairline that starts this sheet. */}
+        <Sheet style={styles.comments}>
           {comments.items.slice(0, 5).map((comment) => (
             <CommentRow key={comment.id} comment={comment} onReply={() => go.comments('posts', id, true)} expandable={false} />
           ))}
           <Button label={t('comments.placeholder')} kind="secondary" onPress={() => go.comments('posts', id, true)} style={styles.write} />
-        </View>
+        </Sheet>
       </ScrollView>
     );
   }
@@ -61,6 +67,6 @@ export function PostScreen({ id }: { id: string }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
-  comments: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space.sm },
-  write: { marginHorizontal: 16, marginTop: space.sm },
+  comments: { borderTopWidth: 0, paddingTop: space.sm, paddingBottom: space.lg },
+  write: { marginHorizontal: layout.screenPadding, marginTop: space.sm },
 });

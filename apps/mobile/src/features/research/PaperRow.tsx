@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { PaperCard } from '@/api/types';
 import { compactNumber, useLang, useT } from '@/i18n';
@@ -10,6 +10,7 @@ import { Tag } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
 import { EDGE } from '@/ui/Raised';
+import { Wash } from '@/ui/Wash';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { areaIcon, fieldName } from '../fields';
@@ -21,8 +22,8 @@ interface PaperRowProps {
   onOpen: (id: string) => void;
   onToggleSave?: (id: string, save: boolean) => void;
   /**
-   * `card` (lists: a white card of its own, with the area's colour) or `row` (inside a timeline or
-   * a group that is already a surface: no card around it).
+   * `card` (lists: a raised sheet of its own, washed in the area's colour) or `row` (inside a
+   * timeline or a group that is already a surface: no card around it).
    */
   variant?: 'card' | 'row';
   /** Title and meta only. */
@@ -33,22 +34,30 @@ interface PaperRowProps {
   inset?: number;
   /** Card variant: a fixed width (horizontal carousels). */
   width?: number;
-  /** Card variant: the raised-paper edge (Explore), instead of the hairline. */
+  /**
+   * Kept for callers that still pass it (Explore): every card is raised now, so it changes nothing.
+   */
   raised?: boolean;
 }
 
 /**
- * A paper in a list. The area badge carries the area's colour, the title is serif (research reads
- * as "paper"), then the question the paper asks, the authors, and a footer with the reading dots
- * and the numbers. One tap target (the paper) plus the save toggle.
+ * A paper in a list. As a card it is a raised sheet like a course on Learn: the 1.5 dp edge and
+ * 3 dp ledge lift it off the page, the area's colour washes across its top and fades to white, and
+ * it presses in under the finger (owner, 5 Dec 2026: one depth language everywhere). The area
+ * badge carries the area's colour, the title is serif (research reads as "paper"), then the
+ * question the paper asks, the authors, and a footer with the reading dots and the numbers. One
+ * tap target (the paper) plus the save toggle, kept side by side so a screen reader reaches both.
  */
-export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width, raised }: PaperRowProps) {
+export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width }: PaperRowProps) {
   const colors = useColors();
   const t = useT();
   const lang = useLang();
   const area = useArea(paper.field.slug);
   const AreaGlyph = areaIcon(paper.field.slug);
   const card = variant === 'card';
+  // The card presses in like a RaisedTap; the card itself is a plain view, so the save toggle can
+  // sit beside the tap target instead of inside it.
+  const [pressed, setPressed] = useState(false);
   const question = compact ? null : paperQuestion(paper, lang);
   const authors = compact ? null : shortAuthors(paper.authors, (n) => t('paper.authorsMore', { n }));
   const when = paper.venue ?? (paper.year ? String(paper.year) : null);
@@ -60,13 +69,16 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
   return (
     <View
       style={[
-        card ? [styles.card, { backgroundColor: colors.surface, borderColor: raised ? colors.edge : colors.border, borderBottomColor: colors.edge }, raised ? styles.raised : null] : styles.rowWrap,
+        card ? [styles.card, { backgroundColor: colors.surface, borderColor: colors.edge }, pressed ? styles.pressed : null] : styles.rowWrap,
         width ? { width, marginHorizontal: 0 } : null,
       ]}
     >
+      {card ? <Wash color={area.solid} /> : null}
       <Tap
-        feedback="fill"
+        feedback={card ? 'none' : 'fill'}
         onPress={() => onOpen(paper.id)}
+        onPressIn={card ? () => setPressed(true) : undefined}
+        onPressOut={card ? () => setPressed(false) : undefined}
         accessibilityLabel={paper.title}
         style={[card ? styles.cardInner : [styles.row, { paddingLeft: inset }], { paddingRight: onToggleSave ? 48 : space.lg }]}
       >
@@ -141,7 +153,7 @@ export function PaperCardsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Pulse style={styles.skeleton}>
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={[styles.card, styles.cardInner, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View key={i} style={[styles.card, styles.cardInner, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
           <Bone width={112} height={22} />
           <Bone width="88%" height={16} />
           <Bone width="64%" height={16} />
@@ -156,11 +168,11 @@ export function PaperCardsSkeleton({ count = 3 }: { count?: number }) {
 const styles = StyleSheet.create({
   skeleton: { gap: space.md, paddingTop: space.xs },
   skeletonGap: { marginTop: space.xs },
-  // A hairline in the border grey and a 3 dp ledge under it: white on the near-white page needs a
-  // visible edge, and the ledge lifts the card off the page without a shadow (5 Dec 2026).
-  card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: EDGE.bottom, overflow: 'hidden' },
-  // Raised cards line up with Explore's heads and panels, at the screen margin.
-  raised: { marginHorizontal: layout.screenPadding, borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
+  // The raised edge (1.5 dp round, 3 dp ledge) at the screen margin, as Learn's sheets: white on the
+  // near-white page needs a visible edge, and the ledge lifts the card without a shadow (5 Dec 2026).
+  card: { marginHorizontal: layout.screenPadding, borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom, overflow: 'hidden' },
+  // Pushed in: the ledge drops to 1 dp and the card moves down, inside the same footprint.
+  pressed: { borderBottomWidth: EDGE.pressed, marginTop: EDGE.bottom - EDGE.pressed },
   cardInner: { paddingLeft: space.lg, paddingVertical: space.lg, gap: space.sm },
   rowWrap: { position: 'relative' },
   row: { paddingVertical: space.lg, gap: space.xs + 2 },

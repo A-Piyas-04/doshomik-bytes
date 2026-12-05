@@ -79,7 +79,7 @@ export function LearnScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // The same height as every other tab's header (Home, Reels), so switching tabs never shifts the content.
+  // The same height as every other tab's header (Home, Research), so switching tabs never shifts the content.
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, height: layout.headerHeight },
   scroll: { flexGrow: 1 },
   // The filter's 44 dp target ends 6 dp from the edge, so its 22 dp glyph lines up with the 16 dp edge.

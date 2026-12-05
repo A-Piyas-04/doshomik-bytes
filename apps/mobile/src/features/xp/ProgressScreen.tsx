@@ -19,11 +19,13 @@ import { Heading } from '../learn/Section';
 import { AliasSheet } from './AliasSheet';
 import { Emblem } from './Emblem';
 import { localName } from './xp-text';
-import { EDGE } from '@/ui/Raised';
+import { BLOCK, Sheet } from '@/ui/Raised';
 
 /**
  * Progress: the level and its alias on the screen's one banner block, how far to the next one, the
- * alias shown on the profile, recent XP, ways to earn more, and the ladder of emblems.
+ * alias shown on the profile, recent XP, ways to earn more, and the ladder of emblems. The banner
+ * runs under the header and stands on a 4 dp near-black ledge (its face lifted to slate so the
+ * ledge shows, as on Learn's Continue tile); each list below is a white sheet on its ledge.
  */
 export function ProgressScreen() {
   const t = useT();
@@ -56,7 +58,7 @@ export function ProgressScreen() {
             />
           }
         >
-          <View style={[styles.head, { backgroundColor: colors.banner }]}>
+          <View style={[styles.head, { backgroundColor: colors.bannerFace, borderBottomColor: colors.bannerEdge }]}>
             <View style={styles.identity}>
               <Emblem slug={data.level.title.slug} level={data.level.level} size={72} />
               <View style={styles.flex}>
@@ -93,23 +95,25 @@ export function ProgressScreen() {
             )}
           </View>
 
-          <Tap feedback="fill" onPress={() => setChoosing(true)} style={[styles.alias, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
-            <Emblem slug={data.title.slug} size={40} />
-            <View style={styles.flex}>
-              <AppText variant="caption" tone="textSecondary">
-                {t('xp.shownAs')}
+          <Sheet style={styles.aliasSheet}>
+            <Tap feedback="fill" onPress={() => setChoosing(true)} style={styles.alias}>
+              <Emblem slug={data.title.slug} size={40} />
+              <View style={styles.flex}>
+                <AppText variant="caption" tone="textSecondary">
+                  {t('xp.shownAs')}
+                </AppText>
+                <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
+                  {localName(data.title, lang)}
+                </AppText>
+              </View>
+              <AppText variant="label" tone="accent" weight="semibold">
+                {t('xp.change')}
               </AppText>
-              <AppText variant="bodyStrong" style={{ color: colors.highlightText }}>
-                {localName(data.title, lang)}
-              </AppText>
-            </View>
-            <AppText variant="label" tone="accent" weight="semibold">
-              {t('xp.change')}
-            </AppText>
-          </Tap>
+            </Tap>
+          </Sheet>
 
           <Heading label={t('xp.recent')} action={recent.items.length ? t('common.seeAll') : undefined} onAction={go.xpHistory} />
-          <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+          <Sheet>
             {recent.isPending ? <RowsSkeleton rows={2} /> : null}
             {!recent.isPending && recent.items.length === 0 ? (
               <AppText variant="body" tone="textSecondary" style={styles.pad}>
@@ -122,33 +126,33 @@ export function ProgressScreen() {
                 <XpEventRow event={event} />
               </View>
             ))}
-          </View>
+          </Sheet>
 
           {rules.data?.length ? (
             <>
               <Heading label={t('xp.waysToEarn')} />
-              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+              <Sheet>
                 {rules.data.map((rule, index) => (
                   <View key={rule.code}>
                     {index > 0 ? <Divider /> : null}
                     <RuleRow rule={rule} />
                   </View>
                 ))}
-              </View>
+              </Sheet>
             </>
           ) : null}
 
           {levels.data ? (
             <>
               <Heading label={t('xp.levels')} />
-              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+              <Sheet>
                 {levels.data.map((level, index) => (
                   <View key={level.level}>
                     {index > 0 ? <Divider inset={layout.screenPadding + LADDER_EMBLEM + space.md} /> : null}
                     <LevelRow level={level} current={data.level.level} />
                   </View>
                 ))}
-              </View>
+              </Sheet>
             </>
           ) : null}
         </ScrollView>
@@ -247,8 +251,8 @@ function HeadSkeleton() {
   const colors = useColors();
   const bone = { backgroundColor: colors.bannerTrack };
   return (
-    <View style={{ backgroundColor: colors.banner }}>
-      <Pulse style={styles.head}>
+    <View style={[styles.ledge, { backgroundColor: colors.bannerFace, borderBottomColor: colors.bannerEdge }]}>
+      <Pulse style={styles.headInner}>
         <View style={styles.identity}>
           <Bone width={72} height={72} style={bone} />
           <View style={[styles.flex, styles.skeletonLines]}>
@@ -267,21 +271,16 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  head: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.xl, gap: space.xs },
+  // Flush under the header, so only the ledge under it: 4 dp, like every coloured block's.
+  head: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.xl, gap: space.xs, borderBottomWidth: BLOCK.bottom },
+  headInner: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.xl, gap: space.xs },
+  ledge: { borderBottomWidth: BLOCK.bottom },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   skeletonLines: { gap: space.sm },
   bar: { marginTop: space.lg },
   ends: { flexDirection: 'row', justifyContent: 'space-between' },
-  alias: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  surface: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  aliasSheet: { marginTop: space.lg },
+  alias: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
   pad: { padding: layout.screenPadding },
   eventRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: layout.screenPadding, paddingVertical: space.md },
   amount: { width: AMOUNT_WIDTH, paddingTop: 2 },

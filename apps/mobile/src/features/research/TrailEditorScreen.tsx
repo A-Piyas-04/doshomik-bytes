@@ -27,7 +27,7 @@ import { toast } from '@/ui/Toast';
 import { fieldName } from '../fields';
 import { useFields } from '@/api/research';
 import { paperMeta } from './paper-text';
-import { EDGE } from '@/ui/Raised';
+import { Sheet } from '@/ui/Raised';
 
 interface Item {
   paper: Pick<PaperCard, 'id' | 'title' | 'field' | 'venue' | 'year'>;
@@ -153,7 +153,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      <View style={[styles.header, { borderBottomColor: colors.divider, backgroundColor: colors.surface }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
         <Button label={t('common.cancel')} kind="ghost" size="sm" onPress={() => void cancel()} />
         <AppText variant="bodyStrong" style={styles.headerTitle} numberOfLines={1}>
           {id ? t('te.editTitle') : t('te.newTitle')}
@@ -206,7 +206,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
           </View>
 
           <SectionLabel label={`${t('te.steps')} · ${items.length}/${TRAIL_MAX_ITEMS}`} />
-          <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
+          <Sheet>
             {items.map((item, index) => (
               <View key={item.paper.id} style={[styles.step, index > 0 ? { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}>
                 <View style={styles.stepHead}>
@@ -254,7 +254,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
                 {t('te.addPaper')}
               </AppText>
             </Tap>
-          </View>
+          </Sheet>
           <AppText variant="caption" tone="textTertiary" style={styles.hint}>
             {items.length >= TRAIL_MAX_ITEMS ? t('te.maxHint', { n: TRAIL_MAX_ITEMS }) : items.length < 2 ? t('te.minHint') : ''}
           </AppText>
@@ -343,7 +343,6 @@ const styles = StyleSheet.create({
   form: { padding: layout.screenPadding, gap: space.lg },
   inline: { gap: space.sm },
   pad: { paddingHorizontal: layout.screenPadding },
-  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   step: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.xs, gap: space.md },
   stepHead: { flexDirection: 'row', gap: space.md },
   stepNumber: { width: 24, paddingTop: 3 },
