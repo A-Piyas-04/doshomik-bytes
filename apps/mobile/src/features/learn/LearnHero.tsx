@@ -120,16 +120,17 @@ function PracticeTile() {
 }
 
 /**
- * A tile: the block's colour, padding and corner, and a slight press-in (scale 0.97) instead of a
- * fade, so the block keeps its colour under the finger. Without `onPress` it is a still
- * placeholder (the Continue tile while your courses load).
+ * A tile: the block's colour, padding and corner, raised on a ledge (a 1.5 dp edge round it and
+ * 4 dp under it in a darker shade of the block, owner 5 Dec 2026), and a slight press-in (scale
+ * 0.97) instead of a fade, so the block keeps its colour under the finger. Without `onPress` it is
+ * a still placeholder (the Continue tile while your courses load).
  */
 function TileShell({ tone, onPress, label, children }: { tone: 'banner' | 'practice'; onPress?: () => void; label?: string; children?: ReactNode }) {
   const colors = useColors();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  const fill = { backgroundColor: tone === 'banner' ? colors.banner : colors.practice };
+  const fill = tone === 'banner' ? { backgroundColor: colors.bannerFace, borderColor: colors.bannerEdge } : { backgroundColor: colors.practice, borderColor: colors.practiceEdge };
   if (!onPress) return <View style={[styles.half, styles.tile, fill]} />;
   return (
     <Tap
@@ -152,7 +153,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.lg },
   // Each tile takes an equal share of the row: half beside the other, the whole row alone.
   half: { flex: 1, flexBasis: 0 },
-  tile: { flex: 1, minHeight: 172, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  tile: { flex: 1, minHeight: 172, borderRadius: radius.lg, padding: space.lg, gap: space.sm, borderWidth: 1.5, borderBottomWidth: 4 },
   shrink: { flexShrink: 1 },
   grow: { flexGrow: 1 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs },

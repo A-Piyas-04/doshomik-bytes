@@ -3,7 +3,7 @@
  * literals.
  *
  * Colour theme (owner, 5 Dec 2026: "white, a teal bluish colour and a yellow"): ink #151820,
- * teal-blue #0B7A8C, bright teal #2BB3C0, deep teal #0F4C5C, amber #EBA10A, Practice yellow #F6B829,
+ * teal-blue #0B7A8C, bright teal #2BB3C0, deep teal #0F4C5C, amber #EBA10A, Practice yellow #F3C55B,
  * snow #F0F4F6. It replaces the 30 Nov cream palette, whose beige page, tan borders and dusty teal
  * read dull. Light-first: a cool near-white page, pure white surfaces, ink text, teal-blue for
  * actions and progress, amber for XP and reward, yellow for Practice. Nothing is beige: borders,
@@ -54,6 +54,13 @@ export interface Palette {
   /** A light teal label on the banner ("Continue learning"), AA on it in both themes. */
   bannerAccent: string;
   /**
+   * A raised banner tile (Learn's Continue tile): `bannerFace` is a lifted slate face and
+   * `bannerEdge` the near-black ledge under it. A ledge darker than plain ink can't be seen, so the
+   * face lifts instead (owner, 5 Dec 2026).
+   */
+  bannerFace: string;
+  bannerEdge: string;
+  /**
    * Practice's yellow (the owner's Learn tile design, 5 Dec 2026): the Practice tile, the Practice
    * page's lead block, and the actions that start practice or an exam. `onPractice` is the ink on
    * it, `practiceDeep` the deeper yellow of a mark on it (the tile's glyph square, the bar on the
@@ -65,6 +72,8 @@ export interface Palette {
   practiceDeep: string;
   practiceWash: string;
   practiceText: string;
+  /** The ledge under a yellow block (the Practice tile): a deeper yellow. */
+  practiceEdge: string;
   like: string;
   danger: string;
   warning: string;
@@ -116,10 +125,15 @@ export const palettes: Record<SchemeName, Palette> = {
     bannerTrack: 'rgba(255, 255, 255, 0.2)',
     // 10:1 on the ink banner.
     bannerAccent: '#5FD3DD',
-    // Ink on the yellow is 10:1.
-    practice: '#F6B829',
+    // 7.8:1 for the teal label, 14:1 for white text.
+    bannerFace: '#262D3A',
+    bannerEdge: '#07090D',
+    // A softer yellow than the first #F6B829 (owner, 5 Dec 2026: "reduce the contrast a bit");
+    // ink on it is 10.9:1.
+    practice: '#F3C55B',
     onPractice: brand.ink,
-    practiceDeep: '#E9A514',
+    practiceDeep: '#E8B44A',
+    practiceEdge: '#D9A23A',
     practiceWash: '#FFF6DA',
     practiceText: '#8A5A00',
     like: '#E5484D',
@@ -157,10 +171,13 @@ export const palettes: Record<SchemeName, Palette> = {
     bannerTrack: 'rgba(255, 255, 255, 0.22)',
     // 6.0:1 on the deep teal banner.
     bannerAccent: '#7FDCE4',
+    bannerFace: brand.deepTeal,
+    bannerEdge: '#062A33',
     // A touch softer than in light, so the block doesn't glare on the ink page.
-    practice: '#EDB23E',
+    practice: '#E2B45A',
     onPractice: brand.ink,
-    practiceDeep: '#D99A22',
+    practiceDeep: '#CFA048',
+    practiceEdge: '#A87F30',
     practiceWash: 'rgba(237, 178, 62, 0.14)',
     practiceText: '#F5C96B',
     like: '#F2545B',

@@ -20,7 +20,9 @@ import { type Chapter, ChapterMark, chaptersOf, JourneyStep, MilestoneIndicator,
 import { LessonTypeIndicator } from './kinds';
 import { OutsideCourse } from './OutsideCourseScreen';
 import { AreaName, useCourseXp } from './rows';
-import { EDGE } from '@/ui/Raised';
+import { EDGE, SheetGap } from '@/ui/Raised';
+import { Wash } from '@/ui/Wash';
+import { useArea } from '@/theme/area';
 
 /** A course: ours shows its steps; a free outside course gets its own page (OutsideCourse). */
 export function CourseScreen({ id }: { id: string }) {
@@ -56,6 +58,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const colors = useColors();
   const xpOf = useRuleXp();
   const courseXp = useCourseXp();
+  const area = useArea(course.field?.slug);
   const [expanded, setExpanded] = useState(false);
   const total = course.items.length;
   const reached = course.my_progress?.last_position ?? 0;
@@ -91,15 +94,26 @@ function OurCourse({ course }: { course: CourseDetail }) {
     }
   }
   if (exam) entries.push({ kind: 'exam', exam, passed: examPassed });
-  // A segment of the rail is teal once the entry above it has been passed.
-  const above = (i: number) => (i === 0 ? null : entries[i - 1]!.passed);
-  const below = (i: number) => (i === entries.length - 1 ? null : entries[i]!.passed);
+  // Each chapter is its own sheet (owner, 5 Dec 2026: sections must tell apart), so the entries
+  // split wherever a chapter starts; the bonuses and the exam stay in the sheet they follow.
+  const groups: { start: number; end: number }[] = [];
+  entries.forEach((entry, i) => {
+    if (i === 0 || entry.kind === 'chapter') groups.push({ start: i, end: i });
+    else groups[groups.length - 1]!.end = i;
+  });
+  const starts = new Set(groups.map((group) => group.start));
+  const ends = new Set(groups.map((group) => group.end));
+  // A segment of the rail is teal once the entry above it has been passed. The rail stops at a
+  // sheet's edge.
+  const above = (i: number) => (starts.has(i) ? null : entries[i - 1]!.passed);
+  const below = (i: number) => (ends.has(i) ? null : entries[i]!.passed);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.intro}>
+          <Wash color={area.solid} until={1} />
           <AreaName slug={course.field?.slug} variant="label" />
           <AppText variant="paperTitle" accessibilityRole="header">
             {course.title}
@@ -133,23 +147,38 @@ function OurCourse({ course }: { course: CourseDetail }) {
           <ProgressBar value={done ? 1 : total ? reached / total : 0} />
         </View>
 
-        <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
-          {entries.map((entry, i) => (
-            <Fragment
-              key={entry.kind === 'step' ? entry.item.id : entry.kind === 'exam' ? 'exam' : entry.kind === 'chapter' ? `chapter-${entry.chapter.n}` : entry.key}
+        {groups.map((group, g) => (
+          <Fragment key={group.start}>
+            {g > 0 ? <SheetGap /> : null}
+            <View
+              style={[
+                styles.steps,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                g === 0 ? styles.firstSheet : null,
+                g === groups.length - 1 ? { borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom } : null,
+              ]}
             >
-              {entry.kind === 'step' ? (
-                <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
-              ) : entry.kind === 'chapter' ? (
-                <ChapterMark chapter={entry.chapter} above={above(i)} below={below(i)} />
-              ) : entry.kind === 'exam' ? (
-                <ExamStop exam={entry.exam} courseDone={done} onPress={() => go.exam(entry.exam.id)} />
-              ) : (
-                <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(i)} below={below(i)} />
-              )}
-            </Fragment>
-          ))}
-        </View>
+              {entries.slice(group.start, group.end + 1).map((entry, k) => {
+                const i = group.start + k;
+                return (
+                  <Fragment
+                    key={entry.kind === 'step' ? entry.item.id : entry.kind === 'exam' ? 'exam' : entry.kind === 'chapter' ? `chapter-${entry.chapter.n}` : entry.key}
+                  >
+                    {entry.kind === 'step' ? (
+                      <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
+                    ) : entry.kind === 'chapter' ? (
+                      <ChapterMark chapter={entry.chapter} above={above(i)} below={below(i)} />
+                    ) : entry.kind === 'exam' ? (
+                      <ExamStop exam={entry.exam} courseDone={done} onPress={() => go.exam(entry.exam.id)} />
+                    ) : (
+                      <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(i)} below={below(i)} />
+                    )}
+                  </Fragment>
+                );
+              })}
+            </View>
+          </Fragment>
+        ))}
       </ScrollView>
       {next ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
@@ -195,10 +224,14 @@ function OurCourse({ course }: { course: CourseDetail }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm },
+  // The area's colour washes down the head and fades into the page.
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, overflow: 'hidden' },
   status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
   doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  steps: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space.xs },
+  // A chapter's sheet. The first starts on a hairline under the intro; the gaps between sheets
+  // (SheetGap) draw their own edges; the last ends on the ledge.
+  steps: { paddingBottom: space.xs },
+  firstSheet: { borderTopWidth: StyleSheet.hairlineWidth },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,6 +8,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowRight, Check, Play } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
+import { Wash } from '@/ui/Wash';
 import { LessonTypeIndicator, minutesOf } from './kinds';
 
 export type StepState = 'done' | 'current' | 'upcoming';
@@ -142,15 +143,16 @@ export function chaptersOf(items: { step: number; topic: TopicRef | null }[]): C
 }
 
 /**
- * Where a chapter starts, on the same rail as the steps: a short tick and the concept's name in its
- * area's colour, under "Chapter 2" in small type. It is a heading, not a stop, so it has no marker
- * to fill; the rail runs through it.
+ * Where a chapter starts: the head of its sheet, washed in the area's colour (fading down), with a
+ * short tick on the rail and the concept's name in the area's colour under "Chapter 2" in small
+ * type. It is a heading, not a stop, so it has no marker to fill; the rail runs on from it.
  */
 export function ChapterMark({ chapter, above, below }: { chapter: Chapter; above: Segment; below: Segment }) {
   const t = useT();
   const area = useArea(chapter.field);
   return (
     <View style={styles.chapter} accessible accessibilityRole="header" accessibilityLabel={t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}>
+      <Wash color={area.solid} until={1} />
       <Rail above={above} below={below}>
         <View style={[styles.tick, { backgroundColor: area.ink }]} />
       </Rail>
@@ -191,7 +193,7 @@ const styles = StyleSheet.create({
   milestone: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 44 },
   diamond: { width: 12, height: 12, borderWidth: 2, borderRadius: 2, transform: [{ rotate: '45deg' }], marginVertical: space.xxs },
   milestoneText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  chapter: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 56 },
+  chapter: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 64, overflow: 'hidden' },
   tick: { width: 14, height: 2, marginVertical: space.xs },
-  chapterText: { flex: 1, justifyContent: 'center', paddingTop: space.md, paddingBottom: space.xs },
+  chapterText: { flex: 1, justifyContent: 'center', paddingTop: space.lg, paddingBottom: space.sm },
 });

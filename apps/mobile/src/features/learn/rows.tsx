@@ -12,7 +12,9 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
+import { Wash } from '@/ui/Wash';
 import { AreaGlyph, fieldName } from '../fields';
 import { ExamStatus, useExamFacts } from './exam';
 import { KindCounts, kindIcon, useKindLine } from './kinds';
@@ -98,7 +100,9 @@ export function CourseProgress({ reached, total, completed, onBanner }: { reache
 }
 
 /**
- * A course. The title is serif (courses read as editorial content, like papers), with its area
+ * A course, as its own raised sheet: the area's colour washes across its top and fades into the
+ * white, and the 3 dp ledge lifts it off the page, so one course never runs into the next (owner,
+ * 5 Dec 2026). The title is serif (courses read as editorial content, like papers), with its area
  * mark and name. Ours: the lesson count and what it can pay, then how far you got. Outside: the
  * site it runs on and its XP for finishing. A finished course says so in teal.
  */
@@ -112,9 +116,11 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
   const reached = course.my_progress?.last_position ?? 0;
   const started = !outside && !!course.my_progress && reached > 0;
   const reward = outside ? xpOf('external_course.completed') : courseXp(course.item_count);
+  const area = useArea(course.field?.slug);
 
   return (
-    <Tap feedback="fill" onPress={() => go.course(course.id)} style={styles.item} accessibilityLabel={course.title}>
+    <RaisedTap onPress={() => go.course(course.id)} style={styles.sheet} accessibilityLabel={course.title}>
+      <Wash color={area.solid} />
       <AreaMark slug={course.field?.slug} />
       <View style={styles.text}>
         <AppText variant="paperRow" numberOfLines={2}>
@@ -148,7 +154,7 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
         {done || started ? <CourseProgress reached={reached} total={course.item_count} completed={done} /> : null}
       </View>
       <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
-    </Tap>
+    </RaisedTap>
   );
 });
 
@@ -161,13 +167,16 @@ export interface Concept {
 }
 
 /**
- * A concept: the same anatomy as a course row (area mark, name, area) so Courses and Concepts read
- * as one family, but a plain sans name and glyph counts instead of progress. Opens the topic.
+ * A concept: the same sheet and anatomy as a course (area wash, mark, name, area) so Courses and
+ * Concepts read as one family, but a plain sans name and glyph counts instead of progress. Opens
+ * the topic.
  */
 export const ConceptRow = memo(function ConceptRow({ concept }: { concept: Concept }) {
   const colors = useColors();
+  const area = useArea(concept.field);
   return (
-    <Tap feedback="fill" onPress={() => go.topic(concept.slug!)} style={styles.item} accessibilityLabel={concept.name}>
+    <RaisedTap onPress={() => go.topic(concept.slug!)} style={styles.sheet} accessibilityLabel={concept.name}>
+      <Wash color={area.solid} />
       <AreaMark slug={concept.field} />
       <View style={styles.text}>
         <AppText variant="bodyStrong" numberOfLines={2}>
@@ -179,7 +188,7 @@ export const ConceptRow = memo(function ConceptRow({ concept }: { concept: Conce
         </View>
       </View>
       <CaretRight size={16} color={colors.textTertiary} style={styles.chevron} />
-    </Tap>
+    </RaisedTap>
   );
 });
 
@@ -258,6 +267,8 @@ export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
 
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
+  // A course or concept sheet: inset from the screen edge, the wash clipped to its corners.
+  sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.md, paddingRight: space.lg, paddingVertical: space.lg, overflow: 'hidden' },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 60 },
   mark: { width: MARK, alignItems: 'center' },
   text: { flex: 1, gap: space.xs },

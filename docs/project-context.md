@@ -122,7 +122,7 @@ The tab bar has labels; the active tab gets a filled icon, full-strength label a
 
 ### 2.3 Visual language
 
-**Light-first**, in the owner's direction of 5 Dec 2026: "white, a teal bluish colour and a yellow", made clear and apparent. Ink `#151820`, teal-blue `#0B7A8C`, bright teal `#2BB3C0`, deep teal `#0F4C5C`, amber `#EBA10A`, Practice yellow `#F6B829`, snow `#F0F4F6`. A cool near-white page, pure white surfaces, ink text, teal-blue for actions and progress, amber for XP and reward, yellow for practice and exams. Nothing is beige: it replaced the 30 Nov cream palette (cream `#F1E0C5`, deep teal `#285763`, gold `#D2A452`), which the owner found dull. White blocks are lifted off the page by a cool-grey 3 dp ledge (`edge`), never by a shadow. Dark is a full first-class theme on the ink, with snow text and the bright teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
+**Light-first**, in the owner's direction of 5 Dec 2026: "white, a teal bluish colour and a yellow", made clear and apparent. Ink `#151820`, teal-blue `#0B7A8C`, bright teal `#2BB3C0`, deep teal `#0F4C5C`, amber `#EBA10A`, Practice yellow `#F3C55B`, snow `#F0F4F6`. A cool near-white page, pure white surfaces, ink text, teal-blue for actions and progress, amber for XP and reward, yellow for practice and exams. Nothing is beige: it replaced the 30 Nov cream palette (cream `#F1E0C5`, deep teal `#285763`, gold `#D2A452`), which the owner found dull. White blocks are lifted off the page by a cool-grey 3 dp ledge (`edge`), never by a shadow. Dark is a full first-class theme on the ink, with snow text and the bright teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
 
 **Energy comes from the five learn areas.** Each area owns one vivid colour, and that colour follows its content everywhere: area chips, the feed's area circles, text posts set on a colour block, Explore tiles, course covers, the paper screen's header, the roadmap header. The chrome stays calm (grey page, white cards, ink text); the content is what is colourful. This is the owner's "Instagram formula for education": the page should pull people in, never read like a dull professional network.
 
@@ -144,7 +144,7 @@ accentWash    #DDF1F3   // pale teal wash
 highlight     #EBA10A   // amber: XP, levels, reward marks
 highlightWash #FFF3D6
 highlightText #8A5A00   // amber for text on light (readable)
-practice      #F6B829   // yellow: practice and exams, ink on it
+practice      #F3C55B   // yellow: practice and exams, ink on it (softened from #F6B829)
 inverse       #151820   // ink: the Up next block (text in white)
 
 // Dark theme

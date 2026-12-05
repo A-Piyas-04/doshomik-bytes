@@ -3,20 +3,19 @@ import { StyleSheet, View } from 'react-native';
 import { useCourses, useLearnItems } from '@/api/learn';
 import type { LearnItem } from '@/api/types';
 import { useT } from '@/i18n';
-import { space } from '@/theme/tokens';
-import { Divider } from '@/ui/Bits';
+import { layout, space } from '@/theme/tokens';
 import { Article, Globe, GraduationCap } from '@/ui/icons';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { ConceptRow, CourseRow, ROW_TEXT_INSET, type Concept } from './rows';
-import { Rows } from './Section';
+import { ConceptRow, CourseRow, type Concept } from './rows';
 
 export type StudyView = 'courses' | 'external' | 'concepts';
 
 /**
  * Learn's list, one sub-tab at a time, inside Learn's scroll (under the tiles and the sticky
  * tabs). Courses: our courses. External free: free courses on other sites. Concepts: the concepts
- * that have lessons. Lists are rows on one surface.
+ * that have lessons. Each course or concept is its own raised sheet, washed in its area's colour,
+ * with a gap between sheets so they never run together (owner, 5 Dec 2026).
  */
 export function StudyPane({ view, field }: { view: StudyView; field: string | undefined }) {
   const t = useT();
@@ -36,14 +35,11 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
           {items.isError ? <ErrorState onRetry={() => void items.refetch()} /> : null}
           {!items.isPending && !items.isError && concepts.length === 0 ? <EmptyState icon={Article} message={t('learn.empty')} /> : null}
           {concepts.length ? (
-            <Rows>
-              {concepts.map((concept, index) => (
-                <View key={concept.slug ?? 'none'}>
-                  {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                  <ConceptRow concept={concept} />
-                </View>
+            <View style={styles.sheets}>
+              {concepts.map((concept) => (
+                <ConceptRow key={concept.slug ?? 'none'} concept={concept} />
               ))}
-            </Rows>
+            </View>
           ) : null}
         </>
       ) : (
@@ -54,14 +50,11 @@ export function StudyPane({ view, field }: { view: StudyView; field: string | un
             <EmptyState icon={view === 'external' ? Globe : GraduationCap} message={t(view === 'external' ? 'learn.noExternal' : 'learn.noCourses')} />
           ) : null}
           {list.length ? (
-            <Rows>
-              {list.map((course, index) => (
-                <View key={course.id}>
-                  {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                  <CourseRow course={course} />
-                </View>
+            <View style={styles.sheets}>
+              {list.map((course) => (
+                <CourseRow key={course.id} course={course} />
               ))}
-            </Rows>
+            </View>
           ) : null}
         </>
       )}
@@ -81,5 +74,7 @@ function groupByConcept(items: LearnItem[]): Concept[] {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: space.md, paddingBottom: space.x5 },
+  body: { paddingTop: space.lg, paddingBottom: space.x5 },
+  // The gap lives here, not on the sheets: a pressed sheet owns its top margin.
+  sheets: { paddingHorizontal: layout.screenPadding, gap: space.md },
 });
