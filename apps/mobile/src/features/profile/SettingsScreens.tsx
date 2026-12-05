@@ -22,6 +22,7 @@ import { EmptyState } from '@/ui/States';
 import { go } from '@/shell/nav';
 import { PostTile } from '../explore/PostTile';
 import { InterestsSheet } from '../fields';
+import { EDGE } from '@/ui/Raised';
 
 /** Settings: language and theme, your fields, saved posts, privacy and blocked accounts. */
 export function SettingsScreen() {
@@ -35,7 +36,7 @@ export function SettingsScreen() {
   const me = useMe();
   const update = useUpdateMe();
   const [interests, setInterests] = useState(false);
-  const surface = [styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }];
+  const surface = [styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }];
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>

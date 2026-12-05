@@ -13,6 +13,7 @@ import { ArrowUpRight, Check } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Tap } from '@/ui/Tap';
 import { AreaName } from './rows';
+import { EDGE } from '@/ui/Raised';
 
 /**
  * A free course on another site: what it is and where it runs, a button to open it, and "I
@@ -60,7 +61,7 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
           />
         </View>
 
-        <View style={[styles.finish, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View style={[styles.finish, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
           {finishedAt ? (
             <>
               <View style={styles.finishedLine}>

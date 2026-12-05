@@ -8,6 +8,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { PaperRow } from './PaperRow';
+import { EDGE } from '@/ui/Raised';
 
 /** "3 of 8 read", from the reading step of each paper in a path. */
 export function pathProgress(steps: Step[]) {
@@ -26,7 +27,7 @@ export function Timeline({ steps }: { steps: Step[] }) {
   const toggleSave = useToggleSave();
   const { next } = pathProgress(steps);
   return (
-    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
       {steps.map((item, index) => {
         const done = item.paper.my_step > 0;
         const isNext = item.step === next;

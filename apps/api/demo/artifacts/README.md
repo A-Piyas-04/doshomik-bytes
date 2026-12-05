@@ -37,17 +37,17 @@ The app's palette (`apps/mobile/src/theme/tokens.ts`), one job per colour:
 
 ```css
 :root, [data-theme="light"] {
-  --bg: #F8F0E2; --surface: #FFFFFF; --elevated: #F1E0C5; --border: #E3D6C1; --divider: #ECE2D2;
-  --text: #151820; --text2: #4A4F58; --text3: #7A7F86;
-  --accent: #285763; --on-accent: #FFFFFF; --accent-wash: #DFEEEE; --mint: #4CA0A3;
-  --gold: #D2A452; --gold-wash: #F1E0C5; --gold-text: #7D5A1A;
+  --bg: #F4F7F8; --surface: #FFFFFF; --elevated: #E9EFF1; --border: #DCE3E6; --divider: #E8EDEF;
+  --text: #151820; --text2: #4A4F58; --text3: #66707A;
+  --accent: #0B7A8C; --on-accent: #FFFFFF; --accent-wash: #DDF1F3; --mint: #2BB3C0;
+  --gold: #EBA10A; --gold-wash: #FFF3D6; --gold-text: #8A5A00;
   --danger: #D33A40;
 }
 [data-theme="dark"] {
-  --bg: #151820; --surface: #1D2129; --elevated: #272C35; --border: #2F3540; --divider: #252A33;
-  --text: #F1E0C5; --text2: #B5AC9D; --text3: #857E73;
-  --accent: #4CA0A3; --on-accent: #151820; --accent-wash: rgba(76,160,163,0.16); --mint: #4CA0A3;
-  --gold: #D2A452; --gold-wash: rgba(210,164,82,0.16); --gold-text: #E2BE7C;
+  --bg: #151820; --surface: #1D2229; --elevated: #272D35; --border: #2F3640; --divider: #252B33;
+  --text: #EEF2F4; --text2: #AAB4BB; --text3: #8D979F;
+  --accent: #2BB3C0; --on-accent: #151820; --accent-wash: rgba(43,179,192,0.16); --mint: #2BB3C0;
+  --gold: #EBA10A; --gold-wash: rgba(235,161,10,0.16); --gold-text: #F5C96B;
   --danger: #EF5A5F;
 }
 ```
@@ -55,9 +55,9 @@ The app's palette (`apps/mobile/src/theme/tokens.ts`), one job per colour:
 - **Teal** (`--accent`, `--mint`) is the structure: the main data, the flow, the active control.
 - **Gold** marks the one thing to notice: the result, the highlighted step, the output.
 - **Red** (`--danger`) only for something going wrong: overshooting, overfitting, an error.
-- **Paper, with a solid edge.** A white block on the cream page blends in with a faint border
+- **Paper, with a solid edge.** A white block on the page blends in with a faint border
   (owner, 5 Dec 2026). Every white block is a sheet of paper: `--surface` with a fine grain and a
-  2 px ink edge (`#151820`; cream `#D9C7A8` in the dark theme), radius 6 px. Hand-written pages
+  2 px ink edge (`#151820`; cool grey `#C9D3D8` in the dark theme), radius 6 px. Hand-written pages
   get this from `pnpm --filter @doshomik/api demo:paper` (`../boards/paper.mts`, which lists each
   page's white blocks); boards have it in their kit. A new page adds its blocks to that list.
 - Type: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; numbers and code in

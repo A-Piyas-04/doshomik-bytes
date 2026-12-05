@@ -8,10 +8,10 @@ const PIECES = 32;
 const DURATION = 1800;
 /** Pull of gravity over the whole run, in dp (the burst's own time runs 0 → 1). */
 const GRAVITY = 950;
-/** Gold leads; cream only on the dark theme, where the panel is dark (on white it vanishes). */
+/** Amber leads; snow only on the dark theme, where the panel is dark (on white it vanishes). */
 const COLORS: Record<SchemeName, string[]> = {
   light: [brandColors.amber, brandColors.mint, brandColors.amber, brandColors.teal],
-  dark: [brandColors.amber, brandColors.mint, brandColors.amber, brandColors.cream],
+  dark: [brandColors.amber, brandColors.mint, brandColors.amber, brandColors.snow],
 };
 
 interface Piece {

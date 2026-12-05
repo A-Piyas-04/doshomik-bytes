@@ -1,5 +1,5 @@
 // Gives the hand-written interactive and diagram pages the boards' paper: their white blocks get the
-// grain and a solid ink edge (cream in the dark theme), so a white block never blends into the cream
+// grain and a solid ink edge (cool grey in the dark theme), so a white block never blends into the
 // page (owner, 5 Dec 2026). Writes a marked block at the end of each page's <style>; running it
 // again replaces the block, so a change to the grain in build.mts reaches every page.
 //
@@ -40,7 +40,7 @@ const END = '/* /paper */';
 function block(page: (typeof PAGES)[string]): string {
   const rules = [
     `:root,[data-theme="light"]{--edge:#151820;--grain:url("data:image/svg+xml,${grain('light')}")}`,
-    `[data-theme="dark"]{--edge:#D9C7A8;--grain:url("data:image/svg+xml,${grain('dark')}")}`,
+    `[data-theme="dark"]{--edge:#C9D3D8;--grain:url("data:image/svg+xml,${grain('dark')}")}`,
   ];
   if (page.sheets.length) {
     rules.push(`${page.sheets.join(',')}{background-color:var(--surface);background-image:var(--grain);background-size:240px 240px;border:2px solid var(--edge);border-radius:6px}`);

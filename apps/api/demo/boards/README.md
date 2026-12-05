@@ -30,8 +30,8 @@ node demo/shoot.mjs <outDir> demo/artifacts/board-softmax.html --reveal   # phon
 ## The look
 
 - **Paper.** The sheet is white paper with a fine grain and faint graph rules, a solid 2 px ink edge
-  and a 6 px radius, on the cream page. In the dark theme it is a slate sheet with a cream edge.
-  Owner's rule: a white block on the cream page must never blend in; it needs a solid edge.
+  and a 6 px radius, on the near-white page. In the dark theme it is a slate sheet with a cool grey edge.
+  Owner's rule: a white block on the page must never blend in; it needs a solid edge.
 - **Type.** The question and the one-line summary in serif; maths in a maths serif with italic
   variables and upright numbers; worked numbers in mono; everything else sans.
 - **Colour, one job each.** Ink for text and edges. Teal for structure: section heads, braces,

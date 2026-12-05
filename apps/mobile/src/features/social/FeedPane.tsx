@@ -10,6 +10,7 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { ListFooter } from '@/ui/Bits';
 import { Users } from '@/ui/icons';
+import { SheetGap } from '@/ui/Raised';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import type { ScrollableHandle } from '../research/ResearchHome';
@@ -59,7 +60,7 @@ export const FeedPane = forwardRef<ScrollableHandle, { onOpenResearch: () => voi
       renderItem={renderItem}
       keyExtractor={(item) => item.id}
       getItemType={(item) => item.type}
-      ItemSeparatorComponent={Gap}
+      ItemSeparatorComponent={SheetGap}
       ListHeaderComponent={
         <View>
           <AreaRail />
@@ -77,10 +78,6 @@ export const FeedPane = forwardRef<ScrollableHandle, { onOpenResearch: () => voi
     />
   );
 });
-
-function Gap() {
-  return <View style={styles.gap} />;
-}
 
 /** The post card's own shape: author row, a 4:5 media box, the action row, two lines of text. */
 function FeedSkeleton() {
@@ -115,7 +112,6 @@ function FeedSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  gap: { height: space.sm },
   skeleton: { gap: space.sm },
   skeletonHeader: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingVertical: space.md + 2 },
   skeletonLines: { flex: 1, gap: space.sm },

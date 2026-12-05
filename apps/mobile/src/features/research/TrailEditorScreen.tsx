@@ -27,6 +27,7 @@ import { toast } from '@/ui/Toast';
 import { fieldName } from '../fields';
 import { useFields } from '@/api/research';
 import { paperMeta } from './paper-text';
+import { EDGE } from '@/ui/Raised';
 
 interface Item {
   paper: Pick<PaperCard, 'id' | 'title' | 'field' | 'venue' | 'year'>;
@@ -205,7 +206,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
           </View>
 
           <SectionLabel label={`${t('te.steps')} · ${items.length}/${TRAIL_MAX_ITEMS}`} />
-          <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+          <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
             {items.map((item, index) => (
               <View key={item.paper.id} style={[styles.step, index > 0 ? { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}>
                 <View style={styles.stepHead}>
@@ -258,7 +259,7 @@ function TrailEditorForm({ id, initial }: { id?: string; initial: Initial }) {
             {items.length >= TRAIL_MAX_ITEMS ? t('te.maxHint', { n: TRAIL_MAX_ITEMS }) : items.length < 2 ? t('te.minHint') : ''}
           </AppText>
         </ScrollView>
-        <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: insets.bottom + space.sm }]}>
+        <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: insets.bottom + space.sm }]}>
           <Button label={t('common.publish')} block disabled={items.length < 2} loading={busy} onPress={() => submit(true)} />
         </View>
       </KeyboardView>

@@ -19,6 +19,7 @@ import { Heading } from '../learn/Section';
 import { AliasSheet } from './AliasSheet';
 import { Emblem } from './Emblem';
 import { localName } from './xp-text';
+import { EDGE } from '@/ui/Raised';
 
 /**
  * Progress: the level and its alias on the screen's one banner block, how far to the next one, the
@@ -92,7 +93,7 @@ export function ProgressScreen() {
             )}
           </View>
 
-          <Tap feedback="fill" onPress={() => setChoosing(true)} style={[styles.alias, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+          <Tap feedback="fill" onPress={() => setChoosing(true)} style={[styles.alias, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
             <Emblem slug={data.title.slug} size={40} />
             <View style={styles.flex}>
               <AppText variant="caption" tone="textSecondary">
@@ -108,7 +109,7 @@ export function ProgressScreen() {
           </Tap>
 
           <Heading label={t('xp.recent')} action={recent.items.length ? t('common.seeAll') : undefined} onAction={go.xpHistory} />
-          <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+          <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
             {recent.isPending ? <RowsSkeleton rows={2} /> : null}
             {!recent.isPending && recent.items.length === 0 ? (
               <AppText variant="body" tone="textSecondary" style={styles.pad}>
@@ -126,7 +127,7 @@ export function ProgressScreen() {
           {rules.data?.length ? (
             <>
               <Heading label={t('xp.waysToEarn')} />
-              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
                 {rules.data.map((rule, index) => (
                   <View key={rule.code}>
                     {index > 0 ? <Divider /> : null}
@@ -140,7 +141,7 @@ export function ProgressScreen() {
           {levels.data ? (
             <>
               <Heading label={t('xp.levels')} />
-              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+              <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
                 {levels.data.map((level, index) => (
                   <View key={level.level}>
                     {index > 0 ? <Divider inset={layout.screenPadding + LADDER_EMBLEM + space.md} /> : null}
@@ -241,7 +242,7 @@ function LevelRow({ level, current }: { level: Level; current: number }) {
   );
 }
 
-/** The banner's shape while Progress loads, so the head doesn't jump from cream to ink. */
+/** The banner's shape while Progress loads, so the head doesn't jump from the page colour to ink. */
 function HeadSkeleton() {
   const colors = useColors();
   const bone = { backgroundColor: colors.bannerTrack };

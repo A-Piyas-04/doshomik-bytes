@@ -4,6 +4,7 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tap } from '@/ui/Tap';
+import { EDGE } from '@/ui/Raised';
 
 /** A section's name: plain and bold, with one optional action on the right ("See all"). */
 export function Heading({ label, action, onAction }: { label: string; action?: string; onAction?: () => void }) {
@@ -26,7 +27,7 @@ export function Heading({ label, action, onAction }: { label: string; action?: s
 /** Rows on one white surface, edge to edge, with hairlines above and below. */
 export function Rows({ children }: { children: ReactNode }) {
   const colors = useColors();
-  return <View style={[styles.rows, { backgroundColor: colors.surface, borderColor: colors.divider }]}>{children}</View>;
+  return <View style={[styles.rows, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({

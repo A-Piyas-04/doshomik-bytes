@@ -6,7 +6,7 @@ import { useColors } from '@/theme/theme';
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 /**
- * A progress bar: teal on the cream track by default, 6 dp with rounded ends. It fills to its new
+ * A progress bar: teal on the pale grey track by default, 6 dp with rounded ends. It fills to its new
  * value whenever the value changes. `from` starts it somewhere else on mount (an XP gain fills from
  * where you were); `delay` holds the fill until the thing around it has arrived. With reduced
  * motion it jumps.
@@ -24,7 +24,7 @@ export function ProgressBar({
   from?: number;
   delay?: number;
   color?: string;
-  /** The empty part; the cream track by default (set it on dark blocks). */
+  /** The empty part; the pale grey track by default (set it on dark blocks). */
   track?: string;
   height?: number;
   style?: StyleProp<ViewStyle>;

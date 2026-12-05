@@ -15,6 +15,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { DotMeter } from './DotMeter';
+import { EDGE } from '@/ui/Raised';
 
 const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Article, quiz: Exam, reel: FilmSlate };
 
@@ -52,7 +53,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
             {t('lf.coverage', { n: lf.topics.filter((topic) => topic.link).length, total: lf.total })}
           </AppText>
         </View>
-        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
           {lf.topics.map((topic, index) => (
             <View key={topic.slug}>
               {index > 0 ? <Divider inset={layout.screenPadding + 36} /> : null}
@@ -90,7 +91,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
         {body()}
       </ScrollView>
       {paper.data ? (
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
+        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
           <Button
             label={ready ? `${t('lf.ready')} · ${t('paper.openPaper')}` : t('paper.openPaper')}
             kind={ready ? 'primary' : 'secondary'}

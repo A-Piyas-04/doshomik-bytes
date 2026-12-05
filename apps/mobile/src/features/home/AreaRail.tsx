@@ -7,6 +7,7 @@ import { useAreaPalette } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { SheetGap } from '@/ui/Raised';
 import { usePop } from '@/ui/Pop';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName, shortFieldName } from '../fields';
@@ -30,12 +31,15 @@ export function AreaRail() {
   const palette = useAreaPalette();
   if (!fields.data?.length) return null;
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.surface }]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={styles.row}>
-        {fields.data.map((field) => (
-          <AreaItem key={field.slug} slug={field.slug} name={fieldName(field, lang)} short={shortFieldName(field, lang)} color={palette(field.slug)} />
-        ))}
-      </ScrollView>
+    <View>
+      <View style={{ backgroundColor: colors.surface }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" contentContainerStyle={styles.row}>
+          {fields.data.map((field) => (
+            <AreaItem key={field.slug} slug={field.slug} name={fieldName(field, lang)} short={shortFieldName(field, lang)} color={palette(field.slug)} />
+          ))}
+        </ScrollView>
+      </View>
+      <SheetGap />
     </View>
   );
 }
@@ -57,7 +61,6 @@ function AreaItem({ slug, name, short, color }: { slug: string; name: string; sh
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: space.sm },
   // The first ring starts at the 16 dp edge, and the last one ends as far from the other.
   row: { paddingHorizontal: layout.screenPadding - (ITEM - RING) / 2, paddingTop: space.md, paddingBottom: space.md, gap: space.sm },
   item: { width: ITEM, alignItems: 'center', gap: space.sm },

@@ -252,7 +252,7 @@ The owner wanted Learn to feel complete for demos. Courses were all short text, 
 
 ### 2.14 Lecture video archive (30 Nov 2026, not in the app yet)
 
-The owner asked for 30 video lectures of one minute or less, with a realistic, emotional voice, kept in `videoes-archive/` and not wired into the app yet. All 30 are for Reels and the feed (tagged with their topic); 10 of them are also course lessons. Everything is in [`videoes-archive/README.md`](../videoes-archive/README.md), including how to add them to the app.
+The owner asked for 30 video lectures of one minute or less, with a realistic, emotional voice, kept in `videoes-archive/` and not wired into the app yet. All 30 are for Reels and the feed (tagged with their topic); 10 of them are also course lessons. Everything is in [`docs/video-production.md`](video-production.md), including how to add them to the app. (The generator's own README, `videoes-archive/_generator/README.md`, exists only on the machine that renders: `videoes-archive/` is git-ignored.)
 
 | Decision | Why | Consequence / later |
 | --- | --- | --- |
@@ -335,6 +335,15 @@ Asked for by the owner on 5 Dec 2026: the text steps in courses are "so unreadab
 | **Checked on the dev database** | `pnpm db:migrate` applied `…012` and `pnpm db:seed-demo` converted the notes | The 7 courses have 88 steps and none is text (38 videos, 27 boards, 13 diagrams, 10 interactives); 17 of the 18 boards are former notes; 15 completions carried over; no text items are left. `demo/shoot.mjs` now kills Chrome's whole process tree before removing its profile: on Windows the old version left about 35 MB behind on every run |
 | **Tests** | | `test/html-lessons.test.ts`: a board needs its page, and a note becomes a board in place keeping its id and the learner's completion. `test/migration.test.ts`: `…012` round trip (boards refused before it; kind and page change together; rollback keeps them as diagrams) |
 | **Deferred** | | The admin dashboard's editor for boards (the API is ready). Boards in Bangla: like every HTML lesson they are English for now; a Bangla board would be a second item. Bangla text in a board's maths needs a check on Android fonts first |
+
+### 2.19 Video design doc (5 Dec 2026, no code)
+
+The owner noted that the video rules had never been written down as a design doc.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **[`docs/video-production.md`](video-production.md) is the video design doc**: history, non-negotiables, format and safe zones, drawing and writing rules, voice engine and moods, mastering, pipeline, QA checklist and a register of all 55 reels | The rules lived in a git-ignored README, §2.14 and Claude's memory. The generator itself is git-ignored, so the repo had no record of how videos are made | §2.14 now links to it. Check the register before choosing a new art style |
+| **Voicebox was trialled and dropped (5 Dec 2026)** | The owner tried it for narration on five extra reels and decided not to use it | Uninstalled; the trial reels, scripts and the 18 GB engine were deleted. Kokoro remains the narration engine |
 
 ### 2.5 API shape
 

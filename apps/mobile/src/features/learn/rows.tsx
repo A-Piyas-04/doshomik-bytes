@@ -67,7 +67,7 @@ export function AreaMark({ slug, size = 24 }: { slug: string | null | undefined;
 
 /**
  * How far through a course: a 6 dp teal bar with "5 of 12" beside it, or, once finished, a check
- * and "Completed". `onBanner` draws it in cream for the ink Continue block.
+ * and "Completed". `onBanner` draws it in white for the ink Continue block.
  */
 export function CourseProgress({ reached, total, completed, onBanner }: { reached: number; total: number; completed?: boolean; onBanner?: boolean }) {
   const t = useT();

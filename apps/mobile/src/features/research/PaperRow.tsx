@@ -60,7 +60,7 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
   return (
     <View
       style={[
-        card ? [styles.card, { backgroundColor: colors.surface, borderColor: raised ? colors.border : colors.divider }, raised ? styles.raised : null] : styles.rowWrap,
+        card ? [styles.card, { backgroundColor: colors.surface, borderColor: raised ? colors.edge : colors.border, borderBottomColor: colors.edge }, raised ? styles.raised : null] : styles.rowWrap,
         width ? { width, marginHorizontal: 0 } : null,
       ]}
     >
@@ -156,8 +156,9 @@ export function PaperCardsSkeleton({ count = 3 }: { count?: number }) {
 const styles = StyleSheet.create({
   skeleton: { gap: space.md, paddingTop: space.xs },
   skeletonGap: { marginTop: space.xs },
-  // The white card on the cream page is its own edge; the soft divider only keeps it in dark mode.
-  card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  // A hairline in the border grey and a 3 dp ledge under it: white on the near-white page needs a
+  // visible edge, and the ledge lifts the card off the page without a shadow (5 Dec 2026).
+  card: { marginHorizontal: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: EDGE.bottom, overflow: 'hidden' },
   // Raised cards line up with Explore's heads and panels, at the screen margin.
   raised: { marginHorizontal: layout.screenPadding, borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
   cardInner: { paddingLeft: space.lg, paddingVertical: space.lg, gap: space.sm },

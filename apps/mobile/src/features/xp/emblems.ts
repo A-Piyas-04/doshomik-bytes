@@ -69,9 +69,9 @@ export function resolveEmblem(slug: string | null | undefined, level?: number | 
 export const isKnownSlug = (slug: string | null | undefined): boolean => !!slug && slug in LEVEL_GLYPH;
 
 /**
- * The materials, from the palette only, light to rich: cream, teal, deep teal with gold, ink with
- * gold. The team medallion is gold with deep-teal ribbons. The same on both themes: an emblem is a
- * picture, and each one carries its own rim so it holds on the cream page and on the ink.
+ * The materials, from the palette only, light to rich: snow, bright teal, deep teal with gold, ink
+ * with gold. The team medallion is gold with deep-teal ribbons. The same on both themes: an emblem is a
+ * picture, and each one carries its own rim so it holds on the near-white page and on the ink.
  */
 export interface EmblemPaint {
   fill: string;
@@ -85,14 +85,14 @@ export interface EmblemPaint {
   ribbon?: string;
 }
 
-const { ink, cream, mint, teal, amber } = brandColors;
+const { ink, snow, mint, teal, deepTeal, amber } = brandColors;
 
 export const EMBLEM_PAINT: Record<EmblemTier | 'team', EmblemPaint> = {
   // Each wash is a palette colour that stays clean on its fill; a gold wash on the dark tiers
   // turns olive or brown, so tier 3 darkens with ink and tier 4 keeps pure gold line art.
-  1: { fill: cream, rim: teal, line: teal, lineOpacity: 0.35, mark: teal, wash: { color: mint, opacity: 0.45 } },
-  2: { fill: mint, rim: teal, line: cream, lineOpacity: 0.7, mark: ink, wash: { color: cream, opacity: 0.55 } },
-  3: { fill: teal, rim: amber, line: amber, lineOpacity: 0.55, mark: amber, wash: { color: ink, opacity: 0.35 } },
+  1: { fill: snow, rim: teal, line: teal, lineOpacity: 0.35, mark: teal, wash: { color: mint, opacity: 0.45 } },
+  2: { fill: mint, rim: teal, line: snow, lineOpacity: 0.7, mark: ink, wash: { color: snow, opacity: 0.55 } },
+  3: { fill: deepTeal, rim: amber, line: amber, lineOpacity: 0.55, mark: amber, wash: { color: ink, opacity: 0.35 } },
   4: { fill: ink, rim: amber, line: amber, lineOpacity: 0.55, mark: amber },
-  team: { fill: amber, rim: amber, line: ink, lineOpacity: 0.3, mark: ink, ribbon: teal },
+  team: { fill: amber, rim: amber, line: ink, lineOpacity: 0.3, mark: ink, ribbon: deepTeal },
 };

@@ -20,6 +20,7 @@ import { type Chapter, ChapterMark, chaptersOf, JourneyStep, MilestoneIndicator,
 import { LessonTypeIndicator } from './kinds';
 import { OutsideCourse } from './OutsideCourseScreen';
 import { AreaName, useCourseXp } from './rows';
+import { EDGE } from '@/ui/Raised';
 
 /** A course: ours shows its steps; a free outside course gets its own page (OutsideCourse). */
 export function CourseScreen({ id }: { id: string }) {
@@ -132,7 +133,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
           <ProgressBar value={done ? 1 : total ? reached / total : 0} />
         </View>
 
-        <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
           {entries.map((entry, i) => (
             <Fragment
               key={entry.kind === 'step' ? entry.item.id : entry.kind === 'exam' ? 'exam' : entry.kind === 'chapter' ? `chapter-${entry.chapter.n}` : entry.key}
@@ -151,7 +152,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
         </View>
       </ScrollView>
       {next ? (
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
+        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
           {done ? (
             exam ? (
               // The exam leads until it is passed; then practice does, with the exam a tap away.

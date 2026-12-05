@@ -122,7 +122,7 @@ The tab bar has labels; the active tab gets a filled icon, full-strength label a
 
 ### 2.3 Visual language
 
-**Light-first**, in the owner's palette of 30 Nov 2026: ink `#151820`, deep teal `#285763`, teal `#4CA0A3`, gold `#D2A452`, cream `#F1E0C5`. A light cream page, white surfaces, ink text, deep teal for actions and progress, gold for XP and reward, cream for tracks and the gold wash. Dark is a full first-class theme on the ink, with cream text and the lighter teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
+**Light-first**, in the owner's direction of 5 Dec 2026: "white, a teal bluish colour and a yellow", made clear and apparent. Ink `#151820`, teal-blue `#0B7A8C`, bright teal `#2BB3C0`, deep teal `#0F4C5C`, amber `#EBA10A`, Practice yellow `#F6B829`, snow `#F0F4F6`. A cool near-white page, pure white surfaces, ink text, teal-blue for actions and progress, amber for XP and reward, yellow for practice and exams. Nothing is beige: it replaced the 30 Nov cream palette (cream `#F1E0C5`, deep teal `#285763`, gold `#D2A452`), which the owner found dull. White blocks are lifted off the page by a cool-grey 3 dp ledge (`edge`), never by a shadow. Dark is a full first-class theme on the ink, with snow text and the bright teal. Each colour has one job; red is kept only for errors, likes and wrong answers. Every colour is a semantic token in `apps/mobile/src/theme/tokens.ts`, never a literal.
 
 **Energy comes from the five learn areas.** Each area owns one vivid colour, and that colour follows its content everywhere: area chips, the feed's area circles, text posts set on a colour block, Explore tiles, course covers, the paper screen's header, the roadmap header. The chrome stays calm (grey page, white cards, ink text); the content is what is colourful. This is the owner's "Instagram formula for education": the page should pull people in, never read like a dull professional network.
 
@@ -130,23 +130,26 @@ The tab bar has labels; the active tab gets a filled icon, full-strength label a
 
 ```ts
 // Light theme (default)
-bg            #F8F0E2   // page: light cream
+bg            #F0F4F6   // page: cool near-white (snow)
 surface       #FFFFFF   // cards, rows, sheets, inputs
-elevated      #F1E0C5   // cream: pressed, skeletons, progress track, the gold wash
-border        #E3D6C1   // card outlines
-divider       #ECE2D2   // hairlines between rows
+elevated      #E9EFF1   // pale grey: pressed, skeletons, progress track
+border        #D5DDE1   // card and control outlines
+divider       #E4EAED   // hairlines between rows
+edge          #BFCAD1   // the 3 dp ledge under raised sheets, feed posts and white blocks
 text          #151820   // ink
-textSecondary #4A4F58
-textTertiary  #7A7F86
-accent        #285763   // deep teal: primary actions, links, progress, done
-accentWash    #DFEEEE   // the lighter teal (#4CA0A3) as a wash
-highlight     #D2A452   // gold: XP, levels, reward marks, active-tab dot
-highlightText #7D5A1A   // gold for text on light (readable)
-inverse       #151820   // ink: the Up next block (text in cream)
+textSecondary #46505A
+textTertiary  #626C76
+accent        #0B7A8C   // teal-blue: primary actions, links, progress, done
+accentWash    #DDF1F3   // pale teal wash
+highlight     #EBA10A   // amber: XP, levels, reward marks
+highlightWash #FFF3D6
+highlightText #8A5A00   // amber for text on light (readable)
+practice      #F6B829   // yellow: practice and exams, ink on it
+inverse       #151820   // ink: the Up next block (text in white)
 
 // Dark theme
-bg #151820 · surface #1D2129 · elevated #272C35 · border #2F3540
-text #F1E0C5 · accent #4CA0A3 · highlight #D2A452 · Up next block #285763
+bg #151820 · surface #1D2229 · elevated #272D35 · border #2F3640 · edge #3A424D
+text #EEF2F4 · accent #2BB3C0 · highlight #F0B23A · Up next block #0F4C5C
 
 // Semantic
 like #E5484D · danger #D33A40 · alert (unread dot) #EF5350

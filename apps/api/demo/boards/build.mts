@@ -23,8 +23,8 @@ const MAX_BYTES = 60_000;
  * (feTurbulence), so the page carries no image. `ink` is the speck colour as 0–1 RGB.
  */
 export function grain(theme: 'light' | 'dark'): string {
-  const ink = theme === 'light' ? '.09 .1 .13' : '.95 .88 .77';
-  const fibre = theme === 'light' ? '.45 .38 .28' : '.95 .88 .77';
+  const ink = theme === 'light' ? '.09 .1 .13' : '.93 .95 .96';
+  const fibre = theme === 'light' ? '.36 .42 .46' : '.93 .95 .96';
   const [r, g, b] = ink.split(' ');
   const [fr, fg, fb] = fibre.split(' ');
   const specks = theme === 'light' ? '.12' : '.12';

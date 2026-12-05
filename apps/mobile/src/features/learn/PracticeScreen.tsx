@@ -1,8 +1,8 @@
 import { createElement, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { usePracticeModes, usePracticeStats, usePracticeTopics, useQuizzes } from '@/api/learn';
 import { useFields } from '@/api/research';
-import type { PracticeModes, PracticeStats, QuizKind } from '@/api/types';
+import type { PracticeModes, PracticeStats } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
 import { countKey, useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
@@ -28,15 +28,12 @@ import { ExamRow, ROW_TEXT_INSET } from './rows';
 // Learn). Practice's yellow is the page's colour: the header and the band under it, and the
 // actions that start practice. docs/frontend-implementation-notes.md §15.
 
-/** Concept exams shown before "Show all". */
-const CONCEPT_PREVIEW = 5;
-
 /**
  * Practice, top to bottom. A yellow band (it carries on from the yellow header): the area every
  * list on the page draws from, Quick practice with your numbers (accuracy, streak, this week) and
  * one Start. Then the ways to strengthen what you know (recently studied, your mistakes, one
- * concept), the course exams (one per course), and the concept exams. History is the header's
- * clock.
+ * concept), and the course exams (one per course). History is the header's clock. Concept exams
+ * are not listed here: "One concept" above covers them, and each concept's page has its own exam.
  */
 export function PracticeScreen() {
   const t = useT();
@@ -47,8 +44,7 @@ export function PracticeScreen() {
   const stats = usePracticeStats();
   const modes = usePracticeModes(field);
   const courseExams = useQuizzes({ kind: 'course', field });
-  const conceptExams = useQuizzes({ kind: 'concept', field });
-  const refreshing = stats.isRefetching || modes.isRefetching || courseExams.isRefetching || conceptExams.isRefetching;
+  const refreshing = stats.isRefetching || modes.isRefetching || courseExams.isRefetching;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -68,7 +64,6 @@ export function PracticeScreen() {
               void stats.refetch();
               void modes.refetch();
               void courseExams.refetch();
-              void conceptExams.refetch();
             }}
             tintColor={colors.onPractice}
             colors={[colors.onPractice]}
@@ -82,8 +77,7 @@ export function PracticeScreen() {
           <SectionHead title={t('practice.strengthen')} />
           <Modes field={field} modes={modes.data} loading={modes.isPending} onConcept={() => setConcepts(true)} />
 
-          <ExamSection kind="course" list={courseExams} field={field} />
-          <ExamSection kind="concept" list={conceptExams} field={field} />
+          <CourseExams list={courseExams} field={field} />
         </View>
       </ScrollView>
       <ConceptSheet visible={concepts} field={field} onClose={() => setConcepts(false)} />
@@ -210,27 +204,15 @@ function Figure({ value, label, spoken }: { value: string; label: string; spoken
   );
 }
 
-/**
- * One kind of exam, as rows in a raised panel under its heading and a line on what it is. Course
- * exams are few and all shown. Concept exams show the first five and a "Show all" row at the foot,
- * which opens the rest in place (fetching further pages as needed).
- */
-function ExamSection({ kind, list, field }: { kind: QuizKind; list: ReturnType<typeof useQuizzes>; field: string | undefined }) {
+/** The course exams (few, so all shown), as rows in a raised panel under a heading and a line on the reward. */
+function CourseExams({ list, field }: { list: ReturnType<typeof useQuizzes>; field: string | undefined }) {
   const t = useT();
-  const colors = useColors();
   const xpOf = useRuleXp();
-  const [all, setAll] = useState(false);
-  const course = kind === 'course';
-  const preview = course || all ? list.items : list.items.slice(0, CONCEPT_PREVIEW);
-  const hidden = !course && !all && (list.items.length > CONCEPT_PREVIEW || list.hasNextPage);
   const reward = xpOf('course_exam.passed');
 
   return (
     <>
-      <SectionHead
-        title={course ? t('exam.courseExams') : t('exam.conceptExams')}
-        hint={course ? (reward ? t('exam.courseExamsHint', { n: reward }) : t('exam.courseExamsHintNoXp')) : t('exam.conceptExamsHint')}
-      />
+      <SectionHead title={t('exam.courseExams')} hint={reward ? t('exam.courseExamsHint', { n: reward }) : t('exam.courseExamsHintNoXp')} />
       {list.isPending ? (
         <Raised style={styles.panel}>
           <RowsSkeleton rows={2} />
@@ -243,36 +225,12 @@ function ExamSection({ kind, list, field }: { kind: QuizKind; list: ReturnType<t
         </AppText>
       ) : (
         <Raised style={styles.panel}>
-          {preview.map((quiz, index) => (
+          {list.items.map((quiz, index) => (
             <View key={quiz.id}>
               {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
               <ExamRow quiz={quiz} />
             </View>
           ))}
-          {hidden ? (
-            <>
-              <Divider inset={0} />
-              <Tap feedback="fill" onPress={() => setAll(true)} style={styles.more} accessibilityRole="button">
-                <AppText variant="label" weight="semibold" style={{ color: colors.practiceText }}>
-                  {t('exam.showAll')}
-                </AppText>
-                <CaretDown size={14} weight="bold" color={colors.practiceText} />
-              </Tap>
-            </>
-          ) : all && list.hasNextPage ? (
-            <>
-              <Divider inset={0} />
-              <Tap feedback="fill" onPress={list.loadMore} disabled={list.isFetchingNextPage} style={styles.more} accessibilityRole="button">
-                {list.isFetchingNextPage ? (
-                  <ActivityIndicator color={colors.practiceText} />
-                ) : (
-                  <AppText variant="label" weight="semibold" style={{ color: colors.practiceText }}>
-                    {t('common.more')}
-                  </AppText>
-                )}
-              </Tap>
-            </>
-          ) : null}
         </Raised>
       )}
     </>
@@ -430,7 +388,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.screenPadding, ...WIDTH },
   sectionHead: { paddingTop: space.x3, paddingBottom: space.md, gap: space.xxs },
   panel: { overflow: 'hidden' },
-  more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, minHeight: 48 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 68, paddingHorizontal: space.lg, paddingVertical: space.md },
   modeText: { flex: 1, gap: space.xxs },
   choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: layout.screenPadding, paddingVertical: space.md },

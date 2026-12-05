@@ -29,6 +29,7 @@ import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
 import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
+import { EDGE } from '@/ui/Raised';
 
 type Tab = 'posts' | 'research';
 const GAP = 2;
@@ -255,7 +256,7 @@ function ResearchTab({ userId }: { userId: string }) {
     <View style={styles.research}>
       <SectionLabel label={t('profile.reading')} />
       {r?.visible && r.this_month && r.total ? (
-        <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
           {([1, 2, 3] as const).map((step) => {
             const gain = [r.this_month!.explored, r.this_month!.studied, r.this_month!.reproduced][step - 1] ?? 0;
             return (
@@ -285,7 +286,7 @@ function ResearchTab({ userId }: { userId: string }) {
         </AppText>
       ) : null}
       {published.length ? (
-        <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+        <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
           {published.map((trail, i) => (
             <View key={trail.id}>
               {i > 0 ? <Divider /> : null}

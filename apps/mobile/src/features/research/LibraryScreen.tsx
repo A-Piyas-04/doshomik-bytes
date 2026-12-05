@@ -19,6 +19,7 @@ import { PaperRow } from './PaperRow';
 import { STEP_LABEL } from './ReadingDots';
 import { CardGap } from './ResearchHome';
 import { SurfaceDivider, TrailRow } from './TrailsScreen';
+import { EDGE } from '@/ui/Raised';
 
 type Tab = 'saved' | 'read' | 'trails';
 
@@ -48,7 +49,7 @@ export function LibraryScreen() {
 
   const header = (
     <View>
-      <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+      <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>
         <StatColumn title={t('lib.thisMonth')} counts={stats.data?.this_month} />
         <View style={[styles.statRule, { backgroundColor: colors.divider }]} />
         <StatColumn title={t('lib.allTime')} counts={stats.data?.total} />

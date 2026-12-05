@@ -5,6 +5,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { ArrowRight, CaretRight, type IconComponent } from './icons';
 import { Tap } from './Tap';
+import { EDGE } from '@/ui/Raised';
 
 /** A hairline between list rows, inset to the text column. */
 export function Divider({ inset = layout.screenPadding, style }: { inset?: number; style?: StyleProp<ViewStyle> }) {
@@ -146,10 +147,10 @@ export function Tag({
   );
 }
 
-/** A white rounded group on the grey page: rows inside are separated by hairlines. */
+/** A white rounded group on the page, lifted by the 3 dp ledge: rows inside are separated by hairlines. */
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
-  return <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.divider }, style]}>{children}</View>;
+  return <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }, style]}>{children}</View>;
 }
 
 const NAV_ICON = 24;

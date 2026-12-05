@@ -66,7 +66,7 @@ export function BrandTabBar({ state, emitter, navigateToTab, insets }: BottomTab
       <View
         style={[
           styles.bar,
-          immersive ? { backgroundColor: IMMERSIVE.bar } : { backgroundColor: colors.surface, borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth },
+          immersive ? { backgroundColor: IMMERSIVE.bar } : { backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
           { paddingBottom: insets.bottom },
         ]}
       >

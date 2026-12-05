@@ -233,7 +233,7 @@ export function AnswerFeedback({ result, topic }: { result: AnswerResult; topic:
 
 /**
  * Where you are in a session. One segment per question: answered ones fill teal (right or wrong:
- * finishing is the progress), the current one is ink, the rest cream. Under it, the question number
+ * finishing is the progress), the current one is ink, the rest pale grey. Under it, the question number
  * and, once you've answered one, a quiet tally ("✓ 2 right · 1 to review") with no red in it.
  */
 export function QuestionProgress({

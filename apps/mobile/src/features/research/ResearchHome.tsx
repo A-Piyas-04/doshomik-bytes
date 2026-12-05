@@ -20,6 +20,7 @@ import { Tap } from '@/ui/Tap';
 import { ALL, FieldChips, FOR_YOU, fieldName, InterestsSheet } from '../fields';
 import { paperMeta } from './paper-text';
 import { PaperCardsSkeleton, PaperRow } from './PaperRow';
+import { EDGE } from '@/ui/Raised';
 
 export interface ScrollableHandle {
   scrollToTop: () => void;
@@ -208,7 +209,7 @@ function Desk() {
   return (
     <View>
       <SectionLabel label={t('research.library')} action={t('common.seeAll')} onAction={go.library} style={styles.deskLabel} />
-      {onSurface ? <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.divider }]}>{row}</View> : row}
+      {onSurface ? <View style={[styles.surface, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom }]}>{row}</View> : row}
       <InterestsSheet visible={picking} onClose={() => setPicking(false)} onSaved={(picked) => picked[0] && go.roadmaps(picked[0])} />
     </View>
   );

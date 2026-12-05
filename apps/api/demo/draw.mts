@@ -7,18 +7,18 @@ export const FPS = 30;
 
 /** The app palette (apps/mobile/src/theme/tokens.ts, 30 Nov 2026). */
 export const C = {
-  page: '#F8F0E2',
+  page: '#F4F7F8',
   surface: '#FFFFFF',
   ink: '#151820',
   ink2: '#4A4F58',
-  ink3: '#7A7F86',
-  teal: '#285763',
-  teal2: '#4CA0A3',
-  tealWash: '#DFEEEE',
-  gold: '#D2A452',
-  goldText: '#7D5A1A',
-  cream: '#F1E0C5',
-  line: '#E3D6C1',
+  ink3: '#66707A',
+  teal: '#0B7A8C',
+  teal2: '#2BB3C0',
+  tealWash: '#DDF1F3',
+  gold: '#EBA10A',
+  goldText: '#8A5A00',
+  pale: '#E9EFF1',
+  line: '#DCE3E6',
   red: '#D33A40',
 };
 

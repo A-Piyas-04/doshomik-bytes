@@ -2,12 +2,14 @@
  * Design tokens. Every colour, size and radius in the app comes from here; components never use
  * literals.
  *
- * Colour theme: the owner's palette of 30 Nov 2026: ink #151820, deep teal #285763, teal #4CA0A3,
- * gold #D2A452, cream #F1E0C5. Light-first: a light cream page, white surfaces, ink text, deep teal
- * for actions and progress, gold for XP and reward, cream for tracks and the gold wash, and (from
- * 5 Dec 2026, the owner's Learn tile design) a brighter yellow for Practice. The dark
- * theme sits on the ink with cream text and the lighter teal. Red stays only for errors, likes and
- * wrong answers; the learn areas keep their own colours (below).
+ * Colour theme (owner, 5 Dec 2026: "white, a teal bluish colour and a yellow"): ink #151820,
+ * teal-blue #0B7A8C, bright teal #2BB3C0, deep teal #0F4C5C, amber #EBA10A, Practice yellow #F6B829,
+ * snow #F0F4F6. It replaces the 30 Nov cream palette, whose beige page, tan borders and dusty teal
+ * read dull. Light-first: a cool near-white page, pure white surfaces, ink text, teal-blue for
+ * actions and progress, amber for XP and reward, yellow for Practice. Nothing is beige: borders,
+ * tracks and text on ink are cool greys and white. The dark theme sits on the ink with snow text
+ * and the bright teal. Red stays only for errors, likes and wrong answers; the learn areas keep
+ * their own colours (below).
  */
 
 export type SchemeName = 'dark' | 'light';
@@ -15,13 +17,19 @@ export type SchemeName = 'dark' | 'light';
 export interface Palette {
   /** Page background (between cards and rows). */
   bg: string;
-  /** Cards, rows, inputs, sheets: the white layer on the grey page. */
+  /** Cards, rows, inputs, sheets: the white layer on the near-white page. */
   surface: string;
   /** Pressed states, skeleton blocks, the language switch track. */
   elevated: string;
   border: string;
   /** Hairlines between list rows. */
   divider: string;
+  /**
+   * The ledge: the 3 dp bottom edge of a raised sheet (`Raised`), the edge under each feed post and
+   * under a white block on the page. A clear cool grey, so sections separate on the near-white page
+   * without shadows (owner, 5 Dec 2026).
+   */
+  edge: string;
   text: string;
   textSecondary: string;
   textTertiary: string;
@@ -29,7 +37,7 @@ export interface Palette {
   accent: string;
   /** Text and icons on an accent fill. */
   onAccent: string;
-  /** Mint wash behind accent tags ("#MLBasics", "Read") and selected rows. */
+  /** Pale teal wash behind accent tags ("#MLBasics", "Read") and selected rows. */
   accentWash: string;
   /** Amber, the second accent: XP and reward, "New"/"Trending" badges, highlight text on ink. */
   highlight: string;
@@ -41,7 +49,7 @@ export interface Palette {
   /** The "Up next" banner: ink on the light page, a raised block on the dark one. */
   banner: string;
   onBanner: string;
-  /** The empty part of a bar on the banner: the cream, faint. */
+  /** The empty part of a bar on the banner: white, faint. */
   bannerTrack: string;
   /** A light teal label on the banner ("Continue learning"), AA on it in both themes. */
   bannerAccent: string;
@@ -68,46 +76,55 @@ export interface Palette {
 
 const brand = {
   ink: '#151820',
-  cream: '#F1E0C5',
-  /** The lighter teal: the accent on ink (dark theme), washes in light. */
-  mint: '#4CA0A3',
-  teal: '#285763',
-  amber: '#D2A452',
+  /** The cool near-white of the light page and of text on ink. */
+  snow: '#F0F4F6',
+  /** The bright teal: the accent on ink (dark theme), confetti, emblem fills. */
+  mint: '#2BB3C0',
+  /** Teal-blue: actions, links, progress and done in the light theme. */
+  teal: '#0B7A8C',
+  /** Deep teal: the dark theme's banner, emblem rims. */
+  deepTeal: '#0F4C5C',
+  /** XP and reward. */
+  amber: '#EBA10A',
 };
 
 export const palettes: Record<SchemeName, Palette> = {
   light: {
-    bg: '#F8F0E2',
+    bg: brand.snow,
     surface: '#FFFFFF',
-    elevated: brand.cream,
-    border: '#E3D6C1',
-    divider: '#ECE2D2',
+    elevated: '#E9EFF1',
+    border: '#D5DDE1',
+    divider: '#E4EAED',
+    edge: '#BFCAD1',
     text: brand.ink,
-    textSecondary: '#4A4F58',
-    // 5.2:1 on the surface, 4.6:1 on the page: metadata stays AA even at caption size.
-    textTertiary: '#686D74',
+    // 7.4:1 on the page.
+    textSecondary: '#46505A',
+    // 5.4:1 on the surface, 4.8:1 on the page: metadata stays AA even at caption size.
+    textTertiary: '#626C76',
+    // 5.0:1 on white, 4.5:1 on the page.
     accent: brand.teal,
     onAccent: '#FFFFFF',
-    accentWash: '#DFEEEE',
+    accentWash: '#DDF1F3',
     highlight: brand.amber,
-    highlightWash: brand.cream,
-    highlightText: '#7D5A1A',
+    highlightWash: '#FFF3D6',
+    // 5.9:1 on white, 5.4:1 on the wash.
+    highlightText: '#8A5A00',
     inverse: brand.ink,
-    onInverse: brand.cream,
+    onInverse: '#FFFFFF',
     banner: brand.ink,
-    onBanner: brand.cream,
-    bannerTrack: 'rgba(241, 224, 197, 0.2)',
-    // 8.7:1 on the ink banner.
-    bannerAccent: '#6CC4C6',
-    // Ink on the yellow is 9.6:1.
+    onBanner: '#FFFFFF',
+    bannerTrack: 'rgba(255, 255, 255, 0.2)',
+    // 10:1 on the ink banner.
+    bannerAccent: '#5FD3DD',
+    // Ink on the yellow is 10:1.
     practice: '#F6B829',
     onPractice: brand.ink,
     practiceDeep: '#E9A514',
-    practiceWash: '#FDF1D3',
-    practiceText: '#7D5A1A',
+    practiceWash: '#FFF6DA',
+    practiceText: '#8A5A00',
     like: '#E5484D',
     danger: '#D33A40',
-    warning: '#9A6A12',
+    warning: '#8A5A00',
     success: brand.teal,
     alert: '#EF5350',
     // Light enough that the screen under a sheet stays readable as context.
@@ -115,36 +132,40 @@ export const palettes: Record<SchemeName, Palette> = {
   },
   dark: {
     bg: brand.ink,
-    surface: '#1D2129',
-    elevated: '#272C35',
-    border: '#2F3540',
-    divider: '#252A33',
-    text: brand.cream,
-    textSecondary: '#B5AC9D',
-    // 4.9:1 on the surface, 5.4:1 on the page (was 4.0:1 and failed AA for captions).
-    textTertiary: '#958D81',
+    surface: '#1D2229',
+    elevated: '#272D35',
+    border: '#2F3640',
+    divider: '#252B33',
+    edge: '#3A424D',
+    // 15.8:1 on the page.
+    text: '#EEF2F4',
+    textSecondary: '#AAB4BB',
+    // 5.4:1 on the surface, 6.0:1 on the page.
+    textTertiary: '#8D979F',
+    // 6.3:1 on the surface; ink on it is 7.0:1.
     accent: brand.mint,
     onAccent: brand.ink,
-    accentWash: 'rgba(76, 160, 163, 0.16)',
-    highlight: brand.amber,
-    highlightWash: 'rgba(210, 164, 82, 0.16)',
-    highlightText: '#E2BE7C',
-    inverse: brand.cream,
+    accentWash: 'rgba(43, 179, 192, 0.16)',
+    highlight: '#F0B23A',
+    highlightWash: 'rgba(240, 178, 58, 0.16)',
+    highlightText: '#F5C96B',
+    inverse: '#EEF2F4',
     onInverse: brand.ink,
-    banner: brand.teal,
-    onBanner: brand.cream,
-    bannerTrack: 'rgba(241, 224, 197, 0.22)',
-    // 4.7:1 on the deep teal banner.
-    bannerAccent: '#8FD3D5',
+    banner: brand.deepTeal,
+    // 8.4:1 on the deep teal banner.
+    onBanner: '#EEF2F4',
+    bannerTrack: 'rgba(255, 255, 255, 0.22)',
+    // 6.0:1 on the deep teal banner.
+    bannerAccent: '#7FDCE4',
     // A touch softer than in light, so the block doesn't glare on the ink page.
     practice: '#EDB23E',
     onPractice: brand.ink,
     practiceDeep: '#D99A22',
     practiceWash: 'rgba(237, 178, 62, 0.14)',
-    practiceText: '#F0C46A',
+    practiceText: '#F5C96B',
     like: '#F2545B',
     danger: '#EF5A5F',
-    warning: '#E2BE7C',
+    warning: '#F5C96B',
     success: brand.mint,
     alert: '#F2545B',
     scrim: 'rgba(8, 9, 12, 0.52)',
@@ -187,8 +208,8 @@ const EXTRA_DARK: AreaColor[] = [
   { solid: '#27A9CF', on: '#03202A', tint: 'rgba(39,169,207,0.16)', ink: '#86D3EA' },
 ];
 /** Content with no area (a post without a topic): light grey with ink text, so it stays quiet. */
-const NEUTRAL_LIGHT: AreaColor = { solid: '#E3E6E0', on: '#15181E', tint: '#ECEEEA', ink: '#3A4048' };
-const NEUTRAL_DARK: AreaColor = { solid: '#3A3F48', on: '#F4F1E8', tint: '#282C34', ink: '#C9CBC6' };
+const NEUTRAL_LIGHT: AreaColor = { solid: '#E4E9EC', on: '#15181E', tint: '#EEF2F4', ink: '#3A4048' };
+const NEUTRAL_DARK: AreaColor = { solid: '#3A414A', on: '#EEF2F4', tint: '#282D35', ink: '#C5CDD2' };
 
 function hash(text: string): number {
   let h = 0;
