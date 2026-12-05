@@ -1,0 +1,113 @@
+<!-- title: Backpropagation, by hand -->
+<p class="hook">A neuron answers 7 when it should say 5. Which weight is to blame, and by how much?</p>
+<p class="lede">Backpropagation finds the blame at the output, then passes it back one step at a time.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="d L by d w equals d L by d z times d z by d w">
+    <span class="ann g"><span class="frac"><span><span class="v">dL</span></span><span><span class="v">dw</span></span></span><span class="br"></span><span class="l">blame on w</span></span>
+    <span class="op">=</span>
+    <span class="ann"><span class="frac"><span><span class="v">dL</span></span><span><span class="v">dz</span></span></span><span class="br"></span><span class="l">sent back</span></span>
+    <span class="op">&middot;</span>
+    <span class="ann"><span class="frac"><span><span class="v">dz</span></span><span><span class="v">dw</span></span></span><span class="br"></span><span class="l">local slope</span></span>
+  </div>
+  <dl class="where">
+    <dt><span class="frac" style="font-size:.8em"><span>dL</span><span>dz</span></span></dt><dd>how fast the loss grows with the output <span class="math v">z</span></dd>
+    <dt><span class="frac" style="font-size:.8em"><span>dz</span><span>dw</span></span></dt><dd>how fast <span class="math v">z</span> grows with <span class="math v">w</span></dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">One neuron: <span class="math"><span class="v">z</span> = <span class="v">w</span>&middot;<span class="v">x</span> + <span class="v">b</span></span> with <span class="math"><span class="v">x</span> = 2</span>, <span class="math"><span class="v">w</span> = 3</span>, <span class="math"><span class="v">b</span> = 1</span>. The target is <span class="math"><span class="v">y</span> = 5</span> and the loss is <span class="math"><span class="v">L</span> = (<span class="v">z</span> &minus; <span class="v">y</span>)<sup>2</sup></span>.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Forward: the answer and the loss</span>
+      <span class="calc">z = 3 &times; 2 + 1 = <b>7</b></span>
+      <span class="calc" style="margin-top:0">L = (7 &minus; 5)<sup>2</sup> = <b>4</b></span>
+    </li>
+    <li>
+      <span class="say">Start at the end: the slope of the loss</span>
+      <span class="calc">dL/dz = 2(z &minus; y) = 2(7 &minus; 5) = <b>4</b></span>
+    </li>
+    <li>
+      <span class="say">Pass it back to <span class="math v">w</span> and <span class="math v">b</span></span>
+      <span class="calc">dL/dw = 4 &times; x = 4 &times; 2 = <b>8</b></span>
+      <span class="calc" style="margin-top:0">dL/db = 4 &times; 1 = <b>4</b></span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 190" role="img" aria-label="Computation graph. Forward: w 3 and x 2 multiply to 6, plus b 1 gives z 7, and the loss is 4. Backward in gold: the loss sends 4 back to z, the plus node passes 4 to b and to the product, then w gets 8 and x gets 12.">
+          <defs>
+            <marker id="bp-back" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="f-g"/></marker>
+          </defs>
+          <!-- wires, forwards -->
+          <path d="M25 40 H70 L96.1 73.4" class="ink"/>
+          <path d="M25 132 H70 L96.1 98.6" class="ink"/>
+          <path d="M122 86 H164" class="ink"/>
+          <path d="M180 160 V102" class="ink"/>
+          <path d="M196 86 H234" class="ink"/>
+          <!-- nodes -->
+          <text x="4" y="45" class="t-b" style="font:italic 18px var(--math)">w</text>
+          <text x="4" y="137" class="t-b" style="font:italic 18px var(--math)">x</text>
+          <circle cx="106" cy="86" r="16" class="f-p o-a"/>
+          <text x="106" y="92" text-anchor="middle" class="t-a" style="font-size:18px">&times;</text>
+          <circle cx="180" cy="86" r="16" class="f-p o-a"/>
+          <text x="180" y="92" text-anchor="middle" class="t-a" style="font-size:18px">+</text>
+          <text x="180" y="180" text-anchor="middle" class="t-b" style="font:italic 18px var(--math)">b</text>
+          <rect x="234" y="70" width="46" height="32" rx="4" class="f-p o-ink"/>
+          <text x="257" y="91" text-anchor="middle" class="t-b t-m" style="font-size:13px">L = 4</text>
+          <text x="257" y="120" text-anchor="middle">target 5</text>
+          <!-- forward values, in ink above each wire -->
+          <text x="46" y="33" text-anchor="middle" class="t-b t-m" style="font-size:13px">3</text>
+          <text x="46" y="125" text-anchor="middle" class="t-b t-m" style="font-size:13px">2</text>
+          <text x="143" y="78" text-anchor="middle" class="t-b t-m" style="font-size:13px">6</text>
+          <text x="188" y="138" class="t-b t-m" style="font-size:13px">1</text>
+          <text x="215" y="64" text-anchor="middle" class="t-b t-m" style="font-size:13px">z = 7</text>
+          <!-- gradients, in gold, flowing back -->
+          <path d="M66 48 H30" class="line-g" style="stroke-width:2" marker-end="url(#bp-back)"/>
+          <text x="46" y="65" text-anchor="middle" class="t-g t-m" style="font-size:13px">8</text>
+          <path d="M66 140 H30" class="line-g" style="stroke-width:2" marker-end="url(#bp-back)"/>
+          <text x="46" y="157" text-anchor="middle" class="t-g t-m" style="font-size:13px">12</text>
+          <path d="M158 94 H128" class="line-g" style="stroke-width:2" marker-end="url(#bp-back)"/>
+          <text x="143" y="111" text-anchor="middle" class="t-g t-m" style="font-size:13px">4</text>
+          <path d="M172 108 V150" class="line-g" style="stroke-width:2" marker-end="url(#bp-back)"/>
+          <text x="164" y="138" text-anchor="end" class="t-g t-m" style="font-size:13px">4</text>
+          <path d="M228 94 H202" class="line-g" style="stroke-width:2" marker-end="url(#bp-back)"/>
+          <text x="215" y="111" text-anchor="middle" class="t-g t-m" style="font-size:13px">4</text>
+        </svg>
+        <figcaption>Ink above each wire: the value going forwards. Gold below: the gradient coming back.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Step against the gradient, <span class="math"><span class="v">&eta;</span> = 0.05</span></span>
+      <span class="calc">w = 3 &minus; 0.05 &times; 8 = <b>2.6</b></span>
+      <span class="calc" style="margin-top:0">b = 1 &minus; 0.05 &times; 4 = <b>0.8</b></span>
+    </li>
+    <li>
+      <span class="say">Forward again: the miss shrank</span>
+      <span class="calc">z = 2.6 &times; 2 + 0.8 = <b>6.0</b></span>
+      <span class="calc" style="margin-top:0">L = (6 &minus; 5)<sup>2</sup> = <span class="boxed">1</span></span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs">+</span><p>A plus passes the gradient back unchanged, so <span class="math v">b</span> gets the full 4.</p></li>
+    <li><span class="lhs">&times;</span><p>A times multiplies it by the other input: <span class="math v">w</span> gets <span class="math">4 &times; 2 = 8</span>, <span class="math v">x</span> gets <span class="math">4 &times; 3 = 12</span>.</p></li>
+    <li><span class="lhs m">x: 12</span><p>That 12 is what the layer before receives. Each layer repeats the move, back to the first.</p></li>
+  </ul>
+  <p class="oneline">Forwards to get the loss, backwards to share out the blame. <span class="mark">Each step back multiplies by one local slope.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Same <span class="m">dL/dz = 4</span>, but now <span class="math"><span class="v">x</span> = 5</span>. What is <span class="m">dL/dw</span>?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>20</button>
+    <button type="button" class="opt m">9</button>
+    <button type="button" class="opt m">4</button>
+    <button type="button" class="opt m">0.8</button>
+  </div>
+  <p class="why"><b class="verdict"></b><span class="m">dL/dw = 4 &times; x = 4 &times; 5 = 20</span>. The bigger the input, the more blame its weight gets.</p>
+</section>

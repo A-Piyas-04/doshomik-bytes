@@ -24,6 +24,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
     }
 
     // The schema's constraints are the last line of defence; report their failures as client errors.
+    // A second live exam for a course: from creating, editing or restoring a quiz.
+    if (isPgError(error, PgError.uniqueViolation, 'quizzes_one_exam_per_course')) {
+      return send(409, 'COURSE_HAS_EXAM', 'This course already has an exam; archive that one first');
+    }
     if (isPgError(error, PgError.uniqueViolation)) return send(409, 'ALREADY_EXISTS', 'This already exists');
     if (isPgError(error, PgError.foreignKeyViolation)) {
       return error.detail?.includes('is still referenced')

@@ -35,6 +35,29 @@ import { xpRoutes } from './modules/xp/xp.routes';
 /** Signed upload and media URLs carry their token in the path; keep it out of the logs. */
 const redactUrl = (url: string) => url.replace(/\/(storage\/raw|media\/s)\/[^/?]+/, '/$1/[token]');
 
+/** Loopback, or an address on a private LAN: a dev machine or a phone on the same wifi. */
+const PRIVATE_HOST = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
+
+/**
+ * Allowed browser origins. Production uses CORS_ORIGINS verbatim. Development also accepts any
+ * http origin on a private address, so switching network does not mean editing CORS_ORIGINS.
+ */
+function corsOrigin() {
+  if (env.NODE_ENV === 'production') return env.CORS_ORIGINS;
+  return (origin: string | undefined, callback: (error: Error | null, allow: boolean) => void) => {
+    // No Origin header: a native app, curl or a same-origin navigation. Nothing to vet.
+    if (!origin) return callback(null, true);
+    if (env.CORS_ORIGINS.includes(origin)) return callback(null, true);
+    let hostname: string;
+    try {
+      ({ hostname } = new URL(origin));
+    } catch {
+      return callback(null, false);
+    }
+    callback(null, PRIVATE_HOST.test(hostname));
+  };
+}
+
 export async function buildApp() {
   const fastify = Fastify({
     genReqId: () => randomUUID(),
@@ -62,7 +85,10 @@ export async function buildApp() {
   await app.register(etag);
   // Browser clients (the admin dashboard, the app's web build) use every verb the API has; the
   // plugin's default allows only GET, HEAD and POST, which blocked saves, toggles and edits.
-  await app.register(cors, { origin: env.CORS_ORIGINS, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
+  // In development the listed origins are joined by any loopback or private-LAN origin, so a new
+  // wifi (and so a new dev-machine address) does not have to be added to CORS_ORIGINS by hand.
+  // Production stays on the explicit list.
+  await app.register(cors, { origin: corsOrigin(), methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
   await app.register(jwt, { secret: deriveKey('jwt'), sign: { expiresIn: env.ACCESS_TOKEN_TTL_SECONDS } });
   if (env.NODE_ENV !== 'test') {
     // Opted into per route (lib/rate-limits.ts). preHandler, so per-user limits know the user.

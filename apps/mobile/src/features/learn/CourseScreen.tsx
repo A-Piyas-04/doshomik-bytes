@@ -9,13 +9,14 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { ArrowRight, Check, Target } from '@/ui/icons';
+import { ArrowRight, Check, Exam, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { JourneyStep, MilestoneIndicator, type StepState } from './journey';
+import { ExamStop } from './exam';
+import { type Chapter, ChapterMark, chaptersOf, JourneyStep, MilestoneIndicator, type StepState } from './journey';
 import { LessonTypeIndicator } from './kinds';
 import { OutsideCourse } from './OutsideCourseScreen';
 import { AreaName, useCourseXp } from './rows';
@@ -38,12 +39,16 @@ export function CourseScreen({ id }: { id: string }) {
 
 type Entry =
   | { kind: 'step'; item: CourseDetail['items'][number]; state: StepState; passed: boolean }
-  | { kind: 'milestone'; key: string; label: string; xp: number; passed: boolean };
+  | { kind: 'milestone'; key: string; label: string; xp: number; passed: boolean }
+  | { kind: 'chapter'; chapter: Chapter; passed: boolean }
+  | { kind: 'exam'; exam: NonNullable<CourseDetail['exam']>; passed: boolean };
 
 /**
  * One of our courses, as a journey: what it is and how far you got (with what it can still pay),
- * then the steps on a rail with the two XP moments (halfway and finish) where they happen. The bar
- * at the bottom names the next lesson and continues it.
+ * then the steps on a rail, headed by chapter wherever the concept changes (watch, work it through,
+ * try it, one concept at a time), with the two XP moments (halfway and finish) where they happen, and the
+ * course's exam as the last stop (open at any time). The bar at the bottom names the next lesson
+ * and continues it; once the course is done it offers the exam and practice instead.
  */
 function OurCourse({ course }: { course: CourseDetail }) {
   const t = useT();
@@ -56,17 +61,25 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const done = !!course.my_progress?.completed_at;
   const halfwayAfter = total >= 2 ? Math.ceil(total / 2) : 0;
   const next = done ? course.items[0] : course.items[Math.min(reached, total - 1)];
-  // A finished course leads into practice when its concepts have questions.
-  const practiceTopics = usePracticeTopics(undefined, done);
-  const practisable = done && course.items.some((item) => item.topic && practiceTopics.data?.some((topic) => topic.slug === item.topic!.slug));
+  const exam = course.exam;
+  const examPassed = !!exam?.my_best?.passed;
+  // A finished course leads into practice when its concepts have questions (an exam means they do).
+  const practiceTopics = usePracticeTopics(undefined, done && !exam);
+  const practisable =
+    done && (!!exam || course.items.some((item) => item.topic && practiceTopics.data?.some((topic) => topic.slug === item.topic!.slug)));
   const open = (step: number) => {
     const item = course.items[step - 1];
     if (item) go.lesson(item.id, { id: course.id, step });
   };
 
-  // The rail in order: each step, with the bonuses placed after the step that earns them.
+  // The rail in order: each step under its chapter's heading, with the bonuses placed after the
+  // step that earns them. A chapter counts as passed once you've reached its first step, so the
+  // rail stays teal as far as you've come.
+  const chapters = new Map(chaptersOf(course.items).map((chapter) => [chapter.first, chapter]));
   const entries: Entry[] = [];
   for (const item of course.items) {
+    const chapter = chapters.get(item.step);
+    if (chapter) entries.push({ kind: 'chapter', chapter, passed: done || reached >= chapter.first - 1 });
     const passed = done || item.step <= reached;
     entries.push({ kind: 'step', item, passed, state: passed ? 'done' : item.step === reached + 1 ? 'current' : 'upcoming' });
     if (item.step === halfwayAfter && xpOf('course.halfway')) {
@@ -76,6 +89,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
       entries.push({ kind: 'milestone', key: 'finish', label: t('learn.finishLine'), xp: xpOf('course.completed'), passed: done });
     }
   }
+  if (exam) entries.push({ kind: 'exam', exam, passed: examPassed });
   // A segment of the rail is teal once the entry above it has been passed.
   const above = (i: number) => (i === 0 ? null : entries[i - 1]!.passed);
   const below = (i: number) => (i === entries.length - 1 ? null : entries[i]!.passed);
@@ -120,9 +134,15 @@ function OurCourse({ course }: { course: CourseDetail }) {
 
         <View style={[styles.steps, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
           {entries.map((entry, i) => (
-            <Fragment key={entry.kind === 'step' ? entry.item.id : entry.key}>
+            <Fragment
+              key={entry.kind === 'step' ? entry.item.id : entry.kind === 'exam' ? 'exam' : entry.kind === 'chapter' ? `chapter-${entry.chapter.n}` : entry.key}
+            >
               {entry.kind === 'step' ? (
                 <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
+              ) : entry.kind === 'chapter' ? (
+                <ChapterMark chapter={entry.chapter} above={above(i)} below={below(i)} />
+              ) : entry.kind === 'exam' ? (
+                <ExamStop exam={entry.exam} courseDone={done} onPress={() => go.exam(entry.exam.id)} />
               ) : (
                 <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(i)} below={below(i)} />
               )}
@@ -133,9 +153,22 @@ function OurCourse({ course }: { course: CourseDetail }) {
       {next ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider }]}>
           {done ? (
-            practisable ? (
+            exam ? (
+              // The exam leads until it is passed; then practice does, with the exam a tap away.
+              examPassed ? (
+                <>
+                  <Button kind="practice" icon={Target} label={t('learn.practiseCourse')} style={styles.flex} onPress={() => go.practiceSession({ course: course.id })} />
+                  <Button kind="secondary" icon={Exam} label={t('exam.retakeShort')} onPress={() => go.exam(exam.id)} />
+                </>
+              ) : (
+                <>
+                  <Button kind="practice" icon={Exam} label={exam.my_best ? t('exam.retake') : t('exam.take')} style={styles.flex} onPress={() => go.exam(exam.id)} />
+                  <Button kind="secondary" icon={Target} label={t('learn.practiseShort')} onPress={() => go.practiceSession({ course: course.id })} />
+                </>
+              )
+            ) : practisable ? (
               <>
-                <Button icon={Target} label={t('learn.practiseCourse')} style={styles.flex} onPress={() => go.practiceSession({ course: course.id })} />
+                <Button kind="practice" icon={Target} label={t('learn.practiseCourse')} style={styles.flex} onPress={() => go.practiceSession({ course: course.id })} />
                 <Button kind="secondary" label={t('learn.reviewShort')} onPress={() => open(next.step)} />
               </>
             ) : (

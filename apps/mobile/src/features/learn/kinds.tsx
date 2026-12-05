@@ -5,14 +5,18 @@ import { countKey, useT, type MessageKey } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Article, FlowArrow, HandTap, ImageGlyph, PlayCircle, type IconComponent } from '@/ui/icons';
+import { Article, FlowArrow, HandTap, ImageGlyph, NotePencil, PlayCircle, type IconComponent } from '@/ui/icons';
 
-/** The five kinds of lesson, in the order a concept lists them. */
-export const KINDS = ['video', 'interactive', 'diagram', 'image', 'text'] as const;
+/**
+ * The kinds of lesson, in the order a concept lists them: the order a chapter teaches in (watch,
+ * work it through, try it, see it whole), then the older figure and note kinds.
+ */
+export const KINDS = ['video', 'board', 'interactive', 'diagram', 'image', 'text'] as const;
 
-export const KIND_ICON: Record<string, IconComponent> = { video: PlayCircle, image: ImageGlyph, text: Article, interactive: HandTap, diagram: FlowArrow };
+export const KIND_ICON: Record<string, IconComponent> = { video: PlayCircle, board: NotePencil, image: ImageGlyph, text: Article, interactive: HandTap, diagram: FlowArrow };
 export const KIND_LABEL: Record<string, MessageKey> = {
   video: 'learn.video',
+  board: 'learn.board',
   image: 'learn.figure',
   text: 'learn.note',
   interactive: 'learn.interactive',
@@ -20,6 +24,7 @@ export const KIND_LABEL: Record<string, MessageKey> = {
 };
 const KIND_COUNT: Record<string, [MessageKey, MessageKey]> = {
   video: ['learn.videoOne', 'learn.videos'],
+  board: ['learn.boardOne', 'learn.boards'],
   image: ['learn.figureOne', 'learn.figures'],
   text: ['learn.noteOne', 'learn.notes'],
   interactive: ['learn.interactiveOne', 'learn.interactives'],

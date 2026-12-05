@@ -14,6 +14,7 @@ import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName } from '../fields';
+import { ExamStatus, useExamFacts } from './exam';
 import { KindCounts, kindIcon, useKindLine } from './kinds';
 
 /** The mark column of a Learn row: a 24 dp glyph in a 28 dp column. */
@@ -212,52 +213,44 @@ export const LessonRow = memo(function LessonRow({ item, done }: { item: Pick<Le
 });
 
 /**
- * A quiz: its concept's area glyph (the same mark as the concept's own row), the title, the concept,
- * then the length and your record: a teal check and your best run once you've finished it, "Not
- * attempted" before. The action on the right says what a tap does: Start, or Retake.
+ * An exam: a course's exam or a concept exam. Its area's glyph, then the course's title (serif, as
+ * every course title is) or the concept exam's own, the facts ("10 questions · 10 min · Pass 70%")
+ * and your record: passed, your best short of the mark, or, before a first try at a course exam,
+ * what passing pays. Take or Retake on the right, in Practice's yellow-family text. A tap opens the
+ * exam's page (what it asks and the rules), never the exam itself.
  */
-export const QuizRow = memo(function QuizRow({ quiz, best = quiz.my_best }: { quiz: Quiz; best?: { correct: number; total: number } | null }) {
+export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
   const t = useT();
   const colors = useColors();
-  const action = best ? t('practice.retake') : t('practice.startQuiz');
+  const facts = useExamFacts();
+  const xpOf = useRuleXp();
+  const course = quiz.kind === 'course' ? quiz.course : null;
+  const reward = course ? xpOf('course_exam.passed') : 0;
+  const action = quiz.my_best ? t('exam.retakeShort') : t('exam.takeShort');
+  const title = course ? course.title : quiz.title;
   return (
-    <Tap feedback="fill" onPress={() => go.practiceSession({ quiz: quiz.id })} style={styles.item} accessibilityLabel={`${quiz.title}. ${action}`}>
-      <AreaMark slug={quiz.topic?.field} />
+    <Tap feedback="fill" onPress={() => go.exam(quiz.id)} style={styles.item} accessibilityLabel={`${title}. ${facts(quiz)}. ${action}`}>
+      <AreaMark slug={course ? course.field : quiz.topic?.field} />
       <View style={styles.text}>
-        <AppText variant="bodyStrong" numberOfLines={2}>
-          {quiz.title}
+        <AppText variant={course ? 'paperRow' : 'bodyStrong'} numberOfLines={2}>
+          {title}
         </AppText>
-        {quiz.topic ? (
-          <AppText variant="caption" tone="textSecondary" numberOfLines={1}>
-            {quiz.topic.name}
+        <AppText variant="caption" tone="textSecondary">
+          {facts(quiz)}
+        </AppText>
+        {quiz.my_best || !reward ? (
+          <ExamStatus best={quiz.my_best} />
+        ) : (
+          <AppText variant="caption" weight="semibold" style={{ color: colors.highlightText }}>
+            {t('exam.passPays', { n: reward })}
           </AppText>
-        ) : null}
-        <View style={styles.meta}>
-          <AppText variant="caption" weight="medium" tone="textSecondary">
-            {t(countKey(quiz.question_count, 'practice.questionOne', 'practice.questions'), { n: quiz.question_count })}
-          </AppText>
-          <AppText variant="caption" tone="textTertiary">
-            ·
-          </AppText>
-          {best ? (
-            <>
-              <Check size={12} weight="bold" color={colors.accent} />
-              <AppText variant="caption" weight="semibold" tone="accent">
-                {t('practice.best', { c: best.correct, t: best.total })}
-              </AppText>
-            </>
-          ) : (
-            <AppText variant="caption" weight="medium" tone="textTertiary">
-              {t('practice.notAttempted')}
-            </AppText>
-          )}
-        </View>
+        )}
       </View>
       <View style={styles.action}>
-        <AppText variant="label" weight="semibold" tone="accent">
+        <AppText variant="label" weight="semibold" style={{ color: colors.practiceText }}>
           {action}
         </AppText>
-        <CaretRight size={14} weight="bold" color={colors.accent} />
+        <CaretRight size={14} weight="bold" color={colors.practiceText} />
       </View>
     </Tap>
   );

@@ -1,7 +1,8 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { LearnItem } from '@/api/types';
+import type { LearnItem, TopicRef } from '@/api/types';
 import { useT } from '@/i18n';
+import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -115,6 +116,56 @@ export function MilestoneIndicator({ label, xp, reached, above, below }: { label
   );
 }
 
+/** A chapter of a course: a run of steps on one concept, from step `first`. */
+export interface Chapter {
+  n: number;
+  first: number;
+  size: number;
+  name: string;
+  field: string | null;
+}
+
+/**
+ * A course's chapters: runs of consecutive steps that share a concept (a step with no concept joins
+ * the run before it). Courses are written as chapters (watch, work it through, try it), so this
+ * reads their shape without storing it. Empty when it wouldn't help: one chapter only, or every
+ * step its own chapter.
+ */
+export function chaptersOf(items: { step: number; topic: TopicRef | null }[]): Chapter[] {
+  const chapters: Chapter[] = [];
+  for (const item of items) {
+    const last = chapters[chapters.length - 1];
+    if (last && (!item.topic || last.name === item.topic.name)) last.size++;
+    else chapters.push({ n: chapters.length + 1, first: item.step, size: 1, name: item.topic?.name ?? '', field: item.topic?.field ?? null });
+  }
+  return chapters.length > 1 && chapters.length < items.length ? chapters : [];
+}
+
+/**
+ * Where a chapter starts, on the same rail as the steps: a short tick and the concept's name in its
+ * area's colour, under "Chapter 2" in small type. It is a heading, not a stop, so it has no marker
+ * to fill; the rail runs through it.
+ */
+export function ChapterMark({ chapter, above, below }: { chapter: Chapter; above: Segment; below: Segment }) {
+  const t = useT();
+  const area = useArea(chapter.field);
+  return (
+    <View style={styles.chapter} accessible accessibilityRole="header" accessibilityLabel={t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}>
+      <Rail above={above} below={below}>
+        <View style={[styles.tick, { backgroundColor: area.ink }]} />
+      </Rail>
+      <View style={styles.chapterText}>
+        <AppText variant="caption" weight="semibold" tone="textTertiary">
+          {t('learn.chapterN', { n: chapter.n })}
+        </AppText>
+        <AppText variant="bodyStrong" style={{ color: area.ink }} numberOfLines={1}>
+          {chapter.name}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
 /** The rail through a row: the segment above, the row's marker, the segment below. */
 function Rail({ above, below, children }: { above: Segment; below: Segment; children: ReactNode }) {
   const colors = useColors();
@@ -140,4 +191,7 @@ const styles = StyleSheet.create({
   milestone: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 44 },
   diamond: { width: 12, height: 12, borderWidth: 2, borderRadius: 2, transform: [{ rotate: '45deg' }], marginVertical: space.xxs },
   milestoneText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  chapter: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 56 },
+  tick: { width: 14, height: 2, marginVertical: space.xs },
+  chapterText: { flex: 1, justifyContent: 'center', paddingTop: space.md, paddingBottom: space.xs },
 });

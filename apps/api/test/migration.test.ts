@@ -209,7 +209,10 @@ describe('migration 008', () => {
       { min_xp: 300, name: 'Explorer', name_bn: 'অন্বেষক' },
     ]);
     expect(await rows('SELECT count(*)::int AS n FROM levels a JOIN levels b ON b.level = a.level + 1 WHERE b.min_xp <= a.min_xp')).toEqual([{ n: 0 }]);
-    expect((await rows<{ code: string }>('SELECT code FROM xp_rules ORDER BY id')).map((r) => r.code)).toEqual([...XP_RULE_CODES]);
+    // Every rule but the ones later migrations add (011: course_exam.passed).
+    expect((await rows<{ code: string }>('SELECT code FROM xp_rules ORDER BY id')).map((r) => r.code)).toEqual(
+      XP_RULE_CODES.filter((code) => code !== 'course_exam.passed'),
+    );
     expect(await rows('SELECT quiz_attempt_id FROM question_attempts')).toEqual([{ quiz_attempt_id: null }]);
 
     // Each award happens once; a title_unlocked notification needs its alias.
@@ -270,6 +273,103 @@ describe('migration 010', () => {
     await downToBefore(10);
     expect(await rows(`SELECT title FROM learn_items WHERE title LIKE 'Migration 10 %'`)).toEqual([]);
     expect(await rows(`SELECT column_name FROM information_schema.columns WHERE table_name = 'learn_items' AND column_name = 'html'`)).toEqual([]);
+    await migrate('up');
+  });
+});
+
+describe('migration 011', () => {
+  it('adds course exams, pass marks and deadlines, judges finished runs, and rolls back', { timeout: 60_000 }, async () => {
+    await downToBefore(11);
+    await client.query(`
+      INSERT INTO courses (title, status) VALUES ('Migration 11 course', 'published');
+      INSERT INTO quizzes (title, status) VALUES ('Migration 11 quiz', 'published');
+      INSERT INTO quiz_attempts (user_id, quiz_id, finished_at, question_count, answered_count, correct_count)
+        SELECT 1, id, now(), 3, 3, 2 FROM quizzes WHERE title = 'Migration 11 quiz';
+      INSERT INTO quiz_attempts (user_id, quiz_id, finished_at, question_count, answered_count, correct_count)
+        SELECT 1, id, now(), 3, 3, 3 FROM quizzes WHERE title = 'Migration 11 quiz';
+      INSERT INTO quiz_attempts (user_id, quiz_id) SELECT 1, id FROM quizzes WHERE title = 'Migration 11 quiz';
+    `);
+    await migrate('up', 1);
+
+    // Finished runs are judged against the default 70%; the open one stays undecided.
+    expect(
+      await rows(`SELECT a.correct_count, a.passed FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id
+        WHERE q.title = 'Migration 11 quiz' ORDER BY a.id`),
+    ).toEqual([
+      { correct_count: 2, passed: false },
+      { correct_count: 3, passed: true },
+      { correct_count: null, passed: null },
+    ]);
+    expect(await rows(`SELECT course_id, pass_percent, time_limit_seconds FROM quizzes WHERE title = 'Migration 11 quiz'`)).toEqual([
+      { course_id: null, pass_percent: 70, time_limit_seconds: null },
+    ]);
+    expect(await rows(`SELECT xp FROM xp_rules WHERE code = 'course_exam.passed'`)).toEqual([{ xp: 40 }]);
+
+    // One live exam per course; an archived one doesn't count.
+    const exam = (title: string) => `INSERT INTO quizzes (title, course_id, status, time_limit_seconds)
+      SELECT '${title}', id, 'published', 600 FROM courses WHERE title = 'Migration 11 course'`;
+    await client.query(exam('Migration 11 exam'));
+    await expect(client.query(exam('Second exam'))).rejects.toThrow(/quizzes_one_exam_per_course/);
+    await client.query(`UPDATE quizzes SET status = 'archived' WHERE title = 'Migration 11 exam'`);
+    await client.query(exam('Migration 11 exam, again'));
+
+    // Pass marks and limits stay in range; a result needs its verdict; a deadline comes after the start.
+    await expect(client.query(`UPDATE quizzes SET pass_percent = 0 WHERE title = 'Migration 11 quiz'`)).rejects.toThrow(/quizzes_pass_percent_range/);
+    await expect(client.query(`UPDATE quizzes SET time_limit_seconds = 30 WHERE title = 'Migration 11 quiz'`)).rejects.toThrow(/quizzes_time_limit_range/);
+    await expect(
+      client.query(`UPDATE quiz_attempts SET finished_at = now(), question_count = 3, answered_count = 0, correct_count = 0 WHERE passed IS NULL`),
+    ).rejects.toThrow(/quiz_attempts_passed_set/);
+    await expect(client.query(`UPDATE quiz_attempts SET deadline_at = created_at - interval '1 minute' WHERE passed IS NULL`)).rejects.toThrow(
+      /quiz_attempts_deadline_after_start/,
+    );
+
+    // XP paid for a pass, to be taken back on the way down.
+    await client.query(`
+      INSERT INTO user_xp (user_id, total_xp) VALUES (1, 100) ON CONFLICT (user_id) DO UPDATE SET total_xp = 100;
+      INSERT INTO xp_events (user_id, rule_id, amount, dedupe_key)
+        SELECT 1, id, 40, 'quiz:999' FROM xp_rules WHERE code = 'course_exam.passed';
+    `);
+
+    // Only 011 is applied past 010 here (later migrations were stepped down above), so undo just it.
+    await migrate('down', 1);
+    expect(await rows(`SELECT title FROM quizzes WHERE title LIKE 'Migration 11 %' ORDER BY title`)).toEqual([{ title: 'Migration 11 quiz' }]);
+    expect(await rows(`SELECT count(*)::int AS n FROM quiz_attempts`)).toEqual([{ n: 3 }]);
+    expect(await rows(`SELECT code FROM xp_rules WHERE code = 'course_exam.passed'`)).toEqual([]);
+    expect(await rows(`SELECT total_xp FROM user_xp WHERE user_id = 1`)).toEqual([{ total_xp: 60 }]);
+    expect(
+      await rows(`SELECT column_name FROM information_schema.columns
+        WHERE (table_name = 'quizzes' AND column_name IN ('course_id', 'pass_percent', 'time_limit_seconds'))
+           OR (table_name = 'quiz_attempts' AND column_name IN ('deadline_at', 'passed'))`),
+    ).toEqual([]);
+    await migrate('up');
+  });
+});
+
+describe('migration 012', () => {
+  it('adds board learn items with their page, and rolls them back into diagrams', { timeout: 60_000 }, async () => {
+    await downToBefore(12);
+    // A media link passes the other two checks, so the kind is what refuses it.
+    await expect(client.query(`INSERT INTO learn_items (title, kind, media_url) VALUES ('Too early', 'board', 'https://example.com/x.mp4')`)).rejects.toThrow(
+      /learn_items_kind_check/,
+    );
+    await migrate('up', 1);
+
+    await client.query(`INSERT INTO learn_items (title, kind, html) VALUES ('Migration 12 board', 'board', '<p>worked</p>')`);
+    await expect(client.query(`INSERT INTO learn_items (title, kind) VALUES ('No sheet', 'board')`)).rejects.toThrow(/learn_items_html_check/);
+    // A note becomes a board in place: kind and page change together.
+    await client.query(`INSERT INTO learn_items (title, kind, body) VALUES ('Migration 12 note', 'text', 'plain words')`);
+    await expect(client.query(`UPDATE learn_items SET kind = 'board' WHERE title = 'Migration 12 note'`)).rejects.toThrow(/learn_items_html_check/);
+    await client.query(`UPDATE learn_items SET kind = 'board', html = '<p>sheet</p>' WHERE title = 'Migration 12 note'`);
+
+    // Only 012 is applied past 011 here, so undo just it: boards keep their page as diagrams.
+    await migrate('down', 1);
+    expect(await rows(`SELECT title, kind, html FROM learn_items WHERE title LIKE 'Migration 12 %' ORDER BY title`)).toEqual([
+      { title: 'Migration 12 board', kind: 'diagram', html: '<p>worked</p>' },
+      { title: 'Migration 12 note', kind: 'diagram', html: '<p>sheet</p>' },
+    ]);
+    await expect(client.query(`INSERT INTO learn_items (title, kind, media_url) VALUES ('Gone again', 'board', 'https://example.com/x.mp4')`)).rejects.toThrow(
+      /learn_items_kind_check/,
+    );
     await migrate('up');
   });
 });

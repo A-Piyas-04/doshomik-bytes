@@ -1,0 +1,132 @@
+<!-- title: A forward pass, by hand -->
+<p class="hook">A tiny network gets the inputs 1 and 2. What does it answer, and why does one unit say nothing?</p>
+<p class="lede">Each layer weighs its inputs, adds a bias and bends the result. Doing that layer by layer is a forward pass.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="h equals ReLU of W x plus b">
+    <span class="v">h</span>
+    <span class="op">=</span>
+    <span class="ann"><span class="fn">ReLU</span><span class="br"></span><span class="l">keep positives</span></span>
+    <span class="ann"><span>(<span class="v">Wx</span> <span class="op">+</span> <span class="v">b</span>)</span><span class="br"></span><span class="l">weigh and add</span></span>
+  </div>
+  <div class="eq" role="math" aria-label="y hat equals w 2 dot h plus b 2" style="margin-top:6px">
+    <span class="v">&ycirc;</span>
+    <span class="op">=</span>
+    <span><span class="v">w</span><sub>2</sub></span>
+    <span class="op">&middot;</span>
+    <span class="v">h</span>
+    <span class="op">+</span>
+    <span><span class="v">b</span><sub>2</sub></span>
+  </div>
+  <dl class="where">
+    <dt>W</dt><dd>one row of weights for each hidden unit</dd>
+    <dt>b</dt><dd>one bias for each hidden unit</dd>
+    <dt class="up">ReLU</dt><dd><span class="math">max(0, <span class="v">z</span>)</span>: a negative becomes 0, a positive passes</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p>The input is <span class="math"><span class="v">x</span> = [1, 2]</span>. Each unit has its own weights and bias:</p>
+  <table class="tbl" style="margin:4px 0 16px" aria-label="The network's weights and biases">
+    <tr><th>unit</th><th>weights</th><th>bias</th></tr>
+    <tr><td class="k">unit 1</td><td>[1, &minus;1]</td><td>0</td></tr>
+    <tr><td class="k">unit 2</td><td>[0.5, 1]</td><td>&minus;1</td></tr>
+    <tr><td class="k">output</td><td>[2, 1]</td><td>0.5</td></tr>
+  </table>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Unit 1: weigh the inputs, add its bias</span>
+      <span class="calc">z<sub>1</sub> = 1&times;1 + (&minus;1)&times;2 + 0 = <b>&minus;1</b></span>
+    </li>
+    <li>
+      <span class="say">Unit 2, the same way</span>
+      <span class="calc">z<sub>2</sub> = 0.5&times;1 + 1&times;2 + (&minus;1) = <b>1.5</b></span>
+    </li>
+    <li>
+      <span class="say">ReLU: a negative becomes 0</span>
+      <span class="calc">h = [max(0, &minus;1), max(0, 1.5)]</span>
+      <span class="calc" style="margin-top:0">&nbsp;&nbsp;= <b>[0, 1.5]</b></span>
+    </li>
+    <li>
+      <span class="say">The output weighs <span class="math v">h</span> and adds its bias</span>
+      <span class="calc">&ycirc; = 2&times;0 + 1&times;1.5 + 0.5 = <span class="boxed">2.0</span></span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 204" role="img" aria-label="The network. Inputs 1 and 2 feed two hidden units. Unit 1 gets z equals minus 1, so ReLU switches it off and it outputs 0. Unit 2 gets z equals 1.5 and passes it on. The output unit gives 2.0.">
+          <!-- wires, with weights near the unit that receives them -->
+          <line x1="48" y1="52" x2="128" y2="52" class="ink" style="stroke-width:1.5"/>
+          <line x1="48" y1="152" x2="128" y2="152" class="ink" style="stroke-width:1.5"/>
+          <line x1="43.6" y1="63.8" x2="132.4" y2="140.2" class="ink" style="stroke-width:1.5"/>
+          <line x1="43.6" y1="140.2" x2="132.4" y2="63.8" class="ink" style="stroke-width:1.5"/>
+          <line x1="162.3" y1="59.7" x2="235.7" y2="94.3" class="axis dash"/>
+          <line x1="162.3" y1="144.3" x2="235.7" y2="109.7" class="line"/>
+          <rect x="68" y="45" width="12" height="15" class="f-p"/>
+          <text x="74" y="56" text-anchor="middle" class="t-m t-b">1</text>
+          <rect x="68" y="145" width="12" height="15" class="f-p"/>
+          <text x="74" y="156" text-anchor="middle" class="t-m t-b">1</text>
+          <rect x="57" y="80" width="26" height="15" class="f-p"/>
+          <text x="70" y="91" text-anchor="middle" class="t-m t-b">0.5</text>
+          <rect x="60" y="110" width="20" height="15" class="f-p"/>
+          <text x="70" y="121" text-anchor="middle" class="t-m t-b">&minus;1</text>
+          <rect x="193" y="70" width="12" height="15" class="f-p"/>
+          <text x="199" y="81" text-anchor="middle" class="t-m" style="fill:var(--text3);font-weight:700">2</text>
+          <rect x="193" y="120" width="12" height="15" class="f-p"/>
+          <text x="199" y="131" text-anchor="middle" class="t-m t-b">1</text>
+          <!-- inputs -->
+          <circle cx="30" cy="52" r="18" class="f-p o-ink"/>
+          <text x="30" y="57" text-anchor="middle" class="t-b t-m" style="font-size:14px">1</text>
+          <text x="30" y="24" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">x&#8321;</text>
+          <circle cx="30" cy="152" r="18" class="f-p o-ink"/>
+          <text x="30" y="157" text-anchor="middle" class="t-b t-m" style="font-size:14px">2</text>
+          <text x="30" y="194" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">x&#8322;</text>
+          <!-- hidden units: unit 1 is off -->
+          <circle cx="146" cy="52" r="18" class="f-p axis dash" style="stroke-width:2"/>
+          <text x="146" y="57" text-anchor="middle" class="t-m" style="font-size:14px;font-weight:700;fill:var(--text3)">0</text>
+          <text x="146" y="24" text-anchor="middle" class="t-m">z = &minus;1</text>
+          <text x="146" y="88" text-anchor="middle" style="fill:var(--text3)">off</text>
+          <circle cx="146" cy="152" r="18" class="f-p o-a"/>
+          <text x="146" y="157" text-anchor="middle" class="t-b t-m" style="font-size:14px">1.5</text>
+          <text x="146" y="194" text-anchor="middle" class="t-m">z = 1.5</text>
+          <!-- output -->
+          <circle cx="252" cy="102" r="20" class="f-p o-g"/>
+          <text x="252" y="107" text-anchor="middle" class="t-g t-m" style="font-size:14px">2.0</text>
+          <text x="252" y="70" text-anchor="middle" class="t-b" style="font:italic 16px var(--math)">&ycirc;</text>
+        </svg>
+        <figcaption>Weights on the wires, biases left out. Unit 1&rsquo;s <span class="math v">z</span> is negative, so ReLU turns it off.</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Why the bend matters</h2>
+  <p style="margin-bottom:6px">Every activation bends <span class="math v">z</span>. Three common ones at <span class="math"><span class="v">z</span> = &minus;2, 0, 2</span>:</p>
+  <table class="tbl" aria-label="Activations at z equals minus 2, 0 and 2">
+    <tr><th>activation</th><th>&minus;2</th><th>0</th><th>2</th></tr>
+    <tr><td class="k">ReLU</td><td>0</td><td>0</td><td>2</td></tr>
+    <tr><td class="k">sigmoid</td><td>0.12</td><td>0.50</td><td>0.88</td></tr>
+    <tr><td class="k">tanh</td><td>&minus;0.96</td><td>0</td><td>0.96</td></tr>
+  </table>
+  <p style="margin:18px 0 4px">Without a bend, two layers fold into one:</p>
+  <div class="eq sm" role="math" aria-label="w 2 times W x equals w 2 W, times x">
+    <span><span class="v">w</span><sub>2</sub>(<span class="v">Wx</span>)</span>
+    <span class="op">=</span>
+    <span class="ann"><span>(<span class="v">w</span><sub>2</sub><span class="v">W</span>)</span><span class="br"></span><span class="l">one layer</span></span>
+    <span class="v">x</span>
+  </div>
+  <p style="margin-top:8px">Here <span class="math"><span class="v">w</span><sub>2</sub><span class="v">W</span> = [2.5, &minus;1]</span>, so the network would just be <span class="math"><span class="v">&ycirc;</span> = 2.5<span class="v">x</span><sub>1</sub> &minus; <span class="v">x</span><sub>2</sub> &minus; 0.5</span>: one neuron. For <span class="math">[1, 2]</span> it answers 0, not 2.0.</p>
+  <p class="oneline">A forward pass: weigh, add a bias, bend, then repeat for the next layer. <span class="mark">Without the bend, any stack of layers is one layer.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">What is <span class="m">ReLU(&minus;3) + ReLU(2)</span>?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>2</button>
+    <button type="button" class="opt m">&minus;1</button>
+    <button type="button" class="opt m">5</button>
+    <button type="button" class="opt m">0</button>
+  </div>
+  <p class="why"><b class="verdict"></b>ReLU turns &minus;3 into 0 and leaves 2 as it is, so the sum is <span class="math">0 + 2 = 2</span>.</p>
+</section>

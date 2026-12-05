@@ -374,10 +374,10 @@ describe('quiz list', () => {
     expect((await ok(ali, 'GET', '/v1/quizzes')).items[0].my_best).toBeNull();
 
     await run(['yes', 'no']);
-    expect((await ok(ali, 'GET', '/v1/quizzes')).items[0].my_best).toEqual({ correct: 1, total: 2 });
+    expect((await ok(ali, 'GET', '/v1/quizzes')).items[0].my_best).toMatchObject({ correct: 1, total: 2, passed: false });
     await run(['yes', 'yes']);
     await run(['no', 'no']);
-    expect((await ok(ali, 'GET', '/v1/quizzes')).items[0].my_best).toEqual({ correct: 2, total: 2 });
+    expect((await ok(ali, 'GET', '/v1/quizzes')).items[0].my_best).toMatchObject({ correct: 2, total: 2, passed: true });
     expect((await ok(ali, 'GET', `/v1/quizzes/${created.id}`)).my_best).toMatchObject({ correct: 2, total: 2 });
     expect((await ok(bob, 'GET', '/v1/quizzes')).items[0].my_best).toBeNull();
   });

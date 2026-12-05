@@ -1,0 +1,84 @@
+<!-- title: Softmax, worked through -->
+<p class="hook">A photo model scores three labels: cat 2.0, dog 1.0, fox 0.1. How sure is it of each?</p>
+<p class="lede">Scores can be any size. Softmax turns them into chances that add up to 1.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="softmax of z i equals e to the z i, divided by the sum over j of e to the z j">
+    <span><span class="fn">softmax</span>(<span class="v">z</span><sub class="v">i</sub>)</span>
+    <span class="op">=</span>
+    <span class="frac">
+      <span class="ann over"><span>e<sup class="v">z<sub>i</sub></sup></span><span class="br"></span><span class="l">always positive</span></span>
+      <span class="ann"><span><span class="lim"><span class="big">&Sigma;</span><small>j</small></span> e<sup class="v">z<sub>j</sub></sup></span><span class="br"></span><span class="l">the total</span></span>
+    </span>
+  </div>
+  <dl class="where">
+    <dt>z<sub>i</sub></dt><dd>the score of label <span class="math v">i</span></dd>
+    <dt class="up">e</dt><dd>2.718&hellip;, so <span class="math">e<sup>z</sup></span> grows fast as <span class="math v">z</span> grows</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Raise <span class="math">e</span> to each score</span>
+      <table class="tbl" aria-label="e to each score">
+        <tr><th>label</th><th>score</th><th>e<sup>score</sup></th></tr>
+        <tr><td class="k">cat</td><td>2.0</td><td>7.39</td></tr>
+        <tr><td class="k">dog</td><td>1.0</td><td>2.72</td></tr>
+        <tr><td class="k">fox</td><td>0.1</td><td>1.11</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Add them up</span>
+      <span class="calc">7.39 + 2.72 + 1.11 = <b>11.21</b></span>
+    </li>
+    <li>
+      <span class="say">Divide each one by the total</span>
+      <figure class="fig">
+        <svg viewBox="0 0 280 118" role="img" aria-label="Bars: cat 0.66, dog 0.24, fox 0.10">
+          <text x="0" y="22" class="t-b">cat</text>
+          <text x="38" y="22" class="t-m">7.39 / 11.21</text>
+          <rect x="132" y="8" width="99" height="20" rx="2" class="f-g"/>
+          <text x="238" y="23" class="t-b t-m">0.66</text>
+          <text x="0" y="62" class="t-b">dog</text>
+          <text x="38" y="62" class="t-m">2.72 / 11.21</text>
+          <rect x="132" y="48" width="36" height="20" rx="2" class="f-a"/>
+          <text x="175" y="63" class="t-b t-m">0.24</text>
+          <text x="0" y="102" class="t-b">fox</text>
+          <text x="38" y="102" class="t-m">1.11 / 11.21</text>
+          <rect x="132" y="88" width="15" height="20" rx="2" class="f-a"/>
+          <text x="154" y="103" class="t-b t-m">0.10</text>
+          <line x1="132" y1="2" x2="132" y2="114" class="axis"/>
+        </svg>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Check: the shares make exactly 1</span>
+      <span class="calc">0.66 + 0.24 + 0.10 = <span class="boxed">1.00</span></span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs m">2.0 &gt; 1.0</span><p>The order stays the same: the top score gets the <span class="mark">biggest share</span>.</p></li>
+    <li><span class="lhs"><span class="v">z</span> + 5</span><p>Add 5 to every score and nothing changes. Only the gaps between scores matter.</p></li>
+    <li><span class="lhs m">1.0 gap</span><p>A gap of 1 already means about 2.7 times the share, because <span class="math">e<sup>1</sup> = 2.72</span>.</p></li>
+  </ul>
+  <p class="oneline">Softmax: raise <span class="math">e</span> to each score, then divide by the total. <span class="mark">Every output is between 0 and 1, and together they make 1.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Two labels both score 3.0. What does softmax give them?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>0.5 and 0.5</button>
+    <button type="button" class="opt m">3.0 and 3.0</button>
+    <button type="button" class="opt m">1 and 0</button>
+    <button type="button" class="opt m">0.3 and 0.3</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Equal scores get equal shares, and the shares must add up to 1, so each gets 0.5.</p>
+</section>

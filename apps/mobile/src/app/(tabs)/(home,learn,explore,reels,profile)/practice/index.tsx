@@ -1,3 +1,3 @@
-import { PracticeScreen } from '@/features/learn/LearnScreen';
+import { PracticeScreen } from '@/features/learn/PracticeScreen';
 
 export default PracticeScreen;

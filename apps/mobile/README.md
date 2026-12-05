@@ -17,9 +17,17 @@ seeded accounts (admin, learner1, learner2).
 ```sh
 pnpm install              # from the repo root
 cd apps/mobile
-cp .env.example .env      # then set EXPO_PUBLIC_API_URL for your device
+cp .env.example .env      # leave EXPO_PUBLIC_API_URL commented out in dev
 pnpm start                # Metro dev server
 ```
+
+**The dev API host is detected, not configured.** With `EXPO_PUBLIC_API_URL`
+unset, [`src/config.ts`](src/config.ts) points the app at whatever machine
+Metro is served from, on port 3000 (`EXPO_PUBLIC_API_PORT` to change it).
+Switching wifi or picking up a new DHCP lease therefore needs no edit: restart
+Metro and reload. Set `EXPO_PUBLIC_API_URL` only to override that — a staging
+API, or a preview/production build. If it is set, it always wins, so a stale
+LAN IP left in `.env` is the one thing that brings the old problem back.
 
 Run the API in another terminal (`cd apps/api && pnpm dev`, plus `pnpm worker`
 for media processing). For data, the API's database needs `pnpm db:migrate` and
@@ -28,10 +36,12 @@ for media processing). For data, the API's database needs `pnpm db:migrate` and
 ### Web build (for checking screens on a computer)
 
 ```powershell
-$env:EXPO_PUBLIC_API_URL='http://localhost:3000'; npx expo start --web
+npx expo start --web
 ```
 
-Start the API with `CORS_ORIGINS=http://localhost:8081` (and
+The web build detects the host from `window.location`, so it works whether you
+open it at `localhost:8081` or over the LAN. Start the API with
+`CORS_ORIGINS=http://localhost:8081` (and
 `PUBLIC_URL=http://localhost:3000` so media links resolve). The web build is for
 QA only; the product is the Android app. If Metro misses newly added route
 files, restart it with `--clear`.

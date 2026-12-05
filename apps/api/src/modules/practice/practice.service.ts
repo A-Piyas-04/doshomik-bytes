@@ -2,9 +2,11 @@ import {
   PRACTICE_IDS_MAX,
   PRACTICE_RECENT_DAYS,
   PRACTICE_RECENT_TOPICS,
+  QUIZ_TIME_GRACE_SECONDS,
   type AnswerFormat,
   type PracticeMode,
   type PracticeResult,
+  type QuizKind,
 } from '@doshomik/shared';
 import { sql } from 'kysely';
 import { env } from '../../config/env';
@@ -240,9 +242,9 @@ export function listPracticeTopics(viewerId: number, filter: { field?: string })
 
 /**
  * Checks an answer and records the attempt for the user's practice history. With `quizAttemptPublicId`
- * the answer belongs to that quiz run (the caller's, still open, and the question must be in its
- * quiz), once per question. Pays XP for answering (capped per day) and for the first right answer
- * to each question.
+ * the answer belongs to that quiz run (the caller's, still open and within its deadline, and the
+ * question must be in its quiz), once per question. Pays XP for answering (capped per day) and
+ * for the first right answer to each question.
  */
 export async function checkAnswer(userId: number, questionPublicId: string, answer: string, quizAttemptPublicId?: string) {
   return db.transaction().execute(async (trx) => {
@@ -262,7 +264,13 @@ export async function checkAnswer(userId: number, questionPublicId: string, answ
       const run = found(
         await trx
           .selectFrom('quiz_attempts')
-          .select(['id', 'quiz_id', 'finished_at'])
+          .select([
+            'id',
+            'quiz_id',
+            'finished_at',
+            // A timed run takes answers until its deadline, plus a little slack for the network.
+            sql<boolean>`coalesce(now() > deadline_at + make_interval(secs => ${QUIZ_TIME_GRACE_SECONDS}), false)`.as('late'),
+          ])
           .where('public_id', '=', quizAttemptPublicId)
           .where('user_id', '=', userId)
           .forUpdate()
@@ -270,6 +278,7 @@ export async function checkAnswer(userId: number, questionPublicId: string, answ
         'Quiz attempt',
       );
       if (run.finished_at) throw conflict('This quiz run is already finished', 'QUIZ_ATTEMPT_FINISHED');
+      if (run.late) throw conflict('Time is up for this run', 'QUIZ_TIME_UP');
       const inQuiz = await trx
         .selectFrom('quiz_questions')
         .select('question_id')
@@ -411,17 +420,55 @@ const shiftDay = (day: string, days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-// ---------- Quizzes: named question sets in a fixed order ----------
+// ---------- Quizzes and exams: named question sets in a fixed order ----------
+//
+// Two kinds share one table and one run flow (migration 011): a concept quiz tests one topic
+// (`topic`, optional), and a course exam tests a whole course (`course`, at most one live exam per
+// course). Every quiz has a pass mark; a time limit is optional.
 
-function selectQuizzes() {
+/** The course a course exam examines, with whether the viewer has finished it. */
+type CourseRef = { id: string; title: string; field: string | null; completed_by_me: boolean };
+
+/** The viewer's best finished run: passed first, then the most right answers, then the earliest. */
+type BestRun = { correct: number; total: number; passed: boolean; finished_at: string };
+
+/** The viewer's finished runs (alias `a`), best first. */
+const bestRun = (viewerId: number) =>
+  db
+    .selectFrom('quiz_attempts as a')
+    .where('a.user_id', '=', viewerId)
+    .where('a.finished_at', 'is not', null)
+    .orderBy('a.passed', 'desc')
+    .orderBy('a.correct_count', 'desc')
+    .orderBy('a.finished_at')
+    .limit(1);
+
+/**
+ * Published quizzes the viewer can take, as the app shows them: concept quizzes (topic `t`), and
+ * course exams (course `c`) while their course is published too. Each carries its kind, pass mark,
+ * time limit, published question count and the viewer's best finished run (`my_best`, or null).
+ */
+function selectQuizzes(viewerId: number) {
   return db
     .selectFrom('quizzes as qz')
     .leftJoin('topics as t', 't.id', 'qz.topic_id')
+    .leftJoin('courses as c', 'c.id', 'qz.course_id')
     .where(isPublished('qz'))
+    .where(sql<boolean>`(qz.course_id IS NULL OR c.status = 'published')`)
     .select((eb) => [
       'qz.public_id as id',
       'qz.title',
+      sql<QuizKind>`CASE WHEN qz.course_id IS NULL THEN 'concept' ELSE 'course' END`.as('kind'),
       topicRef('t').as('topic'),
+      sql<CourseRef | null>`CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object(
+        'id', c.public_id,
+        'title', c.title,
+        'field', (SELECT f.slug FROM fields f WHERE f.id = c.field_id),
+        'completed_by_me', EXISTS (
+          SELECT 1 FROM course_progress cp
+          WHERE cp.user_id = ${viewerId} AND cp.course_id = c.id AND cp.completed_at IS NOT NULL)) END`.as('course'),
+      'qz.pass_percent',
+      'qz.time_limit_seconds',
       'qz.created_at',
       eb
         .selectFrom('quiz_questions as qq')
@@ -430,71 +477,104 @@ function selectQuizzes() {
         .where(isPublished('q'))
         .select(({ fn }) => fn.countAll<number>().as('n'))
         .as('question_count'),
+      bestRun(viewerId)
+        .where('a.quiz_id', '=', sql.ref<number>('qz.id'))
+        .select(
+          sql<BestRun>`json_build_object('correct', a.correct_count, 'total', a.question_count, 'passed', a.passed, 'finished_at', a.finished_at)`.as(
+            'best',
+          ),
+        )
+        .as('my_best'),
     ]);
 }
 
-/** The viewer's best finished run (alias `a`): the most right answers, then the earliest. */
-const bestRun = (viewerId: number) =>
-  db
-    .selectFrom('quiz_attempts as a')
-    .where('a.user_id', '=', viewerId)
-    .where('a.finished_at', 'is not', null)
-    .orderBy('a.correct_count', 'desc')
-    .orderBy('a.finished_at')
-    .limit(1);
+export interface QuizFilter {
+  kind?: QuizKind;
+  /** A topic slug: that concept's quizzes (course exams have no topic). */
+  topic?: string;
+  /** A learn area: concept quizzes through their topic, course exams through their course. */
+  field?: string;
+  /** A course's public id: its exam. */
+  course?: string;
+}
 
-/** Published quizzes, each with the viewer's best finished run (`my_best`: `{ correct, total }`, or null). */
-export function listQuizzes(viewerId: number, filter: { topic?: string; field?: string }, page: PageQuery) {
-  const query = selectQuizzes()
-    .select(
-      bestRun(viewerId)
-        .where('a.quiz_id', '=', sql.ref<number>('qz.id'))
-        .select(sql<{ correct: number; total: number }>`json_build_object('correct', a.correct_count, 'total', a.question_count)`.as('best'))
-        .as('my_best'),
-    )
+/**
+ * A quiz with at least one published question. Lists and the course page offer only these: an
+ * exam whose questions are all drafts would be a dead end (its run refuses to start, EMPTY_QUIZ).
+ * A direct link (getQuiz) still finds it, and its page says it has no questions yet.
+ */
+const hasQuestions = sql<boolean>`EXISTS (
+  SELECT 1 FROM quiz_questions qq JOIN questions q ON q.id = qq.question_id
+  WHERE qq.quiz_id = qz.id AND q.status = 'published')`;
+
+/** Published quizzes and exams with questions, newest first, filtered (filters combine with AND). */
+export function listQuizzes(viewerId: number, filter: QuizFilter, page: PageQuery) {
+  const query = selectQuizzes(viewerId)
+    .where(hasQuestions)
+    .$if(filter.kind === 'concept', (qb) => qb.where('qz.course_id', 'is', null))
+    .$if(filter.kind === 'course', (qb) => qb.where('qz.course_id', 'is not', null))
     .$if(filter.topic !== undefined, (qb) => qb.where('t.slug', '=', filter.topic!))
-    .$if(filter.field !== undefined, (qb) => qb.where(inArea('t', filter.field!)));
+    .$if(filter.field !== undefined, (qb) =>
+      // A concept quiz has no course and a course exam no topic, so one of the two areas applies.
+      qb.where(sql<boolean>`coalesce(c.field_id, t.field_id) = (SELECT id FROM fields WHERE slug = ${filter.field!})`),
+    )
+    .$if(filter.course !== undefined, (qb) => qb.where('c.public_id', '=', filter.course!));
   return fetchPage(query, 'qz', page);
 }
 
-/** A quiz with its questions in order, and the viewer's best finished run (`my_best`, or null). */
+/** A quiz or exam with its questions in order. */
 export async function getQuiz(viewerId: number, quizPublicId: string) {
-  const quiz = found(await selectQuizzes().where('qz.public_id', '=', quizPublicId).executeTakeFirst(), 'Quiz');
+  const quiz = found(await selectQuizzes(viewerId).where('qz.public_id', '=', quizPublicId).executeTakeFirst(), 'Quiz');
   const questions = await selectQuestions()
     .innerJoin('quiz_questions as qq', 'qq.question_id', 'q.id')
     .innerJoin('quizzes as qz', 'qz.id', 'qq.quiz_id')
     .where('qz.public_id', '=', quizPublicId)
     .orderBy('qq.position')
     .execute();
-  const best = await bestRun(viewerId)
-    .innerJoin('quizzes as qz', 'qz.id', 'a.quiz_id')
-    .where('qz.public_id', '=', quizPublicId)
-    .select(['a.correct_count as correct', 'a.question_count as total', 'a.finished_at'])
-    .executeTakeFirst();
-  return { ...quiz, questions, my_best: best ?? null };
+  return { ...quiz, questions };
 }
 
-// ---------- Quiz runs: taking a quiz, scored on the server ----------
+/** A published course's live published exam with questions, as in the quiz list, or null when it has none. */
+export async function getCourseExam(viewerId: number, coursePublicId: string) {
+  return (await selectQuizzes(viewerId).where('c.public_id', '=', coursePublicId).where(hasQuestions).executeTakeFirst()) ?? null;
+}
+
+// ---------- Quiz runs: taking a quiz or exam, scored on the server ----------
 
 /**
- * Starts a run of a published quiz with at least one published question. Answers then go to
- * POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.
+ * Starts a run of a published quiz with at least one published question. A timed quiz fixes the
+ * run's deadline now. Answers then go to POST /practice/questions/:id/answer with this run's id,
+ * and the run ends with finishQuizAttempt.
  */
 export async function startQuizAttempt(userId: number, quizPublicId: string) {
-  const quiz = found(await selectQuizzes().select('qz.id as quiz_id').where('qz.public_id', '=', quizPublicId).executeTakeFirst(), 'Quiz');
+  const quiz = found(
+    await selectQuizzes(userId).select('qz.id as quiz_id').where('qz.public_id', '=', quizPublicId).executeTakeFirst(),
+    'Quiz',
+  );
   if (!quiz.question_count) throw badRequest('This quiz has no questions yet', 'EMPTY_QUIZ');
+  const limit = quiz.time_limit_seconds;
   const run = await db
     .insertInto('quiz_attempts')
-    .values({ user_id: userId, quiz_id: quiz.quiz_id })
-    .returning(['public_id', 'created_at'])
+    .values({ user_id: userId, quiz_id: quiz.quiz_id, deadline_at: limit ? sql<Date>`now() + make_interval(secs => ${limit})` : null })
+    .returning(['public_id', 'created_at', 'deadline_at'])
     .executeTakeFirstOrThrow();
-  return { id: run.public_id, quiz_id: quizPublicId, started_at: run.created_at, question_count: quiz.question_count };
+  return {
+    id: run.public_id,
+    quiz_id: quizPublicId,
+    started_at: run.created_at,
+    deadline_at: run.deadline_at,
+    time_limit_seconds: limit,
+    pass_percent: quiz.pass_percent,
+    question_count: quiz.question_count,
+  };
 }
 
 /**
  * Finishes the caller's run and scores it against the quiz's published questions: unanswered
- * questions count as wrong. Pays quiz.completed when every question was answered and quiz.perfect
- * when all were right, each once per quiz. Finishing again returns the same result and pays nothing.
+ * questions count as wrong, and the run passes at the quiz's pass mark. Pays quiz.completed when
+ * every question was answered and quiz.perfect when all were right, each once per quiz, and
+ * course_exam.passed for passing a course exam, once per exam. Finishing again (also after the
+ * deadline) returns the same result and pays nothing.
  */
 export async function finishQuizAttempt(userId: number, attemptPublicId: string) {
   return db.transaction().execute(async (trx) => {
@@ -508,7 +588,11 @@ export async function finishQuizAttempt(userId: number, attemptPublicId: string)
         .executeTakeFirst(),
       'Quiz attempt',
     );
-    const quiz = await trx.selectFrom('quizzes').select('public_id').where('id', '=', run.quiz_id).executeTakeFirstOrThrow();
+    const quiz = await trx
+      .selectFrom('quizzes')
+      .select(['public_id', 'pass_percent', 'course_id'])
+      .where('id', '=', run.quiz_id)
+      .executeTakeFirstOrThrow();
 
     let result = run;
     const awards: Award[] = [];
@@ -522,26 +606,30 @@ export async function finishQuizAttempt(userId: number, attemptPublicId: string)
         LEFT JOIN question_attempts a ON a.quiz_attempt_id = ${run.id} AND a.question_id = qq.question_id
         WHERE qq.quiz_id = ${run.quiz_id}`.execute(trx);
       const score = rows[0]!;
+      const passed = score.question_count > 0 && score.correct_count * 100 >= quiz.pass_percent * score.question_count;
       result = await trx
         .updateTable('quiz_attempts')
-        .set({ finished_at: new Date(), ...score })
+        .set({ finished_at: new Date(), ...score, passed })
         .where('id', '=', run.id)
         .returningAll()
         .executeTakeFirstOrThrow();
       if (score.question_count > 0 && score.answered_count === score.question_count) awards.push(xpFor.quizCompleted(run.quiz_id));
       if (score.question_count > 0 && score.correct_count === score.question_count) awards.push(xpFor.quizPerfect(run.quiz_id));
+      if (passed && quiz.course_id !== null) awards.push(xpFor.courseExamPassed(run.quiz_id));
     }
-    return { ...quizAttemptView(result, quiz.public_id), xp: await awardXp(trx, userId, awards) };
+    return { ...quizAttemptView(result, quiz.public_id), pass_percent: quiz.pass_percent, xp: await awardXp(trx, userId, awards) };
   });
 }
 
 type QuizAttemptRow = {
   public_id: string;
   created_at: Date;
+  deadline_at: Date | null;
   finished_at: Date | null;
   question_count: number | null;
   answered_count: number | null;
   correct_count: number | null;
+  passed: boolean | null;
 };
 
 function quizAttemptView(run: QuizAttemptRow, quizPublicId: string) {
@@ -549,10 +637,12 @@ function quizAttemptView(run: QuizAttemptRow, quizPublicId: string) {
     id: run.public_id,
     quiz_id: quizPublicId,
     started_at: run.created_at,
+    deadline_at: run.deadline_at,
     finished_at: run.finished_at,
     question_count: run.question_count,
     answered_count: run.answered_count,
     correct_count: run.correct_count,
+    passed: run.passed,
   };
 }
 
@@ -572,6 +662,7 @@ export function listMyQuizAttempts(userId: number, filter: { quiz?: string }, pa
       'a.question_count',
       'a.answered_count',
       'a.correct_count',
+      'a.passed',
     ]);
   return fetchPage(query, 'a', page);
 }

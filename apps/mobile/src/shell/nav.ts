@@ -39,6 +39,8 @@ export const go = {
     router.replace({ pathname: '/lesson/[id]', params: { id, course: course.id, step: String(course.step) } }),
   topic: (slug: string) => router.push({ pathname: '/topic/[slug]', params: { slug } }),
   practice: () => router.push('/practice'),
+  /** A course exam or concept exam: what it asks, your record, and Start. */
+  exam: (id: string) => router.push({ pathname: '/exam/[id]', params: { id } }),
   /**
    * A practice session: a quiz, or ten questions from an area, concept, course or mode, or exactly
    * `ids`. `replace` swaps the current session for the new one (Review mistakes from results).

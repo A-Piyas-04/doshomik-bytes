@@ -11,6 +11,7 @@ import { slugify } from '../lib/validation';
 import { createPaperCompanions } from '../modules/research/research.service';
 import { backfillXp } from '../modules/xp/xp.backfill';
 import { seedDemoContent } from './demo-content';
+import { ensureCourseExams } from './practice-seed';
 import * as data from './seed-data';
 
 function requireEnv(name: string): string {
@@ -138,6 +139,8 @@ async function seedContent(trx: Db, adminId: number) {
     quizRows.push(row);
   }
   const quizId = lookup(quizRows);
+  // Every starter course gets an exam built from the questions on its concepts.
+  await ensureCourseExams(trx, adminId);
 
   // Each paper with its companion rows and its Paper Cards (English always, Bangla for some).
   const paperRows: { id: number; key: string }[] = [];
@@ -438,8 +441,10 @@ async function main() {
   // Safe to repeat, so it also runs on a database seeded before the demo content existed.
   if (!isProduction) {
     const demo = await db.transaction().execute((trx) => seedDemoContent(trx, adminId));
-    if (demo.videos + demo.lessons + demo.courses + demo.reels > 0) {
-      console.log(`Demo content: ${demo.videos} videos, ${demo.lessons} lessons and topics, ${demo.courses} courses, ${demo.reels} reels added or refreshed.`);
+    if (demo.videos + demo.lessons + demo.courses + demo.reels + demo.questions + demo.exams > 0) {
+      console.log(
+        `Demo content: ${demo.videos} videos, ${demo.lessons} lessons and topics, ${demo.courses} courses, ${demo.reels} reels, ${demo.questions} questions and ${demo.exams} exams added or refreshed.`,
+      );
     }
   }
 }

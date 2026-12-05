@@ -1,0 +1,123 @@
+<!-- title: Word vectors, worked through -->
+<p class="hook">&ldquo;cat&rdquo; and &ldquo;car&rdquo; differ by one letter. &ldquo;cat&rdquo; and &ldquo;dog&rdquo; share none. Which pair is closer in meaning, as a number?</p>
+<p class="lede">Each word is a list of numbers, an arrow in space. Words with similar meanings point in similar directions.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="cos theta equals a dot b, divided by the length of a times the length of b">
+    <span><span class="fn">cos</span> <span class="v">&theta;</span></span>
+    <span class="op">=</span>
+    <span class="frac">
+      <span class="ann over"><span><span class="v">a</span> <span class="op">&middot;</span> <span class="v">b</span></span><span class="br"></span><span class="l">multiply and add</span></span>
+      <span class="ann"><span>|<span class="v">a</span>| |<span class="v">b</span>|</span><span class="br"></span><span class="l">the two lengths</span></span>
+    </span>
+  </div>
+  <dl class="where">
+    <dt>a, b</dt><dd>two word vectors</dd>
+    <dt>&theta;</dt><dd>the angle between them</dd>
+    <dt class="up">cos</dt><dd>1 for the same direction, 0 for unrelated, &minus;1 for opposite</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Toy vectors with 2 numbers: cat <span class="math">(2, 3)</span>, dog <span class="math">(2.5, 2.8)</span>, car <span class="math">(3, &minus;1)</span>.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Multiply matching numbers and add</span>
+      <span class="calc">cat&middot;dog = 2&times;2.5 + 3&times;2.8</span>
+      <span class="calc" style="margin-top:0">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = 5 + 8.4 = <b>13.4</b></span>
+    </li>
+    <li>
+      <span class="say">Find each length</span>
+      <span class="calc">|cat| = &radic;(4 + 9) = <b>3.61</b></span>
+      <span class="calc" style="margin-top:0">|dog| = &radic;(6.25 + 7.84) = <b>3.75</b></span>
+    </li>
+    <li>
+      <span class="say">Divide by both lengths</span>
+      <span class="calc">13.4 &divide; (3.61 &times; 3.75) = <span class="boxed">0.99</span></span>
+      <span class="calc note">Almost 1: cat and dog point almost the same way.</span>
+    </li>
+    <li>
+      <span class="say">Now cat and car</span>
+      <span class="calc">cat&middot;car = 2&times;3 + 3&times;(&minus;1) = <b>3</b></span>
+      <span class="calc" style="margin-top:0">|car| = &radic;(9 + 1) = <b>3.16</b></span>
+      <span class="calc" style="margin-top:0">3 &divide; (3.61 &times; 3.16) = <b>0.26</b></span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 172" role="img" aria-label="Arrows from the origin: cat and dog point almost the same way, a narrow angle marked in gold with cosine 0.99. Car points well away from cat, a wide angle with cosine 0.26.">
+          <defs>
+            <marker id="wv-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-a"/></marker>
+          </defs>
+          <line x1="30" y1="124" x2="200" y2="124" class="axis"/>
+          <line x1="40" y1="8" x2="40" y2="168" class="axis"/>
+          <path d="M60 94 A 36 36 0 0 1 74.2 135.4" class="line dash" style="stroke-width:1.5"/>
+          <path d="M40 124 L95.5 40.8 A 100 100 0 0 1 106.6 49.4 Z" class="f-g" opacity=".55"/>
+          <line x1="40" y1="124" x2="104" y2="28" class="line" marker-end="url(#wv-a)"/>
+          <line x1="40" y1="124" x2="120" y2="34.4" class="line" marker-end="url(#wv-a)"/>
+          <line x1="40" y1="124" x2="136" y2="156" class="line" marker-end="url(#wv-a)"/>
+          <text x="96" y="22" text-anchor="end" class="t-b">cat</text>
+          <text x="128" y="38" class="t-b">dog</text>
+          <text x="144" y="162" class="t-b">car</text>
+          <text x="168" y="70" class="t-g t-m">cat, dog: 0.99</text>
+          <text x="168" y="102" class="t-a t-m">cat, car: 0.26</text>
+        </svg>
+        <figcaption>A narrow angle gives a cosine near 1. A wide one gives less.</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Directions carry meaning</h2>
+  <p style="margin-bottom:6px">Toy vectors again: man <span class="math">(1, 1)</span>, woman <span class="math">(1, 3)</span>, king <span class="math">(5, 1.2)</span>, queen <span class="math">(5, 3.1)</span>.</p>
+  <span class="calc">king &minus; man + woman</span>
+  <span class="calc" style="margin-top:0">= (5 &minus; 1 + 1, 1.2 &minus; 1 + 3)</span>
+  <span class="calc" style="margin-top:0">= <b>(5, 3.2)</b>, nearest word: <span class="boxed">queen</span></span>
+  <figure class="fig">
+    <svg viewBox="0 0 282 196" role="img" aria-label="A plot of man, woman, king and queen. The arrow from man to woman goes straight up by 2. The same arrow added to king, in gold, lands at 5, 3.2, right next to queen.">
+      <defs>
+        <marker id="wv-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-a"/></marker>
+        <marker id="wv-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="f-g"/></marker>
+      </defs>
+      <line x1="30" y1="180" x2="276" y2="180" class="axis"/>
+      <line x1="30" y1="12" x2="30" y2="180" class="axis"/>
+      <text x="70" y="194" text-anchor="middle" class="t-m">1</text>
+      <text x="150" y="194" text-anchor="middle" class="t-m">3</text>
+      <text x="230" y="194" text-anchor="middle" class="t-m">5</text>
+      <text x="22" y="144" text-anchor="end" class="t-m">1</text>
+      <text x="22" y="64" text-anchor="end" class="t-m">3</text>
+      <line x1="70" y1="134" x2="70" y2="68" class="line" marker-end="url(#wv-b)"/>
+      <line x1="230" y1="126" x2="230" y2="60" class="line-g" marker-end="url(#wv-g)"/>
+      <circle cx="70" cy="140" r="5" class="f-ink"/>
+      <circle cx="70" cy="60" r="5" class="f-ink"/>
+      <circle cx="230" cy="132" r="5" class="f-ink"/>
+      <circle cx="230" cy="56" r="5" class="f-ink"/>
+      <circle cx="230" cy="52" r="10" fill="none" class="o-g"/>
+      <text x="80" y="145" class="t-b">man</text>
+      <text x="80" y="64" class="t-b">woman</text>
+      <text x="240" y="137" class="t-b">king</text>
+      <text x="246" y="46" class="t-b">queen</text>
+      <text x="78" y="104" class="t-a t-m">+(0, 2)</text>
+      <text x="222" y="98" text-anchor="end" class="t-g t-m">+(0, 2)</text>
+      <text x="222" y="30" text-anchor="end" class="t-g">lands at (5, 3.2)</text>
+    </svg>
+    <figcaption>The man&rarr;woman arrow, added to king, lands next to queen.</figcaption>
+  </figure>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">300</span><p>Real word vectors have hundreds of numbers, for example 300. The sums are the same, only longer.</p></li>
+    <li><span class="lhs m">(4, 6)</span><p>Twice as long as cat, same direction: cosine 1.00. <span class="mark">Only the direction counts</span>, not the length.</p></li>
+  </ul>
+  <p class="oneline">Similar words point the same way, and cosine measures how closely. <span class="mark">A direction, like man to woman, carries a meaning.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Paris &minus; France + Italy &asymp; ?</p>
+  <div class="opts">
+    <button type="button" class="opt" data-right>Rome</button>
+    <button type="button" class="opt">Paris</button>
+    <button type="button" class="opt">Milan</button>
+    <button type="button" class="opt">Italy</button>
+  </div>
+  <p class="why"><b class="verdict"></b>France to Paris is the &ldquo;capital of&rdquo; direction. Add it to Italy and you land near Rome.</p>
+</section>

@@ -137,8 +137,8 @@ export const adminLearnRoutes: FastifyPluginAsyncZod = async (app) => {
     message: 'Video and image items need a media_id or a media_url',
     path: ['media_id'],
   })
-    .refine((item) => !isHtmlKind(item.kind) || !!item.html, { message: 'Interactive and diagram items need their html page', path: ['html'] })
-    .refine((item) => isHtmlKind(item.kind) || !item.html, { message: 'Only interactive and diagram items have an html page', path: ['html'] });
+    .refine((item) => !isHtmlKind(item.kind) || !!item.html, { message: 'Interactive, diagram and board items need their html page', path: ['html'] })
+    .refine((item) => isHtmlKind(item.kind) || !item.html, { message: 'Only interactive, diagram and board items have an html page', path: ['html'] });
 
   app.post('/learn-items', { schema: { body: NewLearnItem } }, async (request, reply) => {
     const itemPublicId = await db.transaction().execute(async (trx) => {

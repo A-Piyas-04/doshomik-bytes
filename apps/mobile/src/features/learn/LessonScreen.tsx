@@ -25,13 +25,17 @@ import { LessonVideo } from './LessonVideo';
 /** True when the URL is a file a player can stream (our HLS, or an mp4 link). */
 const playable = (url: string) => /\.(m3u8|mp4|webm|mov)(\?|$)/i.test(url);
 
-/** Interactive and diagram lessons are an HTML page; the item's text is what to try or look for. */
-const isPage = (item: LearnItemDetail): item is LearnItemDetail & { html: string } => (item.kind === 'interactive' || item.kind === 'diagram') && !!item.html;
+const PAGE_KINDS = new Set(['interactive', 'diagram', 'board']);
+/** Interactive, diagram and board lessons are an HTML page. */
+const isPage = (item: LearnItemDetail): item is LearnItemDetail & { html: string } => PAGE_KINDS.has(item.kind) && !!item.html;
 
 /**
  * One lesson or note. Every kind starts with the same header (LessonHeader). An interactive or
- * diagram lesson puts its text first, as the instruction, then its page at full width; the others
- * show their media, then the text in the lesson size, closed by a small end mark. At the bottom,
+ * diagram lesson puts its text first, as the instruction, then its page at full width. A board
+ * (a worked example on paper) is its page alone: the sheet opens with its own question, so the
+ * item's text, kept for lists and search, isn't repeated above it. A video or picture shows its
+ * media with its text as a short caption under it; only a note (a text lesson outside courses)
+ * reads as text in the lesson size, closed by a small end mark. At the bottom,
  * Mark as done (which pays XP the first time), or inside a course the lesson navigation. The
  * content fades in, so moving from step to step never jumps.
  *
@@ -86,9 +90,11 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
           <LessonHeader item={data} position={inCourse ? { step: step!, total } : undefined} />
           {isPage(data) ? (
             <>
-              {data.body ? (
+              {data.body && data.kind !== 'board' ? (
                 <View style={styles.instruction}>
-                  <AppText variant="lesson">{data.body}</AppText>
+                  <AppText variant="body" weight="medium">
+                    {data.body}
+                  </AppText>
                 </View>
               ) : null}
               <HtmlLesson html={data.html} title={data.title} />
@@ -96,10 +102,16 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
           ) : (
             <>
               <Media item={data} />
-              {data.body ? (
+              {data.body && data.kind === 'text' ? (
                 <View style={styles.body}>
                   <AppText variant="lesson">{data.body}</AppText>
                   <EndMark />
+                </View>
+              ) : data.body ? (
+                <View style={styles.caption}>
+                  <AppText variant="body" tone="textSecondary">
+                    {data.body}
+                  </AppText>
                 </View>
               ) : null}
             </>
@@ -187,8 +199,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
   skeleton: { padding: layout.screenPadding, gap: space.md },
-  instruction: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xl, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
+  instruction: { paddingHorizontal: layout.screenPadding, paddingBottom: space.lg, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
   body: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
+  caption: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
   picture: { paddingHorizontal: layout.screenPadding },
   pictureImage: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth },
   external: {

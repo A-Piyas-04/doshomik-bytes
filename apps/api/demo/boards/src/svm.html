@@ -1,0 +1,151 @@
+<!-- title: Support vector machines, by hand -->
+<p class="hook">Two different lines both split your spam from your normal mail perfectly. Which one do you trust with tomorrow&rsquo;s email?</p>
+<p class="lede">A support vector machine picks the line with the widest empty street around it.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <p style="margin-bottom:12px">Each email is a point <span class="math v">x</span>. The boundary is where the score <span class="math"><span class="v">w</span>&thinsp;&middot;&thinsp;<span class="v">x</span> + <span class="v">b</span></span> is 0. The street&rsquo;s edges are where it is +1 and &minus;1.</p>
+  <div class="eq" role="math" aria-label="y times the score w dot x plus b must be at least 1">
+    <span class="ann"><span class="v">y</span><span class="br"></span><span class="l">+1 or &minus;1</span></span>
+    <span><span class="paren">(</span><span class="ann"><span><span class="v">w</span><span class="op">&thinsp;&middot;&thinsp;</span><span class="v">x</span> <span class="op">+</span> <span class="v">b</span></span><span class="br"></span><span class="l">the score</span></span><span class="paren">)</span></span>
+    <span class="ann"><span><span class="op">&ge;</span> 1</span><span class="br"></span><span class="l">off the street</span></span>
+  </div>
+  <div class="eq" role="math" aria-label="street width equals 2 over the length of w">
+    <span class="fn">width</span>
+    <span class="op">=</span>
+    <span class="frac"><span>2</span><span class="ann g"><span>&Vert;<span class="v">w</span>&Vert;</span><span class="br"></span><span class="l">length of w</span></span></span>
+  </div>
+  <dl class="where">
+    <dt>y</dt><dd>the true label: +1 for spam, &minus;1 for normal mail</dd>
+    <dt>w</dt><dd>points straight across the street</dd>
+    <dt>b</dt><dd>slides the line without turning it</dd>
+    <dt class="up">&Vert;<span class="v">w</span>&Vert;</dt><dd>the length of <span class="math v">w</span>: <span class="math">&radic;(<span class="v">w</span><sub>1</sub><sup>2</sup> + <span class="v">w</span><sub>2</sub><sup>2</sup>)</span></dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Take <span class="math"><span class="v">w</span> = (3, 4)</span> and <span class="math"><span class="v">b</span> = &minus;10</span>. Each email has two features, <span class="math">(<span class="v">x</span><sub>1</sub>, <span class="v">x</span><sub>2</sub>)</span>.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Measure w</span>
+      <span class="calc">&Vert;w&Vert; = &radic;(3<sup>2</sup> + 4<sup>2</sup>) = &radic;25 = <b>5</b></span>
+    </li>
+    <li>
+      <span class="say">Work out the street width</span>
+      <span class="calc">2 / &Vert;w&Vert; = 2 / 5 = <span class="boxed">0.4</span></span>
+    </li>
+    <li>
+      <span class="say">Test a spam email at (2, 2)</span>
+      <span class="calc">+1 &times; (6 + 8 &minus; 10) = <b>4</b></span>
+      <span class="calc note">4 &ge; 1: well clear of the street.</span>
+    </li>
+    <li>
+      <span class="say">Test a spam email at (1, 2)</span>
+      <span class="calc">+1 &times; (3 + 8 &minus; 10) = <b>1</b></span>
+      <span class="calc words">Exactly 1: it sits on the edge. This is a <span class="mark">support vector</span>.</span>
+    </li>
+    <li>
+      <span class="say">Add a spam email at (1.5, 1.5)</span>
+      <span class="calc">+1 &times; (4.5 + 6 &minus; 10) = <b class="bad">0.5</b></span>
+      <span class="calc words"><span class="bad">0.5 &lt; 1: inside the street.</span> The rule breaks, so the SVM must find another line.</span>
+      <figure class="fig">
+        <svg viewBox="0 0 280 212" role="img" aria-label="Spam points sit above and right of a diagonal street, normal mail below and left. Four points touch the street's edges and are ringed in gold: the support vectors. The street is 0.4 wide. A red point at 1.5, 1.5 sits inside the street.">
+          <polygon points="24,21.5 251.3,192 210,192 24,52.5" class="f-w"/>
+          <line x1="24" y1="21.5" x2="251.3" y2="192" class="line dash" style="stroke-width:1.5"/>
+          <line x1="24" y1="52.5" x2="210" y2="192" class="line dash" style="stroke-width:1.5"/>
+          <line x1="24" y1="37" x2="230.7" y2="192" class="line"/>
+          <line x1="24" y1="192" x2="276" y2="192" class="axis"/>
+          <line x1="24" y1="4" x2="24" y2="192" class="axis"/>
+          <text x="86" y="207" text-anchor="middle" class="t-m">1</text>
+          <text x="148" y="207" text-anchor="middle" class="t-m">2</text>
+          <text x="210" y="207" text-anchor="middle" class="t-m">3</text>
+          <text x="274" y="207" text-anchor="end">x&#8321;</text>
+          <text x="17" y="134" text-anchor="end" class="t-m">1</text>
+          <text x="17" y="72" text-anchor="end" class="t-m">2</text>
+          <text x="17" y="14" text-anchor="end">x&#8322;</text>
+          <line x1="171.6" y1="163.2" x2="186.4" y2="143.3" class="line"/>
+          <line x1="168.4" y1="160.8" x2="174.8" y2="165.6" class="line" style="stroke-width:2"/>
+          <line x1="183.2" y1="140.9" x2="189.6" y2="145.7" class="line" style="stroke-width:2"/>
+          <text x="194" y="133" class="t-a">0.4</text>
+          <circle cx="148" cy="68" r="5" class="f-a"/>
+          <circle cx="86" cy="68" r="5" class="f-a"/>
+          <circle cx="210" cy="161" r="5" class="f-a"/>
+          <circle cx="210" cy="99" r="5" class="f-a"/>
+          <circle cx="117" cy="30.8" r="5" class="f-a"/>
+          <circle cx="247.2" cy="136.2" r="5" class="f-a"/>
+          <circle cx="86" cy="99" r="5" class="f-p o-ink"/>
+          <circle cx="148" cy="145.5" r="5" class="f-p o-ink"/>
+          <circle cx="55" cy="161" r="5" class="f-p o-ink"/>
+          <circle cx="117" cy="161" r="5" class="f-p o-ink"/>
+          <circle cx="55" cy="105.2" r="5" class="f-p o-ink"/>
+          <circle cx="42.6" cy="74.2" r="5" class="f-p o-ink"/>
+          <circle cx="86" cy="68" r="9.5" fill="none" class="o-g"/>
+          <circle cx="210" cy="161" r="9.5" fill="none" class="o-g"/>
+          <circle cx="86" cy="99" r="9.5" fill="none" class="o-g"/>
+          <circle cx="148" cy="145.5" r="9.5" fill="none" class="o-g"/>
+          <circle cx="117" cy="99" r="6" class="f-r"/>
+          <circle cx="226" cy="14" r="5" class="f-a"/>
+          <text x="236" y="18" class="t-b">spam</text>
+          <circle cx="38" cy="180" r="5" class="f-p o-ink"/>
+          <text x="48" y="184" class="t-b">normal</text>
+        </svg>
+        <figcaption>Gold rings: the four support vectors, exactly on the edges. Red: the email at (1.5, 1.5), inside the street.</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs">&Vert;<span class="v">w</span>&Vert; &darr;</span><p>A shorter <span class="math v">w</span> means a wider street. The SVM picks the <span class="mark">shortest <span class="math v">w</span></span> that keeps every point off the street.</p></li>
+    <li><span class="lhs m">4 points</span><p>Only the support vectors fix the line. Move any other point a little and nothing changes.</p></li>
+  </ul>
+  <p style="margin-top:18px;font-weight:650">No straight cut? Lift the points.</p>
+  <p style="margin-top:4px">Class A sits at &minus;3 and 3, class B at &minus;1, 0 and 1. No single cut on the line separates them.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 300 250" role="img" aria-label="Top: points on a line, class A at minus 3 and 3, class B at minus 1, 0 and 1, so no single cut works. Below: each point lifted to height x squared. A rises to 9, B stays at 0 or 1, and a flat gold line at height 4 separates them.">
+          <line x1="20" y1="26" x2="280" y2="26" class="axis"/>
+          <circle cx="60" cy="26" r="6" class="f-a"/>
+          <circle cx="240" cy="26" r="6" class="f-a"/>
+          <circle cx="120" cy="26" r="6" class="f-p o-ink"/>
+          <circle cx="150" cy="26" r="6" class="f-p o-ink"/>
+          <circle cx="180" cy="26" r="6" class="f-p o-ink"/>
+          <text x="60" y="48" text-anchor="middle" class="t-m">&minus;3</text>
+          <text x="120" y="48" text-anchor="middle" class="t-m">&minus;1</text>
+          <text x="150" y="48" text-anchor="middle" class="t-m">0</text>
+          <text x="180" y="48" text-anchor="middle" class="t-m">1</text>
+          <text x="240" y="48" text-anchor="middle" class="t-m">3</text>
+          <text x="150" y="76" text-anchor="middle" class="t-b">x &rarr; (x, x&sup2;)</text>
+          <line x1="30" y1="236" x2="276" y2="236" class="axis"/>
+          <line x1="30" y1="88" x2="30" y2="236" class="axis"/>
+          <text x="24" y="96" text-anchor="end" class="t-m">9</text>
+          <text x="24" y="176" text-anchor="end" class="t-m">4</text>
+          <text x="24" y="240" text-anchor="end" class="t-m">0</text>
+          <polyline class="grid" style="stroke-width:1.5" points="57,82.2 60,92 63,101.4 66,110.6 69,119.4 72,127.8 75,136 78,143.8 81,151.4 84,158.6 87,165.4 90,172 93,178.2 96,184.2 99,189.8 102,195 105,200 108,204.6 111,209 114,213 117,216.6 120,220 123,223 126,225.8 129,228.2 132,230.2 135,232 138,233.4 141,234.6 144,235.4 147,235.8 150,236 153,235.8 156,235.4 159,234.6 162,233.4 165,232 168,230.2 171,228.2 174,225.8 177,223 180,220 183,216.6 186,213 189,209 192,204.6 195,200 198,195 201,189.8 204,184.2 207,178.2 210,172 213,165.4 216,158.6 219,151.4 222,143.8 225,136 228,127.8 231,119.4 234,110.6 237,101.4 240,92 243,82.2"/>
+          <line x1="30" y1="172" x2="276" y2="172" class="line-g dash"/>
+          <text x="276" y="190" text-anchor="end" class="t-g">height 4</text>
+          <circle cx="60" cy="92" r="6" class="f-a"/>
+          <circle cx="240" cy="92" r="6" class="f-a"/>
+          <circle cx="120" cy="220" r="6" class="f-p o-ink"/>
+          <circle cx="150" cy="236" r="6" class="f-p o-ink"/>
+          <circle cx="180" cy="220" r="6" class="f-p o-ink"/>
+    </svg>
+    <figcaption>Filled: class A. Hollow: class B.</figcaption>
+  </figure>
+  <p style="margin-top:12px">Map each <span class="math v">x</span> to <span class="math">(<span class="v">x</span>, <span class="v">x</span><sup>2</sup>)</span>. A rises to height 9, B stays at 0 or 1. A flat line at height 4 now splits them. This is the <span class="mark">kernel trick</span>.</p>
+  <p class="oneline">An SVM draws the widest street between the classes. <span class="mark">The width is <span class="math">2 / &Vert;<span class="v">w</span>&Vert;</span>,</span> and only the points on its edges decide it.</p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Now <span class="math"><span class="v">w</span> = (6, 8)</span>. How wide is the street?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>0.2</button>
+    <button type="button" class="opt m">0.4</button>
+    <button type="button" class="opt m">0.8</button>
+    <button type="button" class="opt m">10</button>
+  </div>
+  <p class="why"><b class="verdict"></b><span class="math">&Vert;<span class="v">w</span>&Vert; = &radic;(36 + 64) = 10</span>, so the width is <span class="math">2 / 10 = 0.2</span>. Doubling <span class="math v">w</span> halves the street.</p>
+</section>

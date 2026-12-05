@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 import { ApiError } from './client';
+import type { QuizFilter } from './types';
 
 /**
  * The query cache. Slow, flaky networks are the normal case: data is cached and revalidated in the
@@ -131,8 +132,9 @@ export const keys = {
   course: (id: string) => ['course', id] as const,
   learnItems: (filter: { field?: string; topic?: string }) => ['learn-items', filter] as const,
   learnItem: (id: string) => ['learn-item', id] as const,
-  quizzes: (filter: { field?: string; topic?: string }) => ['quizzes', filter] as const,
+  quizzes: (filter: QuizFilter) => ['quizzes', filter] as const,
   quiz: (id: string) => ['quiz', id] as const,
+  quizAttempts: (quiz: string) => ['me', 'quiz-attempts', quiz] as const,
   practiceStats: ['me', 'practice', 'stats'] as const,
   practiceHistory: (result?: 'right' | 'wrong') => ['me', 'practice', 'history', result ?? 'all'] as const,
   practiceModes: (field?: string) => ['me', 'practice', 'modes', field ?? 'all'] as const,

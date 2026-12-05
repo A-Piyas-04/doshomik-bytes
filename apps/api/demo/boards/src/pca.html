@@ -1,0 +1,136 @@
+<!-- title: PCA, worked through -->
+<p class="hook">Five emails, two numbers each: links and spammy words. The two rise together. Can one number do the job of both?</p>
+<p class="lede">PCA finds the direction the data spreads most, and keeps just that.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <p style="margin-bottom:12px">Centre the data first: subtract the mean. Then look for a direction <span class="math v">u</span> that the covariance matrix <span class="math v">C</span> only stretches:</p>
+  <div class="eq" role="math" aria-label="C times u equals lambda times u">
+    <span><span class="v">C</span>&thinsp;<span class="v">u</span></span>
+    <span class="op">=</span>
+    <span><span class="v">&lambda;</span>&thinsp;<span class="v">u</span></span>
+  </div>
+  <dl class="where">
+    <dt>C</dt><dd>how much each feature varies, and how much each pair varies together</dd>
+    <dt>u</dt><dd>a direction that <span class="math v">C</span> only stretches: an eigenvector</dd>
+    <dt>&lambda;</dt><dd>the stretch, an eigenvalue: it equals the variance along <span class="math v">u</span></dd>
+    <dt class="up">PC1</dt><dd>the direction with the biggest <span class="math v">&lambda;</span>, the first principal component</dd>
+  </dl>
+  <div class="eq sm" style="margin-top:6px" role="math" aria-label="share kept equals lambda 1 over lambda 1 plus lambda 2 plus and so on">
+    <span class="fn">share kept</span>
+    <span class="op">=</span>
+    <span class="frac"><span class="ann over g"><span><span class="v">&lambda;</span><sub>1</sub></span><span class="br"></span><span class="l">kept by PC1</span></span><span class="ann"><span><span class="v">&lambda;</span><sub>1</sub> + <span class="v">&lambda;</span><sub>2</sub> + &hellip;</span><span class="br"></span><span class="l">all the variance</span></span></span>
+  </div>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Five emails: <span class="math"><span class="v">x</span><sub>1</sub></span> links and <span class="math"><span class="v">x</span><sub>2</sub></span> spammy words.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Centre: subtract the mean (4, 3)</span>
+      <table class="tbl" aria-label="The five emails and their centred values">
+        <tr><th>email</th><th>x<sub>1</sub></th><th>x<sub>2</sub></th><th>centred</th></tr>
+        <tr><td class="k">A</td><td>1</td><td>1</td><td>(&minus;3, &minus;2)</td></tr>
+        <tr><td class="k">B</td><td>3</td><td>3</td><td>(&minus;1, 0)</td></tr>
+        <tr><td class="k">C</td><td>4</td><td>3</td><td>(0, 0)</td></tr>
+        <tr><td class="k">D</td><td>5</td><td>5</td><td>(1, 2)</td></tr>
+        <tr><td class="k">E</td><td>7</td><td>3</td><td>(3, 0)</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Covariance: average the products, dividing by n &minus; 1 = 4</span>
+      <span class="calc">var x<sub>1</sub> = (9+1+0+1+9) / 4 = <b>5</b></span>
+      <span class="calc" style="margin-top:0">var x<sub>2</sub> = (4+0+0+4+0) / 4 = <b>2</b></span>
+      <span class="calc" style="margin-top:0">cov &nbsp;= (6+0+0+2+0) / 4 = <b>2</b></span>
+      <div class="eq sm" role="math" aria-label="C is the matrix 5, 2; 2, 2">
+        <span class="v">C</span>
+        <span class="op">=</span>
+        <span class="mat"><span>5</span><span>2</span><span>2</span><span>2</span></span>
+      </div>
+    </li>
+    <li>
+      <span class="say">Find the directions C only stretches</span>
+      <span class="calc">C &times; (2, 1) = (12, 6) = <b>6</b> &times; (2, 1)</span>
+      <span class="calc words">Same direction, 6 times longer. PC1 points along (2, 1), and <span class="math"><span class="v">&lambda;</span><sub>1</sub> = 6</span>.</span>
+      <span class="calc">C &times; (&minus;1, 2) = <b>1</b> &times; (&minus;1, 2)</span>
+      <span class="calc note">PC2 is at right angles, with <span class="math"><span class="v">&lambda;</span><sub>2</sub> = 1</span>.</span>
+      <figure class="fig">
+        <svg viewBox="0 0 280 218" role="img" aria-label="The five emails plotted by links and spammy words. A gold arrow, PC1, runs from the mean up and to the right along the direction 2, 1, where the points spread most. A short teal arrow, PC2, points at right angles. Dashed lines drop each email onto the PC1 line.">
+          <line x1="34" y1="196" x2="276" y2="196" class="axis"/>
+          <line x1="34" y1="22" x2="34" y2="196" class="axis"/>
+          <text x="94" y="212" text-anchor="middle" class="t-m">2</text>
+          <text x="154" y="212" text-anchor="middle" class="t-m">4</text>
+          <text x="214" y="212" text-anchor="middle" class="t-m">6</text>
+          <text x="276" y="212" text-anchor="end">links</text>
+          <text x="28" y="140" text-anchor="end" class="t-m">2</text>
+          <text x="28" y="80" text-anchor="end" class="t-m">4</text>
+          <text x="40" y="26">spammy words</text>
+          <line x1="46.7" y1="159.7" x2="261.3" y2="52.3" class="axis dash"/>
+          <line x1="64" y1="166" x2="58" y2="154" class="axis" style="stroke-width:1.2;stroke-dasharray:2 3"/>
+          <line x1="124" y1="106" x2="130" y2="118" class="axis" style="stroke-width:1.2;stroke-dasharray:2 3"/>
+          <line x1="184" y1="46" x2="202" y2="82" class="axis" style="stroke-width:1.2;stroke-dasharray:2 3"/>
+          <line x1="244" y1="106" x2="226" y2="70" class="axis" style="stroke-width:1.2;stroke-dasharray:2 3"/>
+          <line x1="154" y1="106" x2="211.7" y2="77.2" class="line-g"/>
+          <polygon points="219.7,73.1 213.9,81.6 209.4,72.7" class="f-g"/>
+          <line x1="154" y1="106" x2="144.6" y2="87.2" class="line"/>
+          <polygon points="140.6,79.2 149.1,85 140.1,89.5" class="f-a"/>
+          <circle cx="64" cy="166" r="5" class="f-ink"/>
+          <circle cx="124" cy="106" r="5" class="f-ink"/>
+          <circle cx="154" cy="106" r="5" class="f-ink"/>
+          <circle cx="184" cy="46" r="5" class="f-ink"/>
+          <circle cx="244" cy="106" r="5" class="f-ink"/>
+          <text x="52" y="171" text-anchor="end" class="t-b">A</text>
+          <text x="112" y="111" text-anchor="end" class="t-b">B</text>
+          <text x="158" y="127" text-anchor="middle" class="t-b">C</text>
+          <text x="195" y="51" class="t-b">D</text>
+          <text x="255" y="111" class="t-b">E</text>
+          <text x="186" y="109" class="t-g">PC1</text>
+          <text x="134" y="76" text-anchor="end" class="t-a">PC2</text>
+        </svg>
+        <figcaption>C sits exactly at the mean. Each arrow is as long as the spread that way: &radic;6 along PC1, &radic;1 along PC2.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Project each email onto PC1</span>
+      <span class="calc">u<sub>1</sub> = (2, 1) / &radic;5 = (0.894, 0.447)</span>
+      <span class="calc">A: 0.894 &times; (&minus;3) + 0.447 &times; (&minus;2)</span>
+      <span class="calc" style="margin-top:0">&nbsp;&nbsp; = <b>&minus;3.58</b></span>
+      <table class="tbl" aria-label="Each email's centred values and its single PC1 number">
+        <tr><th>email</th><th>centred</th><th>on PC1</th></tr>
+        <tr><td class="k">A</td><td>(&minus;3, &minus;2)</td><td>&minus;3.58</td></tr>
+        <tr><td class="k">B</td><td>(&minus;1, 0)</td><td>&minus;0.89</td></tr>
+        <tr><td class="k">C</td><td>(0, 0)</td><td>0.00</td></tr>
+        <tr><td class="k">D</td><td>(1, 2)</td><td>1.79</td></tr>
+        <tr><td class="k">E</td><td>(3, 0)</td><td>2.68</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Count how much variance survives</span>
+      <span class="calc">6 / (6 + 1) = <span class="boxed">85.7%</span></span>
+      <span class="calc note">One number per email instead of two, and most of the spread kept.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs m">7 = 7</span><p>The total variance stays 7: 5 + 2 before, 6 + 1 after. PCA only turns the axes.</p></li>
+    <li><span class="lhs m">var 6</span><p>The five PC1 numbers have variance exactly 6. <span class="mark"><span class="math"><span class="v">&lambda;</span><sub>1</sub></span> is the spread PC1 keeps.</span></p></li>
+    <li><span class="lhs m">784</span><p>A 28 &times; 28 image is 784 numbers. Keeping, for example, the top few dozen components often keeps most of the variation.</p></li>
+  </ul>
+  <p class="oneline">Centre, find the direction of greatest spread, project onto it. <span class="mark"><span class="math"><span class="v">&lambda;</span><sub>1</sub></span> over the total</span> says how much you kept.</p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">The eigenvalues are 6, 3 and 1. What share of the variance do the first two components keep?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>90%</button>
+    <button type="button" class="opt m">60%</button>
+    <button type="button" class="opt m">67%</button>
+    <button type="button" class="opt m">30%</button>
+  </div>
+  <p class="why"><b class="verdict"></b>The first two keep <span class="math">6 + 3 = 9</span> of a total <span class="math">10</span>, so 90%. Divide by all the variance, not just the part you keep.</p>
+</section>

@@ -1,7 +1,7 @@
 import { useEffect, type ComponentRef, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import type { AnswerResult, TopicRef } from '@/api/types';
+import type { AnswerResult, Question, TopicRef } from '@/api/types';
 import { useT } from '@/i18n';
 import { hasBengali } from '@/lib/script';
 import { go } from '@/shell/nav';
@@ -15,6 +15,36 @@ import { usePop } from '@/ui/Pop';
 import { EDGE, Raised, RaisedTap } from '@/ui/Raised';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
+
+/**
+ * The questions with each multiple-choice question's options in an order of its own, fixed for
+ * `seed` (one per session, so the order holds while you answer and changes next time). Questions
+ * are written with the right answer anywhere, often first; without this, "always pick A" would pass.
+ * The server checks the answer's text, so the order is the app's alone.
+ */
+export function shuffleOptions(questions: Question[], seed: string): Question[] {
+  return questions.map((question) => {
+    if (!question.options || question.options.length < 2) return question;
+    const options = [...question.options];
+    let state = hash(`${seed}:${question.id}`);
+    for (let i = options.length - 1; i > 0; i--) {
+      // xorshift32: small, fast and plenty for an order.
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      const j = (state >>> 0) % (i + 1);
+      [options[i], options[j]] = [options[j]!, options[i]!];
+    }
+    return { ...question, options };
+  });
+}
+
+/** FNV-1a over the string's UTF-16 code units; never 0 (xorshift's fixed point). */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return h >>> 0 || 1;
+}
 
 /**
  * Where an option stands: `idle` and `picked` before the answer is checked; after it, `correct` (the
@@ -206,11 +236,22 @@ export function AnswerFeedback({ result, topic }: { result: AnswerResult; topic:
  * finishing is the progress), the current one is ink, the rest cream. Under it, the question number
  * and, once you've answered one, a quiet tally ("✓ 2 right · 1 to review") with no red in it.
  */
-export function QuestionProgress({ total, current, answered }: { total: number; current: number; answered: (boolean | null)[] }) {
+export function QuestionProgress({
+  total,
+  current,
+  answered,
+  blind,
+}: {
+  total: number;
+  current: number;
+  answered: (boolean | null)[];
+  /** An exam: the segments fill as you answer, but the right and wrong tally waits for the results. */
+  blind?: boolean;
+}) {
   const t = useT();
   const colors = useColors();
-  const right = answered.filter((a) => a === true).length;
-  const review = answered.filter((a) => a === false).length;
+  const right = blind ? 0 : answered.filter((a) => a === true).length;
+  const review = blind ? 0 : answered.filter((a) => a === false).length;
   return (
     <View style={styles.progress}>
       <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

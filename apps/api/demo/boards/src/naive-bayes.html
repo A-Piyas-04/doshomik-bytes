@@ -1,0 +1,103 @@
+<!-- title: Naive Bayes, by hand -->
+<p class="hook">An email says only &ldquo;free prize&rdquo;. Four in ten emails are spam. How sure can you be that this one is?</p>
+<p class="lede">Naive Bayes starts from how common spam is, then lets each word push the odds.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm" role="math" aria-label="P of class given the words is proportional to P of class times the product over words of P of word given class">
+    <span><span class="v">P</span>(<span class="v">c</span> | words)</span>
+    <span class="op">&prop;</span>
+    <span class="ann"><span><span class="v">P</span>(<span class="v">c</span>)</span><span class="br"></span><span class="l">prior</span></span>
+    <span class="op">&times;</span>
+    <span class="ann"><span><span class="lim"><span class="big">&prod;</span><small>i</small></span> <span class="v">P</span>(<span class="v">w</span><sub class="v">i</sub> | <span class="v">c</span>)</span><span class="br"></span><span class="l">each word</span></span>
+  </div>
+  <dl class="where">
+    <dt>P(c)</dt><dd>the prior: how common class <span class="math v">c</span> (spam or normal) is, before reading a word</dd>
+    <dt>P(w<sub>i</sub> | c)</dt><dd>the likelihood: how often word <span class="math v">i</span> turns up in class <span class="math v">c</span></dd>
+    <dt class="up">&prop;</dt><dd>proportional to: score each class, then scale the scores to add up to 1</dd>
+    <dt class="up">naive</dt><dd>the words count as independent clues, so their chances simply multiply</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p>From the training emails:</p>
+  <table class="tbl" style="margin-bottom:16px" aria-label="Priors and word likelihoods for spam and normal mail">
+    <tr><th></th><th>spam</th><th>normal</th></tr>
+    <tr><td class="k">P(class)</td><td>0.4</td><td>0.6</td></tr>
+    <tr><td class="k">P(&ldquo;free&rdquo; | class)</td><td>0.30</td><td>0.02</td></tr>
+    <tr><td class="k">P(&ldquo;prize&rdquo; | class)</td><td>0.20</td><td>0.01</td></tr>
+  </table>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Score spam: the prior times each word</span>
+      <span class="calc">0.4 &times; 0.30 &times; 0.20 = <b>0.024</b></span>
+    </li>
+    <li>
+      <span class="say">Score normal mail the same way</span>
+      <span class="calc">0.6 &times; 0.02 &times; 0.01 = <b>0.00012</b></span>
+    </li>
+    <li>
+      <span class="say">Scale the two scores to add up to 1</span>
+      <span class="calc">0.024 / (0.024 + 0.00012)</span>
+      <span class="calc" style="margin-top:0">= 0.024 / 0.02412</span>
+      <span class="calc" style="margin-top:0">= <span class="boxed">99.5%</span> spam</span>
+    </li>
+    <li>
+      <span class="say">See each word move the belief</span>
+      <figure class="fig">
+        <svg viewBox="0 0 280 120" role="img" aria-label="Chance of spam: 40 percent before reading, 90.9 percent after the word free, 99.5 percent after the word prize.">
+          <text x="0" y="23" class="t-b">start</text>
+          <rect x="74" y="8" width="56" height="20" rx="2" class="f-a"/>
+          <text x="222" y="23" class="t-b t-m">40%</text>
+          <text x="0" y="59" class="t-b">+ &ldquo;free&rdquo;</text>
+          <rect x="74" y="44" width="127.3" height="20" rx="2" class="f-a"/>
+          <text x="222" y="59" class="t-b t-m">90.9%</text>
+          <text x="0" y="95" class="t-b">+ &ldquo;prize&rdquo;</text>
+          <rect x="74" y="80" width="139.3" height="20" rx="2" class="f-g"/>
+          <text x="222" y="95" class="t-g t-m">99.5%</text>
+          <line x1="74" y1="2" x2="74" y2="106" class="axis"/>
+          <line x1="214" y1="2" x2="214" y2="106" class="axis dash"/>
+          <text x="214" y="119" text-anchor="middle" class="t-m">100%</text>
+          <text x="74" y="119" text-anchor="middle" class="t-m">0</text>
+        </svg>
+      </figure>
+      <span class="calc note" style="margin-top:6px">&ldquo;free&rdquo; alone: 0.12 / 0.132 = 0.909.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs m">&times; 15</span><p>&ldquo;free&rdquo; is 15 times likelier in spam (0.30 against 0.02). &ldquo;prize&rdquo; is 20 times likelier.</p></li>
+    <li><span class="lhs m">200 : 1</span><p>Prior odds of 0.4 to 0.6, times 15, times 20, give odds of 200 to 1. That is the <span class="mark">99.5%</span>.</p></li>
+    <li><span class="lhs m bad">&times; 0</span><p>A word never seen in spam, like &ldquo;meeting&rdquo;, makes the spam score 0, whatever else the email says.</p></li>
+  </ul>
+  <p style="margin-top:16px">The fix is add-one smoothing: count every word once more than it was seen.</p>
+  <div class="eq sm" role="math" aria-label="P of word given class equals count plus 1, over total plus V">
+    <span><span class="v">P</span>(<span class="v">w</span> | <span class="v">c</span>)</span>
+    <span class="op">=</span>
+    <span class="frac"><span>count + 1</span><span>total + <span class="v">V</span></span></span>
+  </div>
+  <dl class="where" style="margin-top:10px">
+    <dt>V</dt><dd>the vocabulary size: how many different words there are</dd>
+  </dl>
+  <p style="margin-top:12px">&ldquo;meeting&rdquo; was seen 0 times in 1,000 spam words, with 5,000 words in the vocabulary:</p>
+  <span class="calc">(0 + 1) / (1,000 + 5,000)</span>
+  <span class="calc" style="margin-top:0">= 1 / 6,000 = <b>0.00017</b></span>
+  <p style="margin-top:8px">Small, but not zero. &ldquo;meeting&rdquo; now lowers the spam score instead of erasing it.</p>
+  <p class="oneline">Multiply the prior by each word&rsquo;s likelihood, then scale to 1. <span class="mark">The words count as independent clues:</span> that is the naive part.</p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q"><span class="math"><span class="v">P</span>(spam) = 0.5</span>, and a word is equally likely in spam and in normal mail. After seeing it, what is <span class="math"><span class="v">P</span>(spam)</span>?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>0.5</button>
+    <button type="button" class="opt m">0.25</button>
+    <button type="button" class="opt m">0.75</button>
+    <button type="button" class="opt m">1.0</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Both scores are multiplied by the same number, and scaling to 1 cancels it. A word both classes use equally tells you nothing.</p>
+</section>

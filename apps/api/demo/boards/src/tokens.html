@@ -1,0 +1,106 @@
+<!-- title: Tokens, counted -->
+<p class="hook">Why do AI tools charge for tokens, not words?</p>
+<p class="lede">A model never reads words. It reads tokens: chunks of text, each with an ID. Price and memory are both counted in tokens.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule of thumb</h2>
+  <div class="eq" role="math" aria-label="tokens is about words divided by 0.75">
+    <span class="fn">tokens</span>
+    <span class="op">&asymp;</span>
+    <span class="frac">
+      <span class="fn">words</span>
+      <span class="ann"><span>0.75</span><span class="br"></span><span class="l">words per token</span></span>
+    </span>
+  </div>
+  <dl class="where">
+    <dt class="up">0.75</dt><dd>English words per token, on average, so 100 tokens &asymp; 75 words</dd>
+    <dt class="up">4</dt><dd>characters per token, on average</dd>
+    <dt class="up">&asymp;</dt><dd>a rule of thumb for English: every tokeniser differs a little</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Split &ldquo;unbelievably good&rdquo; into tokens</span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 74" role="img" aria-label="An example split: un, believ, ably and space good, four tokens, each with a made-up ID">
+          <g class="f-p o-ink">
+            <rect x="1" y="2" width="34" height="32" rx="4"/>
+            <rect x="43" y="2" width="66" height="32" rx="4"/>
+            <rect x="117" y="2" width="50" height="32" rx="4"/>
+            <rect x="175" y="2" width="62" height="32" rx="4"/>
+          </g>
+          <text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="18" y="23">un</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="76" y="23">believ</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="142" y="23">ably</text><text class="t-b t-m" style="font-size:14px" text-anchor="middle" x="206" y="23">&#9251;good</text>
+          
+          <text class="t-m" text-anchor="middle" x="18" y="56">403</text><text class="t-m" text-anchor="middle" x="76" y="56">6043</text><text class="t-m" text-anchor="middle" x="142" y="56">2885</text><text class="t-m" text-anchor="middle" x="206" y="56">1695</text>
+          
+        </svg>
+        <figcaption>An example split. &#9251; marks a space. The IDs are made up.</figcaption>
+      </figure>
+      <span class="calc">17 characters &divide; 4 tokens &asymp; <b>4 each</b></span>
+      <span class="calc note">A rare word splits into pieces. A common word like &ldquo;good&rdquo; is one token.</span>
+    </li>
+    <li>
+      <span class="say">Count a 1,500-word report</span>
+      <span class="calc">1,500 &divide; 0.75 = <b>2,000 tokens</b></span>
+    </li>
+    <li>
+      <span class="say">Price it at $3 per million tokens</span>
+      <span class="calc">2,000 &times; $3 &divide; 1,000,000 = <span class="boxed">$0.006</span></span>
+      <span class="calc note">Less than one cent.</span>
+    </li>
+    <li>
+      <span class="say">Fill a 128,000-token window</span>
+      <span class="calc">128,000 &times; 0.75 = <b>96,000 words</b></span>
+      <span class="calc note">The context window is what the model can read at once: 64 reports like this one.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>The same sentence in Bangla</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 282 124" role="img" aria-label="An example: I eat rice splits into 3 tokens. The same sentence in Bangla splits into 12 smaller pieces.">
+      <text x="0" y="15" class="t-b" style="font-size:14px">I eat rice</text>
+      <g class="f-w o-a">
+        <rect x="1" y="24" width="26" height="28" rx="3"/>
+        <rect x="33" y="24" width="50" height="28" rx="3"/>
+        <rect x="89" y="24" width="58" height="28" rx="3"/>
+      </g>
+      <text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="14" y="43">I</text><text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="58" y="43">&#9251;eat</text><text class="t-b t-m" style="font-size:13px" text-anchor="middle" x="118" y="43">&#9251;rice</text>
+      
+      <text x="281" y="43" text-anchor="end" class="t-b">3 tokens</text>
+      <text x="0" y="81" class="t-b" style="font-size:15px">আমি ভাত খাই</text>
+      <g class="f-w o-a">
+        <rect x="1" y="92" width="14" height="28" rx="3"/><rect x="19" y="92" width="14" height="28" rx="3"/>
+        <rect x="37" y="92" width="14" height="28" rx="3"/><rect x="55" y="92" width="14" height="28" rx="3"/>
+        <rect x="73" y="92" width="14" height="28" rx="3"/><rect x="91" y="92" width="14" height="28" rx="3"/>
+        <rect x="109" y="92" width="14" height="28" rx="3"/><rect x="127" y="92" width="14" height="28" rx="3"/>
+        <rect x="145" y="92" width="14" height="28" rx="3"/><rect x="163" y="92" width="14" height="28" rx="3"/>
+        <rect x="181" y="92" width="14" height="28" rx="3"/><rect x="199" y="92" width="14" height="28" rx="3"/>
+      </g>
+      <text x="281" y="111" text-anchor="end" class="t-g">12 tokens</text>
+    </svg>
+    <figcaption>An example, not a count from a real product. Same meaning, 4 times the tokens.</figcaption>
+  </figure>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">3 bytes</span><p>A computer stores each Bangla character in 3 bytes, an English letter in 1.</p></li>
+    <li><span class="lhs m">training</span><p>A tokeniser that saw little Bangla text learned few Bangla chunks, so it cuts into small pieces.</p></li>
+    <li><span class="lhs m">&times;4</span><p>The same report would cost <span style="white-space:nowrap">4 &times; $0.006 = $0.024</span> and fill the window <span class="mark">4 times as fast</span>.</p></li>
+  </ul>
+  <p class="oneline">A token is the unit a model reads, prices and remembers. <span class="mark">In English, 100 tokens is about 75 words.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">About how many tokens is a 750-word English article?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>about 1,000</button>
+    <button type="button" class="opt m">about 560</button>
+    <button type="button" class="opt m">about 750</button>
+    <button type="button" class="opt m">about 3,000</button>
+  </div>
+  <p class="why"><b class="verdict"></b>A token is about 0.75 words, so <span style="white-space:nowrap">750 &divide; 0.75 = 1,000</span>. Multiplying by 0.75 gives 560: the wrong way round.</p>
+</section>

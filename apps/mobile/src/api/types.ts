@@ -417,6 +417,8 @@ export interface Course {
 
 export interface CourseDetail extends Course {
   items: (LearnItem & { step: number })[];
+  /** The course's exam (one per course), or null when it has none. */
+  exam: Quiz | null;
 }
 
 export interface Question {
@@ -463,11 +465,15 @@ export interface AnswerResult {
   xp?: XpGain;
 }
 
-/** A quiz run, scored on the server. Counts are null until it is finished. */
+/** A quiz or exam run, scored on the server. A timed run's `deadline_at` is fixed when it starts. */
 export interface QuizRun {
   id: string;
   quiz_id: string;
   started_at: string;
+  /** Answers are refused after this (plus a few seconds of grace); null when untimed. */
+  deadline_at: string | null;
+  time_limit_seconds: number | null;
+  pass_percent: number;
   question_count: number | null;
 }
 
@@ -475,11 +481,27 @@ export interface QuizRunResult {
   id: string;
   quiz_id: string;
   started_at: string;
+  deadline_at: string | null;
   finished_at: string;
   question_count: number;
   answered_count: number;
   correct_count: number;
+  /** Judged against `pass_percent` when the run finished. */
+  passed: boolean;
+  pass_percent: number;
   xp: XpGain;
+}
+
+/** A finished run in the viewer's history (`/me/quiz-attempts`). */
+export interface QuizAttempt {
+  id: string;
+  quiz: { id: string; title: string };
+  started_at: string;
+  finished_at: string;
+  question_count: number;
+  answered_count: number;
+  correct_count: number;
+  passed: boolean;
 }
 
 export interface PracticeStats {
@@ -503,20 +525,46 @@ export interface HistoryEntry {
   explanation?: string | null;
 }
 
+/** What a quiz tests: one concept (a concept exam), or a whole course (the course's exam). */
+export type QuizKind = 'concept' | 'course';
+
+/** Filters on `/quizzes` (they combine). */
+export interface QuizFilter {
+  kind?: QuizKind;
+  field?: string;
+  topic?: string;
+  /** A course's id: its exam. */
+  course?: string;
+}
+
+/** The viewer's best finished run: a passed one first, then the most right answers. */
+export interface QuizBest {
+  correct: number;
+  total: number;
+  passed: boolean;
+  finished_at: string;
+}
+
 export interface Quiz {
   id: string;
   title: string;
+  kind: QuizKind;
+  /** A concept exam's concept; null for a course exam. */
   topic: TopicRef | null;
+  /** A course exam's course; null for a concept exam. */
+  course: { id: string; title: string; field: string | null; completed_by_me: boolean } | null;
   created_at: string;
   question_count: number;
+  /** The share of right answers that passes, 1 to 100. */
+  pass_percent: number;
+  /** Null when untimed. */
+  time_limit_seconds: number | null;
   /** The viewer's best finished run; null when they haven't finished one. */
-  my_best?: { correct: number; total: number } | null;
+  my_best: QuizBest | null;
 }
 
-export interface QuizDetail extends Omit<Quiz, 'my_best'> {
+export interface QuizDetail extends Quiz {
   questions: Question[];
-  /** The viewer's best finished run. */
-  my_best: { correct: number; total: number; finished_at: string } | null;
 }
 
 // ---------- Search ----------

@@ -18,6 +18,8 @@ The record of how the Expo app (`apps/mobile`) was built from the owner's brief 
 12. [Learn redesign from the design review (4 Dec 2026)](#12-learn-redesign-from-the-design-review-4-dec-2026)
 13. [Practice as a learning loop, from the Practice UX review (4 Dec 2026)](#13-practice-as-a-learning-loop-from-the-practice-ux-review-4-dec-2026)
 14. [Explore redesign, in the Practice review's language (5 Dec 2026)](#14-explore-redesign-in-the-practice-reviews-language-5-dec-2026)
+15. [Practice off the Learn tab, course exams and concept exams (5 Dec 2026)](#15-practice-off-the-learn-tab-course-exams-and-concept-exams-5-dec-2026)
+16. [Courses without text steps: worked-example boards and chapters (5 Dec 2026)](#16-courses-without-text-steps-worked-example-boards-and-chapters-5-dec-2026)
 
 ---
 
@@ -448,3 +450,86 @@ QA: the web build at 412 × 892 (2×) with the CDP script from §9, against the 
 Mobile typecheck, `expo lint` and `expo export --platform android` pass. The API suite passes 93 of 93.
 
 **Still to check on a phone:** Cancel and the Android back button leaving search, the keyboard dismissing on scroll over suggestions and results, and the pressed dip on the concept cards and spotlight buttons.
+
+## 15. Practice off the Learn tab, course exams and concept exams (5 Dec 2026)
+
+The owner sent a design for the top of Learn on 5 Dec 2026. It has two tiles: an ink "Continue learning" tile with the course, a yellow bar and "40% complete", and a yellow "Practice" tile with a target in a darker square and a round dark arrow. With it came these requests:
+
+- Practice stops being a tab of Learn and is reached from that tile, in yellow.
+- Practice gets more sophisticated and premium.
+- Every course has an exam and a practice, both offered on the course page.
+- The course exam is reachable from the course and from Practice.
+- Practice also offers concept-wise exams.
+- All of it is structured properly.
+
+The backend side (course exams, pass marks, time limits, the 40 XP rule, the seeded exams) is in `docs/prototype-2-implementation-notes.md` §2.17.
+
+Files:
+
+- New: `features/learn/LearnHero.tsx`, `PracticeScreen.tsx`, `ExamScreen.tsx`, `exam.tsx` and the `exam/[id]` route.
+- Deleted: `PracticePane.tsx` and `PracticeStats.tsx` (`PracticeScreen.tsx` replaces both).
+- Changed in `features/learn`: `LearnScreen.tsx`, `StudyPane.tsx`, `CourseScreen.tsx` (the exam stop and the bottom bar), `PracticeSession.tsx`, `PracticeResults.tsx`, `quiz.tsx`, `rows.tsx` (`ExamRow` replaces `QuizRow`) and `TopicScreen.tsx`.
+- Changed elsewhere: `features/research/LearnFirstScreen.tsx`; `api/learn.ts`, `api/types.ts` and `api/query.ts`; `shell/nav.ts` (`go.exam`); `theme/tokens.ts`; `ui/Button.tsx` and `ui/icons.ts`; the `practice` route; `i18n/en.ts` and `bn.ts`.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **The structure.** <ul><li>Learn is for studying. Its two tiles lead to the next lesson and to Practice.</li><li>Practice is its own page (`/practice`): Quick practice, then Strengthen, course exams and concept exams.</li><li>Every exam has its own page (`/exam/[id]`), reached from Practice, from the course page (the rail's last stop and the bottom bar), from a concept's page and from a paper's "Learn first" links. Its Start opens the run; the run ends on the results.</li></ul> | One place for each job: study on Learn, test yourself on Practice. An exam page in front of every run, so nobody starts a timed run by accident | Nothing opens a run of an exam directly any more: list rows, the course page and paper links all go to the exam page first |
+| **Practice owns yellow** (`practice` #F6B829 light and #EDB23E dark, with `onPractice` ink, `practiceDeep`, `practiceWash` and `practiceText`). It is used for the Practice tile, the Practice page's header and band, the exam page's lead block, exam markers, and the main action of every practice or exam screen (`Button kind="practice"`, yellow with ink text) | The owner's instruction. One job per colour: yellow means practice and exams; teal stays progress, done and passed; gold stays XP | **The one exception is the owner's own:** the bar on the Continue tile is yellow, though it shows course progress. Everywhere else, course progress stays teal |
+| **The Learn tiles** (`LearnHero`). <ul><li>Continue: a play glyph and "Continue learning" in light teal, the course title in bold sans, the yellow bar and "N% complete". A tap opens the next lesson.</li><li>A course not yet started reads "Start with" and gives its lesson count instead of a bar.</li><li>Practice: the target in a `practiceDeep` square, the round ink arrow, then "Practice" and "Exams and topic MCQs". A tap opens Practice.</li></ul> Both tiles are the same height and shrink slightly (to 97%) when pressed. With no course to continue, Practice fills the row; an ink placeholder holds Continue's place while your courses load | The owner's design | **The glyph square and the round button are the owner's exceptions** to the rules against icon tiles and pills, and appear only on these two tiles. The tiles ignore the area filter: they sit above it and are about you, not the list. They replace the old ink Continue card, with its "Up next" line and Resume button |
+| **One scroll on Learn with sticky tabs.** The Study and Practice segment is gone. Learn scrolls as one list: the tiles first, then the Courses, External free and Concepts bar (with the area filter and its note), which sticks under the header | The tiles scroll away and the tabs stay in reach | `StudyPane` is now only the list. Pulling to refresh reloads the courses, your courses and the concepts |
+| **The Practice page.** <ul><li>The header and a band under it are one yellow block, with rounded lower corners (18 dp). On the band: "Practice area: All areas ⌄" (a ✕ appears while an area is chosen), "Quick practice" at display size, three figures with ink hairlines between them (accuracy, day streak, right this week) and an ink "Start practice →".</li><li>Strengthen your knowledge: the three mode rows from §13, with glyphs in `practiceText`.</li><li>Course exams: every one, with a line saying passing earns +40 XP.</li><li>Concept exams: the first five, then "Show all", then "More" while there are further pages.</li></ul> History is now the clock icon in the header | "Sophisticated, premium": one bold yellow lead with the numbers that matter, then lists of things to do. The performance panel from §13 is gone; its numbers are on the band, and the sample size ("from 43 answers") is in their screen-reader label | The area filter applies to every list on the page. Before the first answer, the band says "Your accuracy and streak appear here after your first answers." in place of the figures |
+| **Exam rows** (`ExamRow`, on Practice and a concept's page). Each row has: <ul><li>the area glyph;</li><li>the course's title in serif, or the concept exam's own title;</li><li>the facts, "10 questions · 10 min · Pass 70%";</li><li>your record: "✓ Passed · 9/10", "Best 6/10 · not passed yet" or "Not taken yet". Before a first try at a course exam it shows "+40 XP for passing" in gold instead.</li></ul> "Take" or "Retake" is on the right in `practiceText` | The same shape as the course and concept rows, so Learn and Practice read as one family | "Topic quizzes" are now "Concept exams" everywhere, including the concept page's heading |
+| **The exam page** (`ExamScreen`). <ul><li>A yellow lead: "Course exam" or "Concept exam", the title in serif, and three figures (questions, time limit, pass mark).</li><li>Your best: the score with "Passed" or "Not passed" and the date, then a score bar with an ink tick at the pass mark. Before a first try, what passing pays.</li><li>How it works: four plain sentences (checked at the end, the clock, the pass mark, answers are final).</li><li>Your attempts: the last ten, each with its date, score and verdict.</li><li>A link back to the course or the concept.</li></ul> The footer has "Start the exam" or "Retake the exam" | The rules are read before the clock starts, and you can see how near you came last time | The tick shows the pass mark on every score bar (exam page and results) |
+| **The course page.** <ul><li>The exam is the rail's last stop, under Finish: a yellow-edged square with the exam glyph, filled with a check once passed. Once the course is done and the exam not yet passed, the row is washed pale yellow, as the current step is washed teal.</li><li>The bottom bar of a finished course shows "Take the exam" (or "Retake") with "Practise" beside it. Once the exam is passed, it shows "Practise this course" with "Retake".</li></ul> | "On the course, you can have the option to take the exam or take the practice" | **The exam isn't locked until the course is finished:** the owner wants it reachable from Practice, and a learner who already knows the material can test out. It is simply not highlighted until then |
+| **The exam run** (`PracticeSession` with `quiz`). <ul><li>Each answer is saved as you go, but right or wrong waits for the results. A pick is only outlined, and one footer button does "Next question" or "Finish the exam".</li><li>A timed exam shows a countdown (mm:ss) in the header, in `practiceText`, turning red in the last minute. It counts from when the run started on the device and finishes the run at zero.</li><li>The server refuses answers sent more than 15 s after the deadline (`409 QUIZ_TIME_UP`); the app finishes the run when it gets that, without showing an error.</li><li>Leaving asks "Leave the exam?": the attempt ends and doesn't count.</li><li>No haptics for right or wrong during an exam.</li><li>If the run fails to start, Retry starts it with its clock. If finishing fails, the footer button becomes "Finish the exam" again and retries.</li></ul> | An exam tests what you know; feedback after each answer would turn it into practice | Practice sessions are unchanged: they still give feedback, and haptics, after every answer. The last three points came from `/code-review` |
+| **Options are shuffled for every session** (`shuffleOptions` in `quiz.tsx`). The order is fixed for the session, using the session and the question's id, and changes the next time | Found in QA: the seeded questions put the right answer first, so always picking A passed every exam | This applies to practice sessions too. The server checks the answer's text, so no API change was needed. Shuffling the question order per run is still deferred (backend §2.17) |
+| **Exam results.** <ul><li>"Exam complete", the score, and the score bar with the pass tick.</li><li>"You passed" with a teal check, or "Not passed this time", then "You got 20% right; the pass mark is 70%." and what to do next.</li><li>Every answer is open, with the explanation under each miss.</li></ul> The footer: <ul><li>"Review mistakes" when there are misses;</li><li>"Retake the exam" when you fell short with nothing to review (the clock ran out first);</li><li>only "Done" after a pass.</li></ul> | Nothing was explained during the run, so the results do the teaching | Worth revisiting and the level line are the same as in §13 |
+| **Terminology:** Course exam, Concept exam, Take or Retake, Pass 70%, Your best, How it works, Your attempts, Exam complete. "Practise" is still the verb | One name per thing, the same in every place | Bangla has every new key. 21 keys that are no longer used were removed: `learn.practice`, `quizzes`, `study`, `startCourse`, `upNextLesson`, `resume`; `practice.statsNone`, `streakDays`, `best`, `accuracy`, `leaveQuiz`, `performance`, `thisWeek`, `thisWeekNone`, `change`, `topicQuizzes`, `noQuizzesArea`, `noQuizzesYet`, `retake`, `startQuiz`, `notAttempted` |
+| **Deferred** | | <ul><li>A live line on the Practice tile (such as "8 to review").</li><li>Exam runs on the History screen (History lists answers; each exam's runs are on its page).</li><li>The admin dashboard's exam screens (the API is ready).</li><li>Certificates and attempt cooldowns (backend §2.17).</li></ul> |
+
+QA: the web build at 390 × 844 (2×) in headless Chrome over CDP, against the running dev servers (the script rewrites the bundle's LAN API address to localhost). Checked in light:
+
+- Learn at the top and scrolled (the tabs sticking);
+- Practice at the top, the course exams, and the concept exams with Show all;
+- an exam page not yet taken, and one with a best run short of the pass mark;
+- a finished course's rail with the exam stop and the bottom bar;
+- a full timed course exam: the countdown, picks with no verdicts, and the finish. It passed 10/10, which led to the option shuffle, paid +40 XP and triggered the level-up celebration;
+- a second exam failed at 2/10: the verdict, Worth revisiting, and the answers with explanations.
+
+`/code-review` on the change also found: haptics gave exam answers away, a retried start lost the clock, a failed finish left the run stuck, an exam with only draft questions was a dead end, and the seed overwrote staff's exams. All five are fixed. The review also noted that exams aren't proctored, and that a run doesn't keep its pass mark. Both are recorded as decisions in backend §2.17.
+
+There were no console errors. **Not checked in the browser:** dark theme (the app keeps its own theme setting) and Bangla.
+
+QA wrote ordinary dev data to the dev account: two exam runs (one passed, which paid the exam's 40 XP). `pnpm db:reset` clears it. Mobile typecheck and `expo lint` pass.
+
+**Still to check on a phone:** the tiles' press with a real finger, the sticky tabs on Android, the countdown after the app comes back from the background, the status bar on the yellow header in the dark theme, and the dark theme and Bangla on all the new screens.
+
+## 16. Courses without text steps: worked-example boards and chapters (5 Dec 2026)
+
+The owner on 5 Dec 2026: the text steps in courses are unreadable; study should be quick, visual and have a hook. Keep the videos and interactive pages, and explain the rest in a structured, mathematical way on a canvas that stands out. On the first draft they added that a white block on the cream page "is just getting blended"; it needs a solid black or strong edge and a real paper texture. The backend and content side is in `docs/prototype-2-implementation-notes.md` §2.18; the board kit and its authoring guide are in `apps/api/demo/boards/`.
+
+Files: `features/learn/kinds.tsx`, `LessonScreen.tsx`, `journey.tsx` (`chaptersOf`, `ChapterMark`), `CourseScreen.tsx` (the chapter entry on the rail), `ui/icons.ts` (`NotePencil`), `i18n/en.ts` and `bn.ts` (the `learn.board*` and `learn.chapter*` keys).
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **A sixth lesson kind, the board**, shown as "Worked example" with a pencil-on-paper glyph (Bangla "হাতে-কলমে উদাহরণ"), wherever kinds show: course steps, concept lists, the lesson header, the Up next bar, kind counts | It is its own thing in a course (the step where you work the idea through), so it needs its own name rather than "Diagram" | `KINDS` lists it second, after video, in the order a chapter teaches |
+| **A board is its page alone.** The lesson screen shows the header, then the sheet edge to edge on the page colour; the item's text (kept for lists and search) isn't repeated above it | The sheet opens with its own question; a paragraph above it would be the text step the owner asked to remove | Interactive and diagram pages keep their one-line instruction above, now at body size and medium weight instead of the reading size |
+| **A video's text is a caption**, at body size in secondary ink, 12 dp under the player, with no end mark | Under a video it summarises; set as reading text with an end mark it read as a text lesson | Only a note (a text lesson, which courses no longer use) keeps the reading size and the end mark |
+| **The course rail is headed by chapter**: wherever the concept changes, a heading row sits on the rail with "Chapter 2" small and the concept's name in its area's colour, beside a 2 dp tick in that colour. The rail runs through it (no marker to fill) and is teal through it once you've reached the chapter's first step | A 14-step list read as 14 chores; five chapters of watch, work it through, try it read as five ideas. The area colour as text and a 2 dp mark is the energy rule from §12, and *AI from zero* shows the areas changing as it goes | Chapters are read from the steps' concepts (`chaptersOf`), so a staff-made course gets them too. No headings when every step is its own concept or there is only one. The exam stays the rail's last stop (§15) |
+| **Paper with a solid edge** inside every lesson page: white sheets with a grain and a 2 px ink edge, a slate sheet with a cream edge in the dark theme | The owner's second note above | It lives in the pages (`apps/api/demo/artifacts/README.md`, "Look"), not in the app's tokens; the app's own white surfaces are unchanged |
+
+**Checked (5 Dec 2026).**
+- Every board was screenshotted with its steps revealed (`node demo/shoot.mjs … --reveal`):
+  - at 390 px in both themes, and at 360 px;
+  - with nothing overflowing sideways at any width;
+  - each one read through, with its numbers checked.
+- In the web app at 412 px:
+  - *ML fundamentals* shows its five chapter headings on the rail.
+  - A board lesson opens on step 1 and grows as you tap through. A board that was a note keeps its "Done".
+  - A video lesson shows its caption.
+  - The gradient descent playground sits on the paper sheet.
+- `tsc` and `eslint` are clean on the changed files.
+
+**Still to check on a phone:**
+- The app's dark theme on a board. The app picks the theme from its own setting, so emulating a dark system couldn't show it. The pages were checked in dark on their own.
+- Small screens. Below about 340 px, a figure inside a numbered step scales its labels down to roughly 10 px. The kit gives narrow phones more width (less padding), but a 320 px screen is still tight.

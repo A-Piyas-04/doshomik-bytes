@@ -13,7 +13,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { AreaName, LessonRow, QuizRow, ROW_TEXT_INSET } from './rows';
+import { AreaName, ExamRow, LessonRow, ROW_TEXT_INSET } from './rows';
 import { Heading, Rows } from './Section';
 
 /** A concept: what it is, its lessons and its quizzes, and practice on it. */
@@ -21,7 +21,7 @@ export function TopicScreen({ slug }: { slug: string }) {
   const t = useT();
   const colors = useColors();
   const topic = useTopic(slug);
-  const quizzes = useQuizzes({ topic: slug });
+  const quizzes = useQuizzes({ kind: 'concept', topic: slug });
   // Offer practice only when the concept has questions (from the cached list of practisable concepts).
   const practisable = usePracticeTopics().data?.some((topic) => topic.slug === slug);
   const [expanded, setExpanded] = useState(false);
@@ -64,12 +64,12 @@ export function TopicScreen({ slug }: { slug: string }) {
           ) : null}
           {quizzes.items.length ? (
             <>
-              <Heading label={t('learn.quizzes')} />
+              <Heading label={t('exam.conceptExams')} />
               <Rows>
                 {quizzes.items.map((quiz, index) => (
                   <View key={quiz.id}>
                     {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                    <QuizRow quiz={quiz} />
+                    <ExamRow quiz={quiz} />
                   </View>
                 ))}
               </Rows>

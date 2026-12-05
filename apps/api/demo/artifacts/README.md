@@ -4,12 +4,16 @@ Self-contained HTML documents stored in `learn_items.html` and shown inside the 
 the mobile app (a WebView on Android and iOS, a sandboxed `<iframe srcdoc>` on the web build).
 `db:seed-demo` reads them from this folder.
 
-Two lesson kinds use them:
+Three lesson kinds use them:
 
 | Kind | Files | What it is |
 |---|---|---|
 | `interactive` | `interactive-*.html` | Something to try: sliders, buttons, taps. Fits one phone screen. |
 | `diagram` | `diagram-*.html` | A designed, static explanation: a flow, a labelled figure, a step-by-step chart. May be taller than one screen; it scrolls with the lesson. |
+| `board` | `board-*.html` | A worked example on a sheet of paper: a question, an annotated equation, real numbers revealed one tap at a time, a figure, a one-tap check. **Built** from [`../boards/`](../boards/README.md); never edit these files by hand. |
+
+A course never has a plain-text step (owner, 5 Dec 2026). Where a step has no video or
+interactive, it is a board.
 
 ## The contract with the app
 
@@ -51,7 +55,11 @@ The app's palette (`apps/mobile/src/theme/tokens.ts`), one job per colour:
 - **Teal** (`--accent`, `--mint`) is the structure: the main data, the flow, the active control.
 - **Gold** marks the one thing to notice: the result, the highlighted step, the output.
 - **Red** (`--danger`) only for something going wrong: overshooting, overfitting, an error.
-- Page `--bg`, white `--surface` blocks with a 1 px `--border`, radius 8 to 12 px.
+- **Paper, with a solid edge.** A white block on the cream page blends in with a faint border
+  (owner, 5 Dec 2026). Every white block is a sheet of paper: `--surface` with a fine grain and a
+  2 px ink edge (`#151820`; cream `#D9C7A8` in the dark theme), radius 6 px. Hand-written pages
+  get this from `pnpm --filter @doshomik/api demo:paper` (`../boards/paper.mts`, which lists each
+  page's white blocks); boards have it in their kit. A new page adds its blocks to that list.
 - Type: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; numbers and code in
   `ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace`. Body 15 to 16 px, labels at
   least 12 px, strong weight contrast between a heading and its text.
@@ -73,10 +81,12 @@ The app's palette (`apps/mobile/src/theme/tokens.ts`), one job per colour:
 
 ## Checking one
 
-Screenshot it at phone size in both themes with headless Chrome, for example:
+Screenshot it at phone size in both themes (Chrome through the DevTools protocol; Chrome's own
+`--screenshot` can't go below about 500 px wide on some systems):
 
 ```sh
-chrome --headless=new --hide-scrollbars --window-size=390,900 --screenshot=out.png file:///…/diagram-x.html
+node demo/shoot.mjs out/ demo/artifacts/diagram-x.html            # light and dark, 390 px wide
+node demo/shoot.mjs out/ demo/artifacts/board-x.html --reveal     # a board with every step shown
 ```
 
-For the dark theme, check a copy whose `<html>` tag says `data-theme="dark"`.
+Each shot prints its height and `overflowX`, which must be 0.

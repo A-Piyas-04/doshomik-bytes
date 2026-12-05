@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { pageQuery } from '../../lib/pagination';
 import { idParams, slug, slugParams } from '../../lib/validation';
+import * as practice from '../practice/practice.service';
 import * as learn from './learn.service';
 
 export const learnRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -25,9 +26,11 @@ export const learnRoutes: FastifyPluginAsyncZod = async (app) => {
     return learn.listCourses(request.auth.userId, { field }, page);
   });
 
-  app.get('/courses/:id', { schema: { params: idParams } }, async (request) =>
-    learn.getCourse(request.auth.userId, request.params.id),
-  );
+  // The course with its steps, and its exam (null when it has none), so the course page needs one call.
+  app.get('/courses/:id', { schema: { params: idParams } }, async (request) => {
+    const course = await learn.getCourse(request.auth.userId, request.params.id);
+    return { ...course, exam: await practice.getCourseExam(request.auth.userId, request.params.id) };
+  });
 
   app.put(
     '/courses/:id/progress',

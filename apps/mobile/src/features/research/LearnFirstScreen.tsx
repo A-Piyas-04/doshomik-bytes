@@ -121,7 +121,7 @@ function ConceptRow({ index, topic, onKnow }: { index: number; topic: Prerequisi
   const openLink = () => {
     if (!link) return;
     if (link.kind === 'lesson' || link.kind === 'note') go.lesson(link.id);
-    else if (link.kind === 'quiz') go.practiceSession({ quiz: link.id });
+    else if (link.kind === 'quiz') go.exam(link.id);
     else go.reel(link.id);
   };
 

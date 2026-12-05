@@ -1,0 +1,128 @@
+<!-- title: Positional encoding, worked through -->
+<style>
+/* The two rule lines are long: a size smaller on the narrowest phones. */
+@media (max-width:360px){.sheet .eq.pe{font-size:17px}}
+</style>
+<p class="hook">&ldquo;Dog bites man&rdquo; and &ldquo;man bites dog&rdquo; use the same three words. How does a Transformer tell them apart?</p>
+<p class="lede">Attention sees a set of words, not an order. So each position gets its own pattern of numbers, added to the word.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm pe" role="math" aria-label="P E of pos, 2 i equals sine of pos divided by 10000 to the power 2 i over d">
+    <span class="ann"><span><span class="fn">PE</span>(<span class="v">pos</span>, 2<span class="v">i</span>)</span><span class="br"></span><span class="l">even slots: sin</span></span>
+    <span class="op">=</span>
+    <span style="white-space:nowrap"><span class="fn">sin</span><span class="paren">(</span>
+    <span class="frac">
+      <span><span class="v">pos</span></span>
+      <span class="ann g"><span>10000<sup>2<span class="v">i</span>/<span class="v">d</span></sup></span><span class="br"></span><span class="l">sets the speed</span></span>
+    </span>
+    <span class="paren">)</span></span>
+  </div>
+  <div class="eq sm pe" role="math" aria-label="P E of pos, 2 i plus 1 equals cosine of the same">
+    <span class="ann"><span><span class="fn">PE</span>(<span class="v">pos</span>, 2<span class="v">i</span>+1)</span><span class="br"></span><span class="l">odd slots: cos</span></span>
+    <span class="op">=</span>
+    <span style="white-space:nowrap"><span class="fn">cos</span><span class="paren">(</span>
+    <span class="frac">
+      <span><span class="v">pos</span></span>
+      <span>10000<sup>2<span class="v">i</span>/<span class="v">d</span></sup></span>
+    </span>
+    <span class="paren">)</span></span>
+  </div>
+  <dl class="where">
+    <dt>pos</dt><dd>the word&rsquo;s place: 0, 1, 2, &hellip;</dd>
+    <dt>i</dt><dd>which pair of slots: 0 for slots 0 and 1, 1 for slots 2 and 3</dd>
+    <dt>d</dt><dd>numbers per vector, here 4</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Find the two divisors for <span class="math"><span class="v">d</span> = 4</span></span>
+      <span class="calc">i = 0: 10000<sup>0/4</sup> = <b>1</b></span>
+      <span class="calc" style="margin-top:0">i = 1: 10000<sup>2/4</sup> = <b>100</b></span>
+      <span class="calc note">So the slots are sin(pos), cos(pos), sin(pos/100), cos(pos/100).</span>
+    </li>
+    <li>
+      <span class="say">Fill in position 1</span>
+      <span class="calc">sin 1 &nbsp;&nbsp;&nbsp;= <b>0.84</b></span>
+      <span class="calc" style="margin-top:0">cos 1 &nbsp;&nbsp;&nbsp;= <b>0.54</b></span>
+      <span class="calc" style="margin-top:0">sin 0.01 = <b>0.01</b></span>
+      <span class="calc" style="margin-top:0">cos 0.01 = <b>1.00</b></span>
+      <span class="calc note">Angles are in radians. So position 1 is [0.84, 0.54, 0.01, 1.00].</span>
+    </li>
+    <li>
+      <span class="say">Every position gets its own vector</span>
+      <table class="tbl" aria-label="Position vectors for positions 0 to 3">
+        <tr><th>pos</th><th>sin</th><th>cos</th><th>sin /100</th><th>cos /100</th></tr>
+        <tr><td>0</td><td>0.00</td><td>1.00</td><td>0.00</td><td>1.00</td></tr>
+        <tr><td>1</td><td>0.84</td><td>0.54</td><td>0.01</td><td>1.00</td></tr>
+        <tr><td>2</td><td>0.91</td><td>&minus;0.42</td><td>0.02</td><td>1.00</td></tr>
+        <tr><td>3</td><td>0.14</td><td>&minus;0.99</td><td>0.03</td><td>1.00</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Add it to the word&rsquo;s vector</span>
+      <table class="tbl" aria-label="The word dog plus the position vector at positions 1 and 3">
+        <tr><th></th><th>slot 0</th><th>slot 1</th><th>slot 2</th><th>slot 3</th></tr>
+        <tr><td class="k">dog</td><td>0.20</td><td>0.50</td><td>&minus;0.10</td><td>0.30</td></tr>
+        <tr><td class="k">+ pos 1</td><td><b class="gold">1.04</b></td><td><b class="gold">1.04</b></td><td>&minus;0.09</td><td>1.30</td></tr>
+        <tr><td class="k">+ pos 3</td><td><b class="gold">0.34</b></td><td><b class="gold">&minus;0.49</b></td><td>&minus;0.07</td><td>1.30</td></tr>
+      </table>
+      <span class="calc note" style="margin-top:6px">Same word, two different inputs. The fast slots changed most.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Two speeds</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 282 166" role="img" aria-label="Two waves over positions 0 to 7. The fast wave, sin of pos, swings between 1 and minus 1, with dog's positions 1 and 3 marked in gold at 0.84 and 0.14. The slow wave, sin of pos over 100, barely rises from 0 to 0.07.">
+      <line x1="30" y1="20" x2="270" y2="20" class="grid dash"/>
+      <line x1="30" y1="120" x2="270" y2="120" class="grid dash"/>
+      <text x="22" y="24" text-anchor="end" class="t-m">1</text>
+      <text x="22" y="74" text-anchor="end" class="t-m">0</text>
+      <text x="22" y="124" text-anchor="end" class="t-m">&minus;1</text>
+      <line x1="30" y1="70" x2="270" y2="66.5" class="line dash"/>
+      <polyline class="line" points="30.0,70.0 33.4,65.0 36.9,60.1 40.3,55.2 43.7,50.5 47.1,46.0 50.6,41.8 54.0,37.8 57.4,34.1 60.9,30.8 64.3,27.9 67.7,25.4 71.1,23.4 74.6,21.8 78.0,20.7 81.4,20.1 84.9,20.0 88.3,20.4 91.7,21.3 95.1,22.7 98.6,24.5 102.0,26.8 105.4,29.6 108.9,32.7 112.3,36.2 115.7,40.1 119.1,44.2 122.6,48.6 126.0,53.3 129.4,58.0 132.9,62.9 136.3,67.9 139.7,72.9 143.1,77.9 146.6,82.8 150.0,87.5 153.4,92.1 156.9,96.5 160.3,100.6 163.7,104.4 167.1,107.8 170.6,110.9 174.0,113.6 177.4,115.8 180.9,117.6 184.3,118.9 187.7,119.7 191.1,120.0 194.6,119.8 198.0,119.1 201.4,117.9 204.9,116.3 208.3,114.2 211.7,111.6 215.1,108.6 218.6,105.3 222.0,101.6 225.4,97.5 228.9,93.2 232.3,88.7 235.7,84.0 239.1,79.1 242.6,74.2 246.0,69.2 249.4,64.2 252.9,59.2 256.3,54.4 259.7,49.8 263.1,45.3 266.6,41.1 270.0,37.2"/>
+      <g class="f-a">
+        <circle cx="30" cy="70" r="3"/><circle cx="64.3" cy="69.5" r="3"/><circle cx="98.6" cy="69" r="3"/><circle cx="132.9" cy="68.5" r="3"/>
+        <circle cx="167.1" cy="68" r="3"/><circle cx="201.4" cy="67.5" r="3"/><circle cx="235.7" cy="67" r="3"/><circle cx="270" cy="66.5" r="3"/>
+      </g>
+      <g class="f-ink">
+        <circle cx="30" cy="70" r="4.5"/><circle cx="98.6" cy="24.5" r="4.5"/><circle cx="167.1" cy="107.8" r="4.5"/>
+        <circle cx="201.4" cy="117.9" r="4.5"/><circle cx="235.7" cy="84" r="4.5"/><circle cx="270" cy="37.2" r="4.5"/>
+      </g>
+      <circle cx="64.3" cy="27.9" r="6" class="f-g"/>
+      <circle cx="132.9" cy="62.9" r="6" class="f-g"/>
+      <text x="74" y="44" class="t-g t-m">0.84</text>
+      <text x="142" y="57" class="t-g t-m">0.14</text>
+      <text x="36" y="90" class="t-a">sin(pos/100)</text>
+      <text x="36" y="104">slow</text>
+      <text x="191" y="138" text-anchor="middle" class="t-a">sin(pos), fast</text>
+      <text class="t-m" text-anchor="middle" x="30" y="158">0</text><text class="t-m" text-anchor="middle" x="64.3" y="158">1</text><text class="t-m" text-anchor="middle" x="98.6" y="158">2</text><text class="t-m" text-anchor="middle" x="132.9" y="158">3</text>
+        <text class="t-m" text-anchor="middle" x="167.1" y="158">4</text><text class="t-m" text-anchor="middle" x="201.4" y="158">5</text><text class="t-m" text-anchor="middle" x="235.7" y="158">6</text><text class="t-m" text-anchor="middle" x="270" y="158">7</text>
+      
+    </svg>
+    <figcaption>Positions 0 to 7. Gold: dog at positions 1 and 3. The slow wave barely moves here.</figcaption>
+  </figure>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">6.28</span><p>The fast pair comes back round every 2&pi; &asymp; 6.28 positions. It tells <span class="mark">near neighbours</span> apart.</p></li>
+    <li><span class="lhs m">628</span><p>The slow pair takes 628 positions to come round. It tells far-apart positions apart.</p></li>
+    <li><span class="lhs m">512</span><p>The original Transformer used <span class="math"><span class="v">d</span> = 512</span>: 256 pairs, each slower than the last.</p></li>
+  </ul>
+  <p class="oneline">Add a pattern of sine and cosine waves to each word&rsquo;s vector. <span class="mark">Same word, different place, different input.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Without positional encoding, do &ldquo;dog bites man&rdquo; and &ldquo;man bites dog&rdquo; look different to attention?</p>
+  <div class="opts col">
+    <button type="button" class="opt" data-right>No: it sees the same three words</button>
+    <button type="button" class="opt">Yes: the words come in a different order</button>
+    <button type="button" class="opt">Yes: &ldquo;dog&rdquo; gets a new vector in each</button>
+    <button type="button" class="opt">Only when the sentence is long</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Attention compares every word with every other, whatever the order. Without position vectors, &ldquo;dog&rdquo; is the same input in both sentences.</p>
+</section>

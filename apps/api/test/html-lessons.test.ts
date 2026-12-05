@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { call, createUser, useTestApp, type TestUser } from './helpers';
 
-// HTML learn items (migration 010): an interactive or diagram item is a self-contained HTML page,
-// given only on the single item, never in lists.
+// HTML learn items (migrations 010 and 012): an interactive, diagram or board item is a
+// self-contained HTML page, given only on the single item, never in lists.
 
 const ctx = useTestApp();
 
@@ -67,5 +67,29 @@ describe('HTML learn items', () => {
 
     expect((await call(ctx.app, admin, 'PATCH', `/v1/admin/learn-items/${diagram.id}`, { kind: 'text' })).status).toBe(400);
     expect(await ok(admin, 'PATCH', `/v1/admin/learn-items/${diagram.id}`, { kind: 'text', html: null })).toMatchObject({ kind: 'text', html: null });
+  });
+
+  it('take boards, and a note becomes a board in place, keeping its id and who finished it', async () => {
+    const admin = await createUser(ctx.app, 'boss', { role: 'admin' });
+    const ali = await createUser(ctx.app, 'ali');
+    await ok(admin, 'POST', '/v1/admin/topics', { name: 'Softmax' });
+
+    const bare = await call(ctx.app, admin, 'POST', '/v1/admin/learn-items', { topic: 'softmax', title: 'Softmax, step by step', kind: 'board' });
+    expect(bare.status).toBe(400);
+
+    const note = await ok(admin, 'POST', '/v1/admin/learn-items', { topic: 'softmax', title: 'Softmax, step by step', kind: 'text', body: 'Raise e to each score.' });
+    await ok(admin, 'PUT', `/v1/admin/learn-items/${note.id}/status`, { status: 'published' });
+    await ok(ali, 'PUT', `/v1/learn-items/${note.id}/complete`);
+
+    // Turning it into a board needs the page in the same change.
+    expect((await call(ctx.app, admin, 'PATCH', `/v1/admin/learn-items/${note.id}`, { kind: 'board' })).status).toBe(400);
+    const board = await ok(admin, 'PATCH', `/v1/admin/learn-items/${note.id}`, { kind: 'board', html: PAGE, body: 'Three scores become three chances.' });
+    expect(board).toMatchObject({ id: note.id, kind: 'board', html: PAGE });
+
+    const seen = await ok(ali, 'GET', `/v1/learn-items/${note.id}`);
+    expect(seen).toMatchObject({ kind: 'board', html: PAGE, completed_by_me: true });
+    const list = await ok(ali, 'GET', '/v1/learn-items');
+    expect(list.items[0]).toMatchObject({ kind: 'board' });
+    expect(list.items[0]).not.toHaveProperty('html');
   });
 });

@@ -1,11 +1,12 @@
-import { QUESTION_KINDS } from '@doshomik/shared';
+import { QUESTION_KINDS, QUIZ_TIME_LIMIT_MAX_SECONDS, QUIZ_TIME_LIMIT_MIN_SECONDS } from '@doshomik/shared';
+import { sql } from 'kysely';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { db } from '../../db';
+import { db, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { found } from '../../lib/errors';
+import { badRequest, found } from '../../lib/errors';
 import { fetchPage } from '../../lib/pagination';
-import { idParams, optionalText, slug, text, uniqueIds, updateOf } from '../../lib/validation';
+import { idParams, optionalText, publicId, slug, text, uniqueIds, updateOf } from '../../lib/validation';
 import { topicRef } from '../learn/learn.service';
 import { adminListQuery, contentId, idsInOrder, lifecycleRoutes, slugToId } from './content';
 
@@ -28,10 +29,29 @@ const Question = QuestionFields.superRefine((question, ctx) => {
   }
 }).transform((question) => ({ ...question, options: question.kind === 'mcq' ? question.options! : null }));
 
+/**
+ * A concept quiz (`topic`, optional) or, with `course`, that course's exam (one live exam per
+ * course, so archive the old one first). Never both. `pass_percent` defaults to 70;
+ * `time_limit_seconds` null means untimed.
+ */
 const QuizBody = z.object({
   title: text(200),
   topic: slug.nullish(),
+  course: publicId.nullish(),
+  pass_percent: z.number().int().min(1).max(100).optional(),
+  time_limit_seconds: z.number().int().min(QUIZ_TIME_LIMIT_MIN_SECONDS).max(QUIZ_TIME_LIMIT_MAX_SECONDS).nullish(),
 });
+
+const examHasNoTopic = () => badRequest('A course exam has no topic: give either topic or course', 'EXAM_WITH_TOPIC');
+
+/** The internal id of one of our courses (an outside course has no steps to examine); undefined and null pass through. */
+async function examCourseId<T extends string | null | undefined>(trx: Db, coursePublicId: T): Promise<T extends string ? number : T> {
+  if (coursePublicId === undefined || coursePublicId === null) return coursePublicId as never;
+  const course = await trx.selectFrom('courses').select(['id', 'external_url']).where('public_id', '=', coursePublicId).executeTakeFirst();
+  if (!course) throw badRequest(`Unknown course: ${coursePublicId}`, 'UNKNOWN_REFERENCE');
+  if (course.external_url) throw badRequest('An outside course has no exam', 'EXTERNAL_COURSE');
+  return course.id as never;
+}
 
 /** Staff view of questions: includes answers, explanations and status. */
 const selectQuestions = () =>
@@ -44,7 +64,19 @@ const selectQuizzes = () =>
   db
     .selectFrom('quizzes as qz')
     .leftJoin('topics as t', 't.id', 'qz.topic_id')
-    .select(['qz.public_id as id', 'qz.status', 'qz.title', topicRef('t').as('topic'), 'qz.created_at', 'qz.updated_at']);
+    .leftJoin('courses as c', 'c.id', 'qz.course_id')
+    .select([
+      'qz.public_id as id',
+      'qz.status',
+      'qz.title',
+      sql<'concept' | 'course'>`CASE WHEN qz.course_id IS NULL THEN 'concept' ELSE 'course' END`.as('kind'),
+      topicRef('t').as('topic'),
+      sql<{ id: string; title: string } | null>`CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('id', c.public_id, 'title', c.title) END`.as('course'),
+      'qz.pass_percent',
+      'qz.time_limit_seconds',
+      'qz.created_at',
+      'qz.updated_at',
+    ]);
 
 export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   // ----- Questions -----
@@ -113,10 +145,19 @@ export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.post('/quizzes', { schema: { body: QuizBody } }, async (request, reply) => {
+    const { title, topic, course, pass_percent, time_limit_seconds } = request.body;
+    if (topic && course) throw examHasNoTopic();
     const quizPublicId = await db.transaction().execute(async (trx) => {
       const row = await trx
         .insertInto('quizzes')
-        .values({ title: request.body.title, topic_id: await slugToId(trx, 'topics', request.body.topic), created_by: request.auth.userId })
+        .values({
+          title,
+          topic_id: await slugToId(trx, 'topics', topic),
+          course_id: await examCourseId(trx, course),
+          pass_percent,
+          time_limit_seconds,
+          created_by: request.auth.userId,
+        })
         .returning(['id', 'public_id'])
         .executeTakeFirstOrThrow();
       await audit(trx, request, { action: 'quiz.create', entityType: 'quiz', entityId: row.id, changes: request.body });
@@ -128,9 +169,17 @@ export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch('/quizzes/:id', { schema: { params: idParams, body: updateOf(QuizBody) } }, async (request) => {
     await db.transaction().execute(async (trx) => {
       const id = await contentId(trx, 'quizzes', request.params.id);
+      const { title, topic, course, pass_percent, time_limit_seconds } = request.body;
+      const topicId = await slugToId(trx, 'topics', topic);
+      const courseId = await examCourseId(trx, course);
+      // Checked against the stored quiz too: a topic on an exam (or a course on a concept quiz) is refused.
+      const current = await trx.selectFrom('quizzes').select(['topic_id', 'course_id']).where('id', '=', id).executeTakeFirstOrThrow();
+      const nextTopic = topicId === undefined ? current.topic_id : topicId;
+      const nextCourse = courseId === undefined ? current.course_id : courseId;
+      if (nextTopic !== null && nextCourse !== null) throw examHasNoTopic();
       await trx
         .updateTable('quizzes')
-        .set({ title: request.body.title, topic_id: await slugToId(trx, 'topics', request.body.topic), updated_at: new Date() })
+        .set({ title, topic_id: topicId, course_id: courseId, pass_percent, time_limit_seconds, updated_at: new Date() })
         .where('id', '=', id)
         .execute();
       await audit(trx, request, { action: 'quiz.update', entityType: 'quiz', entityId: id, changes: request.body });

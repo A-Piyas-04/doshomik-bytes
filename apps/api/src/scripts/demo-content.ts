@@ -1,13 +1,17 @@
 // Puts the demo Learn content (demo-data.ts) into a database:
-// - the extra topics and short notes the demo courses need;
+// - the extra topics the demo courses need;
 // - the generated lesson videos, and the lesson cuts of archive reels (demo/media/archive), as
 //   ready media assets in learn storage;
-// - the interactive and diagram lessons, with their HTML pages;
-// - the courses that weave them together with the starter notes.
+// - the interactive, diagram and board lessons, with their HTML pages; each board takes over the
+//   text note it replaces, in place;
+// - the courses that weave them together, with no text steps;
+// - the practice question bank (demo-questions.ts), an exam for every course and a concept exam
+//   for every concept with enough questions (practice-seed.ts).
 // Videos are progressive MP4s rather than the HLS the upload pipeline makes, so they also play in
 // the web build. Media URLs are built from storage keys when read, so they follow PUBLIC_URL.
 //
-// Safe to run again. Lessons are matched by title and kind, courses by title. A lesson whose
+// Safe to run again. Lessons are matched by title and kind (a board also by the note it replaces),
+// courses by title. A lesson whose
 // video or page changed since the last run is refreshed, and a course whose steps differ gets the
 // listed ones. Never run in production (`seed.ts` and `seed-demo.ts` check).
 
@@ -22,7 +26,9 @@ import { emitSearchSync } from '../lib/outbox';
 import { storage } from '../lib/storage';
 import { slugify } from '../lib/validation';
 import { processedPrefix } from '../worker/media';
-import { demoCourses, demoHtmlLessons, demoNotes, type DemoStep, demoTopics } from './demo-data';
+import { demoCourses, demoHtmlLessons, type DemoStep, demoTopics } from './demo-data';
+import { demoQuestions } from './demo-questions';
+import { addQuestions, ensureConceptExams, ensureCourseExams } from './practice-seed';
 
 const DEMO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../demo');
 
@@ -47,6 +53,10 @@ export interface DemoResult {
   courses: number;
   /** Reel posts from the video library added or refreshed. */
   reels: number;
+  /** Practice questions added from the demo bank. */
+  questions: number;
+  /** Course and concept exams added, or course exams whose questions were replaced. */
+  exams: number;
 }
 
 async function readManifest(): Promise<ManifestEntry[]> {
@@ -106,31 +116,6 @@ async function addDemoTopics(trx: Db): Promise<number> {
     added++;
   }
   return added;
-}
-
-/** Adds or refreshes the demo text lessons (matched by title). Returns how many changed. */
-async function upsertDemoNotes(trx: Db, topicId: (name: string) => number, adminId: number): Promise<number> {
-  let changed = 0;
-  for (const note of demoNotes) {
-    const existing = await trx.selectFrom('learn_items').select(['id', 'body', 'topic_id']).where('title', '=', note.title).where('kind', '=', 'text').orderBy('id').executeTakeFirst();
-    if (existing && existing.body === note.body && existing.topic_id === topicId(note.topic)) continue;
-    let id: number;
-    if (existing) {
-      await trx.updateTable('learn_items').set({ body: note.body, topic_id: topicId(note.topic), updated_by: adminId, updated_at: new Date() }).where('id', '=', existing.id).execute();
-      id = existing.id;
-    } else {
-      id = (
-        await trx
-          .insertInto('learn_items')
-          .values({ title: note.title, kind: 'text', body: note.body, topic_id: topicId(note.topic), status: 'published', published_at: new Date(), created_by: adminId, updated_by: adminId })
-          .returning('id')
-          .executeTakeFirstOrThrow()
-      ).id;
-    }
-    await emitSearchSync(trx, 'learn_item', id);
-    changed++;
-  }
-  return changed;
 }
 
 async function idsByName(trx: Db, table: 'topics' | 'fields'): Promise<(name: string) => number> {
@@ -338,7 +323,11 @@ async function upsertVideo(trx: Db, entry: ManifestEntry, topicId: number, admin
   return { id, changed: true };
 }
 
-/** Adds an interactive or diagram lesson, or refreshes its page and text when they changed. */
+/**
+ * Adds an HTML lesson (interactive, diagram or board), or refreshes its page, text and topic when
+ * they changed. A board that replaces a text note takes that note's row the first time: same id, so
+ * courses, completions and "Learn first" links that pointed at the note now open the board.
+ */
 async function upsertHtmlLesson(
   trx: Db,
   lesson: (typeof demoHtmlLessons)[number],
@@ -346,20 +335,19 @@ async function upsertHtmlLesson(
   adminId: number,
 ): Promise<{ id: number; changed: boolean }> {
   const html = await readFile(path.join(DEMO_DIR, 'artifacts', `${lesson.file}.html`), 'utf8');
-  const existing = await trx
-    .selectFrom('learn_items')
-    .select(['id', 'html', 'body', 'topic_id'])
-    .where('title', '=', lesson.title)
-    .where('kind', '=', lesson.kind)
-    .orderBy('id')
-    .executeTakeFirst();
-  if (existing && existing.html === html && existing.body === lesson.body && existing.topic_id === topicId) return { id: existing.id, changed: false };
+  const find = (title: string, kind: string) =>
+    trx.selectFrom('learn_items').select(['id', 'title', 'kind', 'html', 'body', 'topic_id']).where('title', '=', title).where('kind', '=', kind).orderBy('id').executeTakeFirst();
+  const existing = (await find(lesson.title, lesson.kind)) ?? (lesson.replaces ? await find(lesson.replaces, 'text') : undefined);
+  if (existing && existing.kind === lesson.kind && existing.html === html && existing.body === lesson.body && existing.topic_id === topicId) {
+    return { id: existing.id, changed: false };
+  }
 
   let id: number;
   if (existing) {
+    // Kind and page change together (learn_items_html_check).
     await trx
       .updateTable('learn_items')
-      .set({ html, body: lesson.body, topic_id: topicId, updated_by: adminId, updated_at: new Date() })
+      .set({ title: lesson.title, kind: lesson.kind, html, body: lesson.body, topic_id: topicId, updated_by: adminId, updated_at: new Date() })
       .where('id', '=', existing.id)
       .execute();
     id = existing.id;
@@ -387,10 +375,9 @@ async function upsertHtmlLesson(
 }
 
 export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoResult> {
-  const result: DemoResult = { videos: 0, lessons: 0, courses: 0, reels: 0 };
+  const result: DemoResult = { videos: 0, lessons: 0, courses: 0, reels: 0, questions: 0, exams: 0 };
   result.lessons += await addDemoTopics(trx);
   const topicId = await idsByName(trx, 'topics');
-  result.lessons += await upsertDemoNotes(trx, topicId, adminId);
   const fieldId = await idsByName(trx, 'fields');
 
   const stepIds = new Map<DemoStep, number>();
@@ -405,14 +392,10 @@ export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoRes
     if (changed) result.lessons++;
   }
 
-  const stepId = async (step: DemoStep): Promise<number> => {
+  const stepId = (step: DemoStep): number => {
     const known = stepIds.get(step);
     if (known !== undefined) return known;
-    if (step.startsWith('note:')) {
-      const note = await trx.selectFrom('learn_items').select('id').where('title', '=', step.slice(5)).where('kind', '=', 'text').executeTakeFirst();
-      if (note) return note.id;
-    }
-    throw new Error(`Demo course step "${step}" is missing (a video not generated, a page not in demo/artifacts, or a starter note not seeded).`);
+    throw new Error(`Demo course step "${step}" is missing (a video not generated, or a page not in demo/artifacts or demo-data.ts).`);
   };
 
   // Lessons of retired lectures are archived (hidden), not deleted, so learners' history stays intact.
@@ -432,7 +415,7 @@ export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoRes
     // A video step whose video isn't published (a retired lecture) is left out of the course.
     const missing = course.steps.filter((step) => step.startsWith('video:') && !stepIds.has(step));
     if (missing.length) console.warn(`Course "${course.title}": leaving out ${missing.join(', ')} (no published video).`);
-    const items = await Promise.all(course.steps.filter((step) => !missing.includes(step)).map(stepId));
+    const items = course.steps.filter((step) => !missing.includes(step)).map(stepId);
     const existing = await trx
       .selectFrom('courses')
       .select(['id', 'title', 'description', 'field_id'])
@@ -487,5 +470,8 @@ export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoRes
     }
   }
   result.reels = await seedDemoReels(trx, topicId);
+  // After the courses, so each exam is built from the course as it now stands.
+  result.questions = await addQuestions(trx, demoQuestions, adminId);
+  result.exams = (await ensureCourseExams(trx, adminId)) + (await ensureConceptExams(trx, adminId));
   return result;
 }

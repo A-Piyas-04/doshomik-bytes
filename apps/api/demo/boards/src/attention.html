@@ -1,0 +1,111 @@
+<!-- title: Attention, worked through -->
+<style>
+@media (max-width:340px){.sheet .eq.two{font-size:18px}}
+</style>
+<p class="hook">In &ldquo;the cat sat&rdquo;, the word &ldquo;sat&rdquo; can look at all three words. How much of each does it take?</p>
+<p class="lede">Attention gives every word a weight, then mixes the words by those weights. Here is one word, by hand.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq sm" role="math" aria-label="Attention of Q, K, V equals">
+    <span><span class="fn">Attention</span>(<span class="v">Q</span>, <span class="v">K</span>, <span class="v">V</span>)</span>
+    <span class="op">=</span>
+  </div>
+  <div class="eq sm two" role="math" aria-label="softmax of Q times K transposed, divided by the square root of d, times V">
+    <span class="ann"><span class="fn">softmax</span><span class="br"></span><span class="l">scores to<br>weights</span></span>
+    <span class="paren">(</span>
+    <span class="frac">
+      <span class="ann over"><span><span class="v">Q</span><span class="v">K</span><sup style="margin-left:.4em">T</sup></span><span class="br"></span><span class="l">how well<br>pairs match</span></span>
+      <span class="ann"><span>&radic;<span class="v">d</span></span><span class="br"></span><span class="l">shrinks<br>the scores</span></span>
+    </span>
+    <span class="paren">)</span>
+    <span class="op">&middot;</span>
+    <span class="ann"><span class="v">V</span><span class="br"></span><span class="l">what gets<br>mixed</span></span>
+  </div>
+  <dl class="where">
+    <dt>Q</dt><dd>queries: what each word is looking for</dd>
+    <dt>K</dt><dd>keys: what each word offers to be found by</dd>
+    <dt>V</dt><dd>values: what each word hands over</dd>
+    <dt>d</dt><dd>how many numbers each query and key has</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Made-up vectors with <span class="math"><span class="v">d</span> = 4</span> numbers. The query of &ldquo;sat&rdquo; is <span class="math">(1, 0, 1, 1)</span>.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Score the query against each key</span>
+      <table class="tbl" aria-label="Dot product of the query of sat with each key">
+        <tr><th>word</th><th>key</th><th>score</th></tr>
+        <tr><td class="k">the</td><td>(0, 1, 1, 0)</td><td>1</td></tr>
+        <tr><td class="k">cat</td><td>(2, 0, 1, 1)</td><td><b>4</b></td></tr>
+        <tr><td class="k">sat</td><td>(1, 1, 0, 1)</td><td>2</td></tr>
+      </table>
+      <span class="calc note" style="margin-top:6px">Multiply matching numbers and add. For cat: 1&times;2 + 0&times;0 + 1&times;1 + 1&times;1 = 4.</span>
+    </li>
+    <li>
+      <span class="say">Divide by &radic;<span class="math v">d</span> = &radic;4 = 2</span>
+      <span class="calc">(1, 4, 2) &divide; 2</span>
+      <span class="calc" style="margin-top:0">= <b>(0.5, 2, 1)</b></span>
+    </li>
+    <li>
+      <span class="say">Softmax turns the scores into weights</span>
+      <table class="tbl" aria-label="Softmax of the scaled scores">
+        <tr><th>word</th><th>score</th><th>e<sup>score</sup></th><th>weight</th></tr>
+        <tr><td class="k">the</td><td>0.5</td><td>1.65</td><td>0.14</td></tr>
+        <tr><td class="k">cat</td><td>2</td><td>7.39</td><td><b class="gold">0.63</b></td></tr>
+        <tr><td class="k">sat</td><td>1</td><td>2.72</td><td>0.23</td></tr>
+        <tr><td class="k dim">total</td><td></td><td>11.76</td><td>1.00</td></tr>
+      </table>
+      <figure class="fig">
+        <svg viewBox="0 0 282 156" role="img" aria-label="Arcs from sat to each word, thicker for a bigger weight: to cat 0.63, the thickest, in gold; to itself 0.23; to the 0.14">
+          <path d="M240 128 Q 141 -42 42 128" class="line" style="stroke-width:2"/>
+          <path d="M240 128 Q 192 48 144 128" class="line-g" style="stroke-width:9"/>
+          <path d="M240 128 C 244 60, 302 96, 240 128" class="line" style="stroke-width:3.2"/>
+          <circle cx="240" cy="128" r="4.5" class="f-ink"/>
+          <text x="141" y="34" text-anchor="middle" class="t-m">0.14</text>
+          <text x="192" y="71" text-anchor="middle" class="t-g t-m">0.63</text>
+          <text x="266" y="80" text-anchor="middle" class="t-m">0.23</text>
+          <text x="42" y="150" text-anchor="middle" style="font-size:15px">the</text>
+          <text x="144" y="150" text-anchor="middle" style="font-size:15px">cat</text>
+          <text x="240" y="150" text-anchor="middle" class="t-b" style="font-size:15px">sat</text>
+        </svg>
+        <figcaption>Thicker line, bigger weight. &ldquo;sat&rdquo; looks mostly at &ldquo;cat&rdquo;.</figcaption>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Mix the values by those weights</span>
+      <span class="calc note">Values, shortened to 2 numbers: the (0, 1), cat (4, 0), sat (2, 2).</span>
+      <table class="tbl" aria-label="Each value times its weight">
+        <tr><th>word</th><th>weight</th><th>weight &times; value</th></tr>
+        <tr><td class="k">the</td><td>0.14</td><td>(0, 0.14)</td></tr>
+        <tr><td class="k">cat</td><td>0.63</td><td>(2.52, 0)</td></tr>
+        <tr><td class="k">sat</td><td>0.23</td><td>(0.46, 0.46)</td></tr>
+      </table>
+      <span class="calc">add them up: <span class="boxed">(2.98, 0.60)</span></span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Notice</h2>
+  <ul class="facts">
+    <li><span class="lhs m">2.98</span><p>The new &ldquo;sat&rdquo;, (2.98, 0.60), leans towards cat&rsquo;s value (4, 0). It now <span class="mark">carries who did the sitting</span>.</p></li>
+    <li><span class="lhs m">0.84</span><p>Skip the &divide; 2 and cat gets 0.84, not 0.63. Longer vectors give bigger scores, so one word would take almost everything.</p></li>
+    <li><span class="lhs m">all 3</span><p>&ldquo;the&rdquo; and &ldquo;cat&rdquo; do the same with their own queries. All three run at once.</p></li>
+  </ul>
+  <p class="oneline">Score your query against every key, turn the scores into weights, mix the values. <span class="mark">Each word becomes a blend of the words it attends to.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Why divide the scores by &radic;<span class="math v">d</span>?</p>
+  <div class="opts col">
+    <button type="button" class="opt" data-right>So scores don&rsquo;t grow with vector length and push softmax to all or nothing</button>
+    <button type="button" class="opt">So the weights add up to 1</button>
+    <button type="button" class="opt">So the sums run faster</button>
+    <button type="button" class="opt">So a word can&rsquo;t see the words after it</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Longer vectors give bigger dot products. Dividing by &radic;<span class="math v">d</span> keeps them in range. Softmax already makes the weights add to 1, and hiding later words is a separate mask.</p>
+</section>

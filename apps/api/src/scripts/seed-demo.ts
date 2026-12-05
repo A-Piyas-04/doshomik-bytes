@@ -1,5 +1,5 @@
-// Adds the demo Learn content (videos, interactive and diagram lessons, and the courses that use
-// them) to an existing development database, or refreshes it after `pnpm demo:generate` or an
+// Adds the demo Learn content (videos, interactive and diagram lessons, the courses that use
+// them, and the practice question bank with course and concept exams) to an existing development database, or refreshes it after `pnpm demo:generate` or an
 // edit in demo/artifacts. `pnpm db:seed` does the same on a fresh database.
 // Usage: pnpm db:seed-demo   (after pnpm db:seed; never in production)
 
@@ -12,8 +12,12 @@ async function main() {
   if (!admin) throw new Error('No admin account yet. Run "pnpm db:seed" first.');
 
   const result = await db.transaction().execute((trx) => seedDemoContent(trx, admin.id));
-  if (result.videos + result.lessons + result.courses + result.reels === 0) console.log('Demo content is already up to date.');
-  else console.log(`Demo content: ${result.videos} videos, ${result.lessons} lessons and topics, ${result.courses} courses, ${result.reels} reels added or refreshed.`);
+  if (result.videos + result.lessons + result.courses + result.reels + result.questions + result.exams === 0) console.log('Demo content is already up to date.');
+  else {
+    console.log(
+      `Demo content: ${result.videos} videos, ${result.lessons} lessons and topics, ${result.courses} courses, ${result.reels} reels, ${result.questions} questions and ${result.exams} exams added or refreshed.`,
+    );
+  }
 }
 
 try {

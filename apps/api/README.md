@@ -25,6 +25,19 @@ pnpm dev                          # API on http://localhost:3000
 pnpm worker                       # in a second terminal: media, notifications, email, paper ingestion, maintenance
 ```
 
+### The LAN address is detected, not configured
+
+`PUBLIC_URL` stamps the host into media, upload, share and email links, so a wrong value shows up
+as broken images on a phone. Leave it unset in development: [`src/config/env.ts`](src/config/env.ts)
+reads this machine's LAN address at boot (skipping virtual, loopback and overlay adapters), so a
+wifi change or a new DHCP lease only needs the API restarted. Preview and production set it
+explicitly, and an explicit value always wins.
+
+CORS follows the same rule. In development the API accepts any loopback or private-LAN origin on
+top of `CORS_ORIGINS`, so dev-machine addresses do not belong in that list; in production only the
+listed origins are allowed. The mobile app finds the API the same way, from the Metro host — see
+[apps/mobile/README.md](../mobile/README.md).
+
 ### The development database needs no password
 
 `pnpm db:up` runs **its own** PostgreSQL cluster on port **55433**, created with `trust`
@@ -67,10 +80,10 @@ In development, emails are written to `.dev-mail/` instead of being sent. Set `S
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm db:migrate` / `db:migrate:down` | Apply / roll back migrations |
 | `pnpm db:types` | Regenerate `src/db/types.ts` from the live database |
-| `pnpm db:seed` | Create the admin from `SEED_ADMIN_*`; add starter content to an empty database. Outside production, also add the demo Learn content (below) |
-| `pnpm db:seed-demo` | Add or refresh the demo Learn content on an existing dev database: 12 lesson videos, 5 interactive lessons, 7 diagrams and the five courses that use them (`src/scripts/demo-data.ts`). Safe to rerun; never in production |
+| `pnpm db:seed` | Create the admin from `SEED_ADMIN_*`; add starter content to an empty database, with an exam for each starter course. Outside production, also add the demo Learn content (below) |
+| `pnpm db:seed-demo` | Add or refresh the demo Learn content on an existing dev database: 12 lesson videos, 5 interactive lessons, 7 diagrams and the five courses that use them (`src/scripts/demo-data.ts`), then the practice question bank (`demo-questions.ts`), an exam for every course and a concept exam for every concept with 3 or more questions (`practice-seed.ts`). Safe to rerun; never in production |
 | `pnpm demo:generate [--preview] [slug…]` | Render the demo lesson videos into `demo/media/` (needs `ffmpeg`; narration needs Windows text-to-speech, otherwise silent with captions). `--preview` writes still frames only. The outputs are kept in the repo, so seeding doesn't need this |
-| `pnpm db:xp-backfill` | Pay the XP that activity from before migration 008 earns (lessons, courses, first right answers, quiz runs). Safe to rerun; never pays twice, sends no notifications |
+| `pnpm db:xp-backfill` | Pay the XP that activity from before migration 008 earns (lessons, courses, first right answers, quiz runs, passed course exams). Safe to rerun; never pays twice, sends no notifications |
 
 ## Layout
 
@@ -180,19 +193,19 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | PUT / DELETE | `/topics/:slug/known` | "I already know this" |
 | GET | `/learn-items?topic=&field=`, `/learn-items/:id` | `field` filters by learn area, through the item's topic. The single item adds `completed_by_me` (marked done, or reached in a course) and `html`, the page of an `interactive` or `diagram` lesson (null for other kinds; lists leave it out) |
 | PUT / DELETE | `/learn-items/:id/complete` | Completed lessons and notes (course progress also marks the steps it reaches). PUT returns `xp` (below); undoing keeps the XP |
-| GET | `/courses?field=`, `/courses/:id` | With `my_progress` and the course's learn area `field` |
+| GET | `/courses?field=`, `/courses/:id` | With `my_progress` and the course's learn area `field`. The single course also has `exam`: its published exam, shaped as in `/quizzes`, or null |
 | PUT | `/courses/:id/progress` | `{ last_position }`; the last step marks the course completed. Returns `xp`: each step reached, halfway (2 steps or more) and the finish pay once |
 | PUT / DELETE | `/courses/:id/complete` | A free outside course (`external_url`): "I finished this" → `{ id, completed_at, xp }`; it then shows in `/me/courses`. Our own courses → `400 NOT_EXTERNAL`. Undoing keeps the XP |
 | GET | `/practice/questions?topic=&field=&course=&mode=&ids=&limit=` | Random; no answers. Filters combine (AND). `field` draws from every topic of one learn area. `course` (a course id): the topics of its published lessons; an unknown or unpublished course gives none. `mode=mistakes`: questions whose latest answer by the viewer is wrong, latest wrong answer first. `mode=recent`: the topics `/me/practice/modes` lists. `ids` (comma-separated, 1 to 20 different ids): exactly those that are published, in that order, ignoring `limit`; a repeat keeps its first place; a malformed id, none, or more than 20 → `400`. Each question has `answer_format`: `number` (a plain-number short answer, for a number keyboard), `text`, or null for multiple choice |
 | GET | `/practice/topics?field=` | Concepts to practise → `{ items: [{ slug, name, field, question_count, attempts, correct }] }`: topics with published questions, by name; `attempts` and `correct` are the viewer's answers to that topic's questions (all time) |
 | GET | `/me/practice/modes?field=` | → `{ recent: { topics, question_count }, mistakes: { question_count } }`. Recent topics: up to 5 with published questions, studied in the last 14 days (a lesson marked done, or a step reached in a course, at the course's last progress update), most recent first. The counts are what `mode=recent` and `mode=mistakes` serve. `field` narrows both |
-| POST | `/practice/questions/:id/answer` | `{ answer, quiz_attempt? }` → `{ correct, correct_answer, explanation, xp }`; recorded. Answers match ignoring case and extra spaces; a plain-number short answer also ignores the decimal separator (`3,5` = `3.5`). With `quiz_attempt` (a run's id) the answer belongs to that run: once per question (`409 ALREADY_ANSWERED`), in its quiz (`400 NOT_IN_QUIZ`), while open (`409 QUIZ_ATTEMPT_FINISHED`) |
+| POST | `/practice/questions/:id/answer` | `{ answer, quiz_attempt? }` → `{ correct, correct_answer, explanation, xp }`; recorded. Answers match ignoring case and extra spaces; a plain-number short answer also ignores the decimal separator (`3,5` = `3.5`). With `quiz_attempt` (a run's id) the answer belongs to that run: once per question (`409 ALREADY_ANSWERED`), in its quiz (`400 NOT_IN_QUIZ`), while open (`409 QUIZ_ATTEMPT_FINISHED`), and before a timed run's `deadline_at` plus 15 s (`409 QUIZ_TIME_UP`) |
 | GET | `/me/practice/history?result=right\|wrong` | The viewer's answers, newest first; each adds the question's `correct_answer` and `explanation` |
 | GET | `/me/practice/stats` | Accuracy overall and per topic, `streak_days`, and `week: { attempts, correct }` (the last 7 days, rolling) |
-| GET | `/quizzes?topic=&field=`, `/quizzes/:id` | Each quiz has `my_best`: the viewer's best finished run (most right, then earliest) as `{ correct, total }`, or null. The single quiz's also has `finished_at` |
-| POST | `/quizzes/:id/attempts` | Starts a run → `201 { id, quiz_id, started_at, question_count }`. `400 EMPTY_QUIZ` without published questions. 20 a minute per user |
-| POST | `/quiz-attempts/:id/finish` | Scores the run on the server (unanswered = wrong) → `{ id, quiz_id, started_at, finished_at, question_count, answered_count, correct_count, xp }`. Again returns the same result, paying nothing |
-| GET | `/me/quiz-attempts?quiz=` | Finished runs, newest first |
+| GET | `/quizzes?kind=&topic=&field=&course=`, `/quizzes/:id` | Concept quizzes (`kind=concept`, by `topic`) and course exams (`kind=course`, by `course`; only while the course is published). `field` matches a quiz's topic area or an exam's course area. Each has `kind`, `topic`, `course` (`{ id, title, field, completed_by_me }` or null), `pass_percent`, `time_limit_seconds` (null = untimed), `question_count`, and `my_best`: the viewer's best finished run (passed first, then most right, then earliest) as `{ correct, total, passed, finished_at }`, or null |
+| POST | `/quizzes/:id/attempts` | Starts a run → `201 { id, quiz_id, started_at, deadline_at, time_limit_seconds, pass_percent, question_count }`. A timed quiz fixes `deadline_at` now; staff changing the limit later doesn't move it. `400 EMPTY_QUIZ` without published questions. 20 a minute per user |
+| POST | `/quiz-attempts/:id/finish` | Scores the run on the server (unanswered = wrong) and judges it against the pass mark → `{ id, quiz_id, started_at, deadline_at, finished_at, question_count, answered_count, correct_count, passed, pass_percent, xp }`. Allowed after the deadline. Pays `quiz.completed`, `quiz.perfect` and, for a course exam, `course_exam.passed`, each once per quiz. Again returns the same result, paying nothing |
+| GET | `/me/quiz-attempts?quiz=` | Finished runs, newest first, each with `passed` |
 | GET | `/me/xp` | `{ total, today, level, next_level (with xp_to_go) or null, progress (0–1), title, title_is_automatic }` |
 | GET | `/me/xp/events` | XP history, newest first: `{ id, rule, name, name_bn, amount, note, target: { type, id, title } or null, created_at }` |
 | GET · PUT | `/me/titles`, `/me/title` | The aliases held → `{ items, displayed, automatic }`. PUT `{ title: slug or null }` shows one (null = the current level's); one not held is `400 TITLE_LOCKED` |
@@ -230,7 +243,7 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | --- | --- | --- |
 | moderator+ | GET | `/admin/reports?status=open` (oldest first, with a target preview) |
 | moderator+ | POST | `/admin/reports/:id/resolve { action: dismiss, remove_content or suspend_user }` |
-| admin | GET · POST · PATCH | `/admin/papers`, `/admin/courses`, `/admin/learn-items`, `/admin/questions`, `/admin/quizzes` (lists take `?status=`), and `GET /admin/<type>/:id` for the preview. A learn item of kind `interactive` or `diagram` takes `html` (its page; the contract is in `demo/artifacts/README.md`) instead of media |
+| admin | GET · POST · PATCH | `/admin/papers`, `/admin/courses`, `/admin/learn-items`, `/admin/questions`, `/admin/quizzes` (lists take `?status=`), and `GET /admin/<type>/:id` for the preview. A learn item of kind `interactive` or `diagram` takes `html` (its page; the contract is in `demo/artifacts/README.md`) instead of media. A quiz takes `topic` (a concept quiz) or `course` (that course's exam: one live exam per course, `409 COURSE_HAS_EXAM`; never with a topic, `400 EXAM_WITH_TOPIC`; not an outside course, `400 EXTERNAL_COURSE`), plus `pass_percent` (1 to 100, default 70) and `time_limit_seconds` (60 to 10,800, or null) |
 | admin | PUT · DELETE | `/admin/<type>/:id/status { status: draft, published or archived }`, `/admin/<type>/:id` |
 | admin | POST · PATCH · DELETE | `/admin/topics[/:slug]`, `/admin/fields[/:slug]`. Topics and courses take `field` (a learn area slug, or null to unfile) |
 | admin | PUT | `/admin/courses/:id/items { item_ids }`, `/admin/quizzes/:id/questions { question_ids }`, `/admin/papers/:id/prerequisites { topics }` or `{ items: [{ topic, label?, why?, link?, suggested_by? }] }`, `/admin/fields/:slug/roadmap { steps }` |

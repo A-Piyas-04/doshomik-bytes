@@ -344,8 +344,10 @@ export interface QuizAttempts {
   answered_count: number | null;
   correct_count: number | null;
   created_at: Generated<Timestamp>;
+  deadline_at: Timestamp | null;
   finished_at: Timestamp | null;
   id: Generated<number>;
+  passed: boolean | null;
   public_id: Generated<string>;
   question_count: number | null;
   quiz_id: number;
@@ -359,11 +361,14 @@ export interface QuizQuestions {
 }
 
 export interface Quizzes {
+  course_id: number | null;
   created_at: Generated<Timestamp>;
   created_by: number | null;
   id: Generated<number>;
+  pass_percent: Generated<number>;
   public_id: Generated<string>;
   status: Generated<string>;
+  time_limit_seconds: number | null;
   title: string;
   topic_id: number | null;
   updated_at: Generated<Timestamp>;

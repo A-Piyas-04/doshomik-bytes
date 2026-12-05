@@ -1,0 +1,108 @@
+<!-- title: Loss functions, worked through -->
+<p class="hook">A model prices three houses and misses by Tk&nbsp;5&nbsp;lakh, Tk&nbsp;5&nbsp;lakh and Tk&nbsp;10&nbsp;lakh. How wrong is it, as one number?</p>
+<p class="lede">A loss function turns every miss into one score. Lower is better.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="M S E equals 1 over n times the sum of y minus y hat, squared">
+    <span class="fn">MSE</span>
+    <span class="op">=</span>
+    <span class="ann over"><span><span class="frac"><span>1</span><span class="v">n</span></span> <span class="big">&Sigma;</span></span><span class="br"></span><span class="l">average</span></span>
+    <span class="ann"><span>(<span class="v">y</span> <span class="op">&minus;</span> <span class="v">&#375;</span>&thinsp;)<sup>2</sup></span><span class="br"></span><span class="l">miss, squared</span></span>
+  </div>
+  <dl class="where">
+    <dt>y</dt><dd>the true value: what the house sold for</dd>
+    <dt>&#375;</dt><dd>the model&rsquo;s guess, said &ldquo;y hat&rdquo;</dd>
+    <dt>n</dt><dd>how many examples, here 3</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">One unit is Tk&nbsp;10&nbsp;lakh. The houses sold for 3, 5 and 2 units: Tk&nbsp;30, 50 and 20 lakh.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Find each miss: true minus guess</span>
+      <table class="tbl" aria-label="True value, guess and miss for three houses">
+        <tr><th>house</th><th>true <i>y</i></th><th>guess <i>&#375;</i></th><th>miss</th></tr>
+        <tr><td class="k">A</td><td>3</td><td>2.5</td><td><b>0.5</b></td></tr>
+        <tr><td class="k">B</td><td>5</td><td>5.5</td><td><b>&minus;0.5</b></td></tr>
+        <tr><td class="k">C</td><td>2</td><td>3</td><td><b>&minus;1</b></td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Square each miss</span>
+      <span class="calc">0.5&sup2; = <b>0.25</b></span>
+      <span class="calc">(&minus;0.5)&sup2; = <b>0.25</b></span>
+      <span class="calc">(&minus;1)&sup2; = <b>1</b></span>
+    </li>
+    <li>
+      <span class="say">Average the squares</span>
+      <span class="calc">0.25 + 0.25 + 1 = 1.5</span>
+      <span class="calc">1.5 / 3 = <span class="boxed">0.5</span></span>
+    </li>
+    <li>
+      <span class="say">Why square the misses?</span>
+      <table class="tbl" aria-label="Misses, their squares, and the cost compared with a miss of 0.5">
+        <tr><th>miss</th><th>squared</th><th>cost vs 0.5</th></tr>
+        <tr><td>0.5</td><td>0.25</td><td>1&times;</td></tr>
+        <tr><td>&minus;0.5</td><td>0.25</td><td>1&times;</td></tr>
+        <tr><td>2</td><td>4</td><td><span class="mark"><b>16&times;</b></span></td></tr>
+      </table>
+      <span class="calc note" style="margin-top:6px">Squares are never negative, so 0.5 and &minus;0.5 can&rsquo;t cancel out.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Cross-entropy, for classes</h2>
+  <p style="margin-bottom:6px">A classifier gives each class a chance. The loss looks only at the chance <span class="math v">p</span> it gave the true class.</p>
+  <div class="eq" role="math" aria-label="L equals minus the natural log of p">
+    <span class="v">L</span>
+    <span class="op">=</span>
+    <span>&minus;<span class="fn">ln</span> <span class="ann" style="width:1.3em"><span class="v">p</span><span class="br"></span><span class="l">chance on the true class</span></span></span>
+  </div>
+  <p style="margin-top:4px">The photo is a cat. Three models give &ldquo;cat&rdquo; a chance of 0.9, 0.5 and 0.1.</p>
+  <figure class="fig">
+    <svg viewBox="0 -16 270 216" role="img" aria-label="The curve of minus ln p, from p equals 0.05 to 1. At p equals 0.9 the loss is 0.11, at 0.5 it is 0.69, at 0.1 it is 2.30. The loss shoots up as p falls towards 0.">
+      <text x="4" y="-4">loss</text>
+      <line x1="36" y1="10" x2="36" y2="160" class="grid"/>
+      <line x1="36" y1="110" x2="258" y2="110" class="grid"/>
+      <line x1="36" y1="60" x2="258" y2="60" class="grid"/>
+      <line x1="36" y1="10" x2="258" y2="10" class="grid"/>
+      <line x1="36" y1="160" x2="262" y2="160" class="axis"/>
+      <text x="28" y="164" text-anchor="end" class="t-m">0</text>
+      <text x="28" y="114" text-anchor="end" class="t-m">1</text>
+      <text x="28" y="64" text-anchor="end" class="t-m">2</text>
+      <text x="28" y="14" text-anchor="end" class="t-m">3</text>
+      <text x="36" y="177" text-anchor="middle" class="t-m">0</text>
+      <text x="147" y="177" text-anchor="middle" class="t-m">0.5</text>
+      <text x="258" y="177" text-anchor="middle" class="t-m">1</text>
+      <text x="147" y="195" text-anchor="middle">p, the chance on the true class</text>
+      <polyline class="line" points="47.1,10.2 49.3,19.3 51.5,27.0 53.8,33.7 56.0,39.6 58.2,44.9 60.4,49.6 62.6,54.0 64.9,58.0 67.1,61.7 69.3,65.1 71.5,68.4 73.7,71.4 76.0,74.3 78.2,77.0 80.4,79.5 86.0,85.4 91.5,90.7 97.1,95.5 102.6,99.8 108.2,103.8 113.7,107.5 119.3,111.0 124.8,114.2 130.4,117.2 135.9,120.1 141.5,122.8 147.0,125.3 158.1,130.1 169.2,134.5 180.3,138.5 191.4,142.2 202.5,145.6 213.6,148.8 224.7,151.9 235.8,154.7 246.9,157.4 258.0,160.0"/>
+      <circle cx="58.2" cy="44.9" r="6" class="f-r"/>
+      <text x="70" y="40" class="t-r t-m">2.30</text>
+      <text x="108" y="40" class="t-r">sure and wrong</text>
+      <circle cx="147" cy="125.3" r="6" class="f-ink"/>
+      <text x="138" y="146" text-anchor="end" class="t-b t-m">0.69</text>
+      <text x="100" y="146" text-anchor="end">unsure</text>
+      <circle cx="235.8" cy="154.7" r="6" class="f-g"/>
+      <text x="262" y="118" text-anchor="end" class="t-g">sure and right</text>
+      <text x="262" y="136" text-anchor="end" class="t-g t-m">0.11</text>
+    </svg>
+    <figcaption>The loss is near 0 when the true class gets a high chance, and shoots up as that chance falls towards 0.</figcaption>
+  </figure>
+  <p class="oneline">A loss is one number for how wrong the model is. <span class="mark">Training means pushing it down</span>, and gradient descent does the pushing.</p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">A model&rsquo;s predictions miss by 1, 1 and 4. What is the MSE?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>6</button>
+    <button type="button" class="opt m">2</button>
+    <button type="button" class="opt m">18</button>
+    <button type="button" class="opt m">4</button>
+  </div>
+  <p class="why"><b class="verdict"></b>Square first: <span class="math">1 + 1 + 16 = 18</span>, then average: <span class="math">18 / 3 = 6</span>. The one big miss gives 16 of the 18.</p>
+</section>

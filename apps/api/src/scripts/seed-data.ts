@@ -187,11 +187,11 @@ export const externalCourses = [
   },
 ];
 
-type QuestionSeed =
+export type SeedQuestion =
   | { topic: string; kind: 'mcq'; prompt: string; options: string[]; answer: string; explanation: string }
   | { topic: string; kind: 'short'; prompt: string; answer: string; explanation: string };
 
-export const questions: QuestionSeed[] = [
+export const questions: SeedQuestion[] = [
   {
     topic: 'Gradient descent',
     kind: 'mcq',

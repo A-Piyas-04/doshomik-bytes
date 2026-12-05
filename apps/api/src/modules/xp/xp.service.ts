@@ -74,6 +74,8 @@ export const xpFor = {
   firstCorrect: (questionId: number): Award => ({ rule: 'practice.first_correct', key: `question:${questionId}`, target: { questionId } }),
   quizCompleted: (quizId: number): Award => ({ rule: 'quiz.completed', key: `quiz:${quizId}`, target: { quizId } }),
   quizPerfect: (quizId: number): Award => ({ rule: 'quiz.perfect', key: `quiz:${quizId}`, target: { quizId } }),
+  /** Passing a course's exam, once per exam (a replaced exam can pay again). */
+  courseExamPassed: (quizId: number): Award => ({ rule: 'course_exam.passed', key: `quiz:${quizId}`, target: { quizId } }),
 };
 
 /** The start of today in APP_TIMEZONE: daily caps count XP from here, as practice streaks count days. */

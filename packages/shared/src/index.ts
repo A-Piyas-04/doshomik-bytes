@@ -29,12 +29,13 @@ export const MEDIA_STATUSES = ['uploading', 'processing', 'ready', 'failed'] as 
 
 export const CONTENT_STATUSES = ['draft', 'published', 'archived'] as const;
 /**
- * 'interactive' (something to try) and 'diagram' (a designed static explanation) are both one
- * self-contained HTML page, shown in a sandboxed web view (migration 010).
+ * 'interactive' (something to try), 'diagram' (a designed static explanation) and 'board' (a worked
+ * example on paper: annotated equation, numbers step by step, a check) are each one self-contained
+ * HTML page, shown in a sandboxed web view (migrations 010 and 012).
  */
-export const LEARN_ITEM_KINDS = ['video', 'image', 'text', 'interactive', 'diagram'] as const;
+export const LEARN_ITEM_KINDS = ['video', 'image', 'text', 'interactive', 'diagram', 'board'] as const;
 /** The learn item kinds whose content is an HTML page in `html`. */
-export const HTML_LEARN_ITEM_KINDS = ['interactive', 'diagram'] as const;
+export const HTML_LEARN_ITEM_KINDS = ['interactive', 'diagram', 'board'] as const;
 export const QUESTION_KINDS = ['mcq', 'short'] as const;
 
 // Practice tab (4 Dec 2026)
@@ -49,6 +50,20 @@ export const PRACTICE_RECENT_DAYS = 14;
 export const PRACTICE_RECENT_TOPICS = 5;
 /** GET /practice/questions?ids=: at most this many question ids. */
 export const PRACTICE_IDS_MAX = 20;
+
+// Exams (5 Dec 2026, migration 011)
+/**
+ * What a quiz tests: one concept (`topic`, optional), or a whole course (`course`, one exam per
+ * course). Not stored: a quiz with a course is a course exam.
+ */
+export const QUIZ_KINDS = ['concept', 'course'] as const;
+/** The share of right answers that passes a quiz or exam, when staff don't set one. */
+export const QUIZ_PASS_PERCENT_DEFAULT = 70;
+/** A timed exam's limit, in seconds: at least a minute, at most three hours. */
+export const QUIZ_TIME_LIMIT_MIN_SECONDS = 60;
+export const QUIZ_TIME_LIMIT_MAX_SECONDS = 3 * 60 * 60;
+/** How late an answer to a timed run is still accepted after its deadline (network and clock slack). */
+export const QUIZ_TIME_GRACE_SECONDS = 15;
 
 export const PAPER_STATUSES = ['saved', 'reading', 'completed'] as const;
 
@@ -92,6 +107,7 @@ export const XP_RULE_CODES = [
   'quiz.completed',
   'quiz.perfect',
   'staff.grant',
+  'course_exam.passed',
 ] as const;
 /** How a user got an alias. Level 0's alias is everyone's starting alias and has no row. */
 export const TITLE_SOURCES = ['level', 'staff'] as const;
@@ -119,6 +135,7 @@ export type QuestionKind = (typeof QUESTION_KINDS)[number];
 export type PracticeMode = (typeof PRACTICE_MODES)[number];
 export type AnswerFormat = (typeof ANSWER_FORMATS)[number];
 export type PracticeResult = (typeof PRACTICE_RESULTS)[number];
+export type QuizKind = (typeof QUIZ_KINDS)[number];
 export type PaperStatus = (typeof PAPER_STATUSES)[number];
 export type ContentLang = (typeof CONTENT_LANGS)[number];
 export type ReadingStep = (typeof READING_STEPS)[number];

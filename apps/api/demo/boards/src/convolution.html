@@ -1,0 +1,134 @@
+<!-- title: A convolution, by hand -->
+<style>
+/* Number grids for this board: pixels shaded by brightness, the kernel in teal, the output cell in gold. */
+.cv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin-top:10px}
+.cv .cvx{padding-bottom:30px;font:22px/1 var(--math);color:var(--text2)}
+.cv .lab{display:block;margin-bottom:4px;font:600 12px/1.2 var(--sans);color:var(--text3)}
+.cv .lab.k{color:var(--accent)}
+.cv .lab.g{color:var(--gold-text)}
+.g3{display:grid;grid-template-columns:repeat(3,30px);border:2px solid var(--edge);border-radius:3px;background:var(--paper)}
+.g3>i{display:flex;align-items:center;justify-content:center;height:28px;border:1px solid var(--hair);font:600 13px/1 var(--mono);font-style:normal;color:var(--text)}
+.g3.k{border-color:var(--accent)}
+.g3.k>i{color:var(--accent)}
+.g3.o{border-style:dashed;border-color:var(--hair)}
+.g3.o>i{border-style:dashed}
+.g3.o>i.hit{border:2.5px solid var(--gold);background:var(--mark);font-weight:700}
+.g3>i.d{background:var(--text);color:var(--paper)}
+.g3>i.b{background:var(--bg);color:var(--text)}
+[data-theme="dark"] .g3>i.d{background:var(--bg);color:var(--text)}
+[data-theme="dark"] .g3>i.b{background:var(--text);color:var(--bg)}
+.cv .rows{padding-bottom:2px;font:13px/30px var(--mono);color:var(--text2)}
+.note{display:block;margin-top:6px;font-size:14px;line-height:1.45;color:var(--text3)}
+.eq .brk{display:none;flex-basis:100%;height:0}
+@media (max-width:371px){.eq .brk{display:block}}
+@media (max-width:345px){.cv{column-gap:8px}.g3{grid-template-columns:repeat(3,26px)}.g3>i{font-size:12px}}
+</style>
+
+<p class="hook">A 28&nbsp;&times;&nbsp;28 grey photo is 784 numbers, each from 0 (black) to 255 (white). Where in them is an edge?</p>
+<p class="lede">A convolution finds it with a 3&nbsp;&times;&nbsp;3 grid of weights, the kernel, slid across the image.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq xs" role="math" aria-label="out at i, j equals the sum over m and n of k at m, n times x at i plus m, j plus n">
+    <span><span class="fn">out</span>(<span class="v">i</span>, <span class="v">j</span>)</span>
+    <span class="op">=</span>
+    <span class="brk"></span>
+    <span class="ann"><span style="height:1.3em"><span class="big">&Sigma;</span><sub class="v">m</sub> <span class="big">&Sigma;</span><sub class="v">n</sub></span><span class="br"></span><span class="l">add all 9</span></span>
+    <span class="ann"><span><span class="v">k</span>(<span class="v">m</span>, <span class="v">n</span>)</span><span class="br"></span><span class="l">weight</span></span>
+    <span class="op">&middot;</span>
+    <span class="ann"><span><span class="v">x</span>(<span class="v">i</span>+<span class="v">m</span>, <span class="v">j</span>+<span class="v">n</span>)</span><span class="br"></span><span class="l">pixel under it</span></span>
+  </div>
+  <dl class="where">
+    <dt>x</dt><dd>the image, one number per pixel</dd>
+    <dt>k</dt><dd>the kernel: 9 weights in a 3&nbsp;&times;&nbsp;3 grid</dd>
+    <dt>m, n</dt><dd>row and column inside the kernel, 0 to 2</dd>
+    <dt>i, j</dt><dd>where the kernel sits: one output cell</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <p style="margin-bottom:14px">Take the top-left 3&nbsp;&times;&nbsp;3 patch of a 5&nbsp;&times;&nbsp;5 grey image, and a kernel built to spot vertical edges.</p>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Lay the kernel on the patch</span>
+      <figure class="fig cv" role="img" aria-label="The patch: every row is 10, 10, 200, dark on the left and bright on the right. The kernel: every row is minus 1, 0, 1.">
+        <div><span class="lab">pixels</span><div class="g3"><i class="d">10</i><i class="d">10</i><i class="b">200</i><i class="d">10</i><i class="d">10</i><i class="b">200</i><i class="d">10</i><i class="d">10</i><i class="b">200</i></div></div>
+        <span class="cvx">&times;</span>
+        <div><span class="lab k">kernel</span><div class="g3 k"><i>&minus;1</i><i>0</i><i>1</i><i>&minus;1</i><i>0</i><i>1</i><i>&minus;1</i><i>0</i><i>1</i></div></div>
+      </figure>
+      <span class="note">Dark left, bright right: a vertical edge.</span>
+    </li>
+    <li>
+      <span class="say">Multiply each pixel by the weight on top of it</span>
+      <figure class="fig cv" role="img" aria-label="The nine products: every row is minus 10, 0, 200, from 10 times minus 1, 10 times 0 and 200 times 1.">
+        <div><span class="lab">products</span><div class="g3"><i>&minus;10</i><i>0</i><i>200</i><i>&minus;10</i><i>0</i><i>200</i><i>&minus;10</i><i>0</i><i>200</i></div></div>
+        <div class="rows">10&nbsp;&times;&nbsp;&minus;1 = &minus;10<br>10&nbsp;&times;&nbsp;0 = 0<br>200&nbsp;&times;&nbsp;1 = 200</div>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Add all nine: one cell of the output</span>
+      <span class="calc">&minus;10 + 0 + 200 = 190 <span class="dim">a row</span></span>
+      <span class="calc">190 + 190 + 190 = <b>570</b></span>
+      <figure class="fig cv" style="align-items:center" role="img" aria-label="The output grid is 3 by 3. Its top-left cell now holds 570; the other eight are still empty.">
+        <div><span class="lab g">output</span><div class="g3 o"><i class="hit">570</i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <span class="note" style="flex:1;min-width:100px;margin:16px 0 0">A big number: a strong edge right here.</span>
+      </figure>
+    </li>
+    <li>
+      <span class="say">Same kernel on a flat patch of 10s</span>
+      <span class="calc">&minus;10 + 0 + 10 = 0 <span class="dim">a row</span></span>
+      <span class="calc">0 + 0 + 0 = <b>0</b></span>
+      <span class="note">No change in brightness, so no response.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Size and sharing</h2>
+  <p style="margin-bottom:6px">The kernel moves <span class="math v">s</span> pixels at a time, the stride. Each place it fits gives one output cell.</p>
+  <div class="eq sm" role="math" aria-label="output size equals n minus k, over s, plus 1">
+    <span class="fn">size</span>
+    <span class="op">=</span>
+    <span class="frac">
+      <span class="ann over"><span><span class="v">n</span> &minus; <span class="v">k</span></span><span class="br"></span><span class="l">room to slide</span></span>
+      <span class="ann"><span class="v">s</span><span class="br"></span><span class="l">stride</span></span>
+    </span>
+    <span class="op">+</span>
+    <span>1</span>
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 236 138" style="max-width:290px" role="img" aria-label="One row of the 5 by 5 image. At stride 1 the 3-wide kernel fits in 3 places; at stride 2 it fits in 2 places.">
+      <path d="M2 30 v-5 h78 v5 M28 21 v-5 h78 v5 M54 12 v-5 h78 v5" class="line" style="stroke-width:2"/>
+      <rect x="2" y="36" width="130" height="26" rx="2" class="f-p o-ink"/>
+      <path d="M28 36 v26 M54 36 v26 M80 36 v26 M106 36 v26" class="grid"/>
+      <text x="146" y="44" class="t-a">stride 1</text>
+      <text x="146" y="60" class="t-b">3 places</text>
+      <path d="M2 100 v-5 h78 v5 M54 91 v-5 h78 v5" class="line" style="stroke-width:2"/>
+      <rect x="2" y="106" width="130" height="26" rx="2" class="f-p o-ink"/>
+      <path d="M28 106 v26 M54 106 v26 M80 106 v26 M106 106 v26" class="grid"/>
+      <text x="146" y="114" class="t-a">stride 2</text>
+      <text x="146" y="130" class="t-b">2 places</text>
+    </svg>
+    <figcaption>One row of the 5&nbsp;&times;&nbsp;5 image. Each bracket is a place the 3-wide kernel fits.</figcaption>
+  </figure>
+  <span class="calc">(5 &minus; 3) / 1 + 1 = <b>3</b> <span class="dim">&rarr; 3&nbsp;&times;&nbsp;3</span></span>
+  <span class="calc">(5 &minus; 3) / 2 + 1 = <b>2</b> <span class="dim">&rarr; 2&nbsp;&times;&nbsp;2</span></span>
+  <ul class="facts" style="margin-top:16px">
+    <li><span class="lhs m">9 + 1</span><p>One 3&nbsp;&times;&nbsp;3 filter is 9 weights and a bias, reused at every position.</p></li>
+    <li><span class="lhs m">784</span><p>One dense unit on a 28&nbsp;&times;&nbsp;28 image needs a weight for every pixel.</p></li>
+  </ul>
+  <p class="oneline">Lay the kernel on a patch, multiply, add, slide on. <span class="mark">The same 9 weights find the same pattern anywhere.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Same kernel, but the patch is mirrored: every row is 200, 10, 10. What is the sum?</p>
+  <div class="opts">
+    <button type="button" class="opt m" data-right>&minus;570</button>
+    <button type="button" class="opt m">570</button>
+    <button type="button" class="opt m">0</button>
+    <button type="button" class="opt m">&minus;190</button>
+  </div>
+  <p class="why"><b class="verdict"></b><span class="math">&minus;200 + 0 + 10 = &minus;190</span> a row, and three rows make &minus;570. Same edge strength; the sign says the bright side is now on the left.</p>
+</section>

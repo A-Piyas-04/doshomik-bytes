@@ -1,4 +1,4 @@
-import { PRACTICE_IDS_MAX, PRACTICE_MODES, PRACTICE_RESULTS } from '@doshomik/shared';
+import { PRACTICE_IDS_MAX, PRACTICE_MODES, PRACTICE_RESULTS, QUIZ_KINDS } from '@doshomik/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { pageQuery } from '../../lib/pagination';
@@ -67,10 +67,19 @@ export const practiceRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/me/practice/stats', async (request) => practice.getStats(request.auth.userId));
 
-  app.get('/quizzes', { schema: { querystring: pageQuery.extend({ topic: slug.optional(), field: slug.optional() }) } }, async (request) => {
-    const { topic, field, ...page } = request.query;
-    return practice.listQuizzes(request.auth.userId, { topic, field }, page);
-  });
+  // Concept quizzes and course exams. kind: one of the two; course: that course's exam.
+  app.get(
+    '/quizzes',
+    {
+      schema: {
+        querystring: pageQuery.extend({ kind: z.enum(QUIZ_KINDS).optional(), topic: slug.optional(), field: slug.optional(), course: publicId.optional() }),
+      },
+    },
+    async (request) => {
+      const { kind, topic, field, course, ...page } = request.query;
+      return practice.listQuizzes(request.auth.userId, { kind, topic, field, course }, page);
+    },
+  );
 
   app.get('/quizzes/:id', { schema: { params: idParams } }, async (request) => practice.getQuiz(request.auth.userId, request.params.id));
 

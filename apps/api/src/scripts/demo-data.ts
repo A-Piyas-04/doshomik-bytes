@@ -1,16 +1,24 @@
-// Demo Learn content (docs/prototype-2-implementation-notes.md §2.13): the HTML lessons in
-// apps/api/demo/artifacts and the courses that weave them together with the generated lesson
-// videos (apps/api/demo/media, made by `pnpm demo:generate`) and the starter notes in seed-data.ts.
+// Demo Learn content (docs/prototype-2-implementation-notes.md §2.13, §2.18): the HTML lessons in
+// apps/api/demo/artifacts (interactives, diagrams and worked-example boards) and the courses that
+// weave them together with the lesson videos (apps/api/demo/media and demo/library).
 // `seedDemoContent` puts it into a database. Never seeded in production.
 
-/** An interactive or diagram lesson: its page is `demo/artifacts/<file>.html`. */
+/** An HTML lesson: its page is `demo/artifacts/<file>.html`. */
 export interface DemoHtmlLesson {
   file: string;
-  kind: 'interactive' | 'diagram';
+  kind: 'interactive' | 'diagram' | 'board';
   topic: string;
   title: string;
-  /** Shown above the page: what to try, or what the figure explains. */
+  /**
+   * What the lesson is, for lists and search. Shown above an interactive or diagram page as what to
+   * try or look for; a board opens with its own question, so the app doesn't repeat it there.
+   */
   body: string;
+  /**
+   * A board that replaces a text note: the note's title. The seed turns that note into this board
+   * in place (same row, so course steps, completions and "Learn first" links keep pointing at it).
+   */
+  replaces?: string;
 }
 
 /**
@@ -43,35 +51,6 @@ export const demoTopics: { field: string; name: string; summary: string }[] = [
   { field: 'LLMs', name: 'Retrieval-augmented generation', summary: 'Finding relevant passages and putting them in the prompt, so answers come from real sources.' },
   { field: 'LLMs', name: 'AI agents', summary: 'A language model in a loop with tools: it thinks, acts, observes the result and repeats.' },
   { field: 'LLMs', name: 'Mixture of experts', summary: 'Layers of many expert networks where a router sends each token to only a few of them.' },
-];
-
-/** Short text lessons the demo courses use, added when missing and kept up to date (matched by title). */
-export const demoNotes: { topic: string; title: string; body: string }[] = [
-  {
-    topic: 'Logistic regression',
-    title: 'Logistic regression, in short',
-    body: 'Multiply each feature by a weight, add a bias, and pass the total through the sigmoid: 1 / (1 + e^−z). The result is a probability between 0 and 1. Above 0.5 the model picks the positive class, so the decision boundary is where the weighted sum is 0. Training adjusts the weights to make the probabilities match the true labels (it minimises cross-entropy).',
-  },
-  {
-    topic: 'Support vector machines',
-    title: 'Support vector machines, in short',
-    body: 'Of all the lines that separate two classes, an SVM picks the one with the widest margin: the widest empty street between them. Only the points on the edge of the street, the support vectors, decide where it goes. A kernel lets the boundary curve by comparing points as if they were mapped into more dimensions. SVMs do well with few examples and many features.',
-  },
-  {
-    topic: 'Random forests',
-    title: 'Random forests, in short',
-    body: 'Train many decision trees (often 100 to 500). Each tree sees a random sample of the rows, drawn with replacement, and at every split it may only use a few randomly chosen features. To predict, the trees vote (or average, for numbers). Single trees overfit in different ways, so their errors cancel out in the vote. Random forests need little tuning and are a strong first choice for table data.',
-  },
-  {
-    topic: 'Naive Bayes',
-    title: 'Naive Bayes, in short',
-    body: 'Count how often each word appears in each class, for example spam and normal mail. For a new message, multiply the class’s base rate by the chance of each word given that class, and pick the class with the bigger result. It is “naive” because it treats words as independent, which is rarely true, yet it trains in one pass over the data and works well for text.',
-  },
-  {
-    topic: 'Principal component analysis',
-    title: 'PCA, in short',
-    body: 'Centre the data, then find the direction in which it varies most: the first principal component. The second is the direction of the next largest variation, at right angles to the first, and so on. Keeping only the first few components describes each example with far fewer numbers while keeping most of the variation. It is used to speed up models and to plot high-dimensional data in 2D.',
-  },
 ];
 
 export const demoHtmlLessons: DemoHtmlLesson[] = [
@@ -173,17 +152,33 @@ export const demoHtmlLessons: DemoHtmlLesson[] = [
     title: 'Pre-training and fine-tuning, side by side',
     body: 'Two stages: a huge, costly one that learns language, and a small, cheap one that learns your task.',
   },
+  // Worked-example boards (demo/boards): every former text note, plus loss functions.
+  { file: 'board-softmax', kind: 'board', topic: 'Softmax', title: 'Softmax, step by step', replaces: 'Softmax, step by step', body: 'Three scores become three chances that add up to 1: raise e to each, add them up, divide.' },
+  { file: 'board-gradient-descent', kind: 'board', topic: 'Gradient descent', title: 'Gradient descent, step by step', replaces: 'Gradient descent in one minute', body: 'Feel the slope, step against it, repeat: the update rule worked on a real curve, and what the learning rate does.' },
+  { file: 'board-loss', kind: 'board', topic: 'Loss functions', title: 'Loss functions, worked through', body: 'Mean squared error and cross-entropy worked by hand, and why a confident wrong answer costs the most.' },
+  { file: 'board-overfitting', kind: 'board', topic: 'Overfitting and regularisation', title: 'Overfitting, measured', replaces: 'Overfitting, and how to spot it', body: 'The gap between training and validation loss, the epoch to stop at, and the numbers behind weight decay and dropout.' },
+  { file: 'board-forward-pass', kind: 'board', topic: 'Neural networks', title: 'A forward pass, by hand', replaces: 'Neural networks as stacked functions', body: 'A tiny network worked from input to answer: weighted sums, ReLU, and why the bends matter.' },
+  { file: 'board-backpropagation', kind: 'board', topic: 'Backpropagation', title: 'Backpropagation, by hand', replaces: 'How backpropagation works', body: 'The chain rule on one neuron with real numbers: forward, backward, then one update that cuts the loss.' },
+  { file: 'board-residual', kind: 'board', topic: 'Residual connections', title: 'Residual connections, in numbers', replaces: 'Why residual connections help', body: 'Why a gradient fades through a plain deep stack, and how the shortcut y = F(x) + x keeps it alive.' },
+  { file: 'board-convolution', kind: 'board', topic: 'Convolutional neural networks', title: 'A convolution, by hand', replaces: 'Convolutions by hand', body: 'One 3×3 filter on a patch of pixels, multiplied and summed, and the size of the map it makes.' },
+  { file: 'board-attention', kind: 'board', topic: 'Attention mechanism', title: 'Attention, worked through', replaces: 'What attention does', body: 'One word’s query against three keys: scale, softmax, then a weighted mix of the values.' },
+  { file: 'board-positional-encoding', kind: 'board', topic: 'Positional encoding', title: 'Positional encoding, worked through', replaces: 'Positional encoding in plain words', body: 'The sine and cosine formula worked for the first positions, and how it makes one word look different in each place.' },
+  { file: 'board-tokens', kind: 'board', topic: 'Tokenisation', title: 'Tokens, counted', replaces: 'What a token is', body: 'How text splits into tokens, the rules of thumb for counting them, and what they cost.' },
+  { file: 'board-word-vectors', kind: 'board', topic: 'Word embeddings', title: 'Word vectors, worked through', replaces: 'Word vectors and analogies', body: 'Cosine similarity by hand, and king minus man plus woman landing on queen.' },
+  { file: 'board-pretraining', kind: 'board', topic: 'Pre-training and fine-tuning', title: 'Pre-training and fine-tuning, in numbers', replaces: 'Pre-training, then fine-tuning', body: 'The next-token loss worked through, and the scale of the two training stages side by side.' },
+  { file: 'board-logistic-regression', kind: 'board', topic: 'Logistic regression', title: 'Logistic regression, by hand', replaces: 'Logistic regression, in short', body: 'One email through a weighted sum and the sigmoid: a probability, a decision and its loss.' },
+  { file: 'board-svm', kind: 'board', topic: 'Support vector machines', title: 'Support vector machines, by hand', replaces: 'Support vector machines, in short', body: 'The margin 2 / ‖w‖ worked out, which points break the rule, and how a kernel lets the boundary bend.' },
+  { file: 'board-random-forest', kind: 'board', topic: 'Random forests', title: 'Random forests, in numbers', replaces: 'Random forests, in short', body: 'Why each tree sees about 63% of the rows, how many features a split gets, and how much a vote helps.' },
+  { file: 'board-naive-bayes', kind: 'board', topic: 'Naive Bayes', title: 'Naive Bayes, by hand', replaces: 'Naive Bayes, in short', body: 'A message scored as spam or not: base rates times word chances, normalised, and the fix for unseen words.' },
+  { file: 'board-pca', kind: 'board', topic: 'Principal component analysis', title: 'PCA, worked through', replaces: 'PCA, in short', body: 'Centre a few points, find the direction they spread along most, and keep one number instead of two.' },
 ];
 
-/**
- * A course step: `video:<slug>` (a generated video, see demo/videos.mts), `html:<file>` (a lesson
- * above) or `note:<title>` (a starter text lesson from seed-data.ts).
- */
-export type DemoStep = `video:${string}` | `html:${string}` | `note:${string}`;
+/** A course step: `video:<slug>` (a lesson video in a manifest) or `html:<file>` (a lesson above). */
+export type DemoStep = `video:${string}` | `html:${string}`;
 
 export interface DemoCourse {
   title: string;
-  /** The starter course (seed-data.ts) this one upgrades, when its title changed. */
+  /** The title this course had before, when it changed; the seed renames that course. */
   replaces?: string;
   field: string;
   description: string;
@@ -191,79 +186,84 @@ export interface DemoCourse {
 }
 
 /**
- * Every learn area gets a course, and every course mixes videos, something to try or study, and
- * the short notes. Three upgrade the starter courses; two are new.
+ * The courses, rebuilt on 5 Dec 2026 (owner: no text steps; quick, visual, with a hook). A course is
+ * a run of chapters, one idea each, and the app heads a chapter wherever the concept changes. A
+ * chapter goes: watch (the video), work it through (the board), then try it or see it whole (the
+ * interactive or diagram). No step is plain text.
  */
 export const demoCourses: DemoCourse[] = [
   {
     title: 'ML fundamentals: how models learn',
     replaces: 'ML fundamentals in four lessons',
     field: 'ML fundamentals',
-    description: 'The training loop, gradient descent, softmax and overfitting. Each idea gets a short video and something to try or study.',
+    description: 'Five chapters on how a model learns: from examples, by measuring its mistakes, by gradient descent, with softmax for its answers, and without overfitting. Each one: watch, work it through, try it.',
     steps: [
       'video:rules-or-examples',
       'video:loss-functions-measuring-mistakes',
-      'html:diagram-training-loop',
+      'html:board-loss',
       'video:gradient-descent-one-step-at-a-time',
+      'html:board-gradient-descent',
       'html:interactive-gradient-descent',
-      'note:Gradient descent in one minute',
+      'html:diagram-training-loop',
       'video:softmax-scores-to-probabilities',
+      'html:board-softmax',
       'html:interactive-softmax-temperature',
-      'note:Softmax, step by step',
       'video:train-validation-test',
       'video:overfitting-in-two-curves',
+      'html:board-overfitting',
       'html:diagram-overfitting-field-guide',
-      'note:Overfitting, and how to spot it',
     ],
   },
   {
     title: 'Neural networks, visually',
     field: 'Deep learning',
-    description: 'What one neuron computes, why activations matter, how backpropagation trains the whole network, and the shortcuts that keep deep ones trainable.',
+    description: 'Build a neuron, run a network by hand, then see how backpropagation trains it and the shortcuts that keep deep ones learning.',
     steps: [
       'video:what-a-neuron-computes',
       'html:interactive-build-a-neuron',
       'video:layers-and-the-forward-pass',
+      'html:board-forward-pass',
       'video:activation-functions-compared',
-      'note:Neural networks as stacked functions',
       'video:backpropagation-and-the-chain-rule',
-      'note:How backpropagation works',
+      'html:board-backpropagation',
       'html:diagram-training-loop',
       'video:why-deep-networks-need-shortcuts',
-      'note:Why residual connections help',
+      'html:board-residual',
       'video:dropout',
+      'html:board-overfitting',
     ],
   },
   {
     title: 'How vision models see',
     field: 'Computer vision',
-    description: 'From a single convolution to a full network, and the residual connections behind most vision models.',
+    description: 'Pixels as numbers, a convolution worked by hand, a full network from pixels to label, and the shortcuts behind most vision models.',
     steps: [
       'video:images-as-numbers',
       'video:how-a-convolution-slides',
+      'html:board-convolution',
       'html:interactive-convolution-explorer',
-      'note:Convolutions by hand',
       'html:diagram-cnn-pipeline',
       'video:feature-hierarchy',
       'video:why-deep-networks-need-shortcuts',
-      'note:Why residual connections help',
+      'html:board-residual',
       'html:diagram-overfitting-field-guide',
     ],
   },
   {
     title: 'Foundations for reading Transformer papers',
     field: 'Transformers',
-    description: 'Softmax, attention and positional encoding: what the Transformer paper assumes you know, with a working attention head and the whole block drawn out.',
+    description: 'Softmax, attention and positional encoding, each worked by hand, then the whole Transformer block: what the paper assumes you know.',
     steps: [
       'video:softmax-scores-to-probabilities',
-      'note:Softmax, step by step',
+      'html:board-softmax',
+      'html:interactive-softmax-temperature',
       'video:attention-in-one-picture',
       'video:queries-keys-values',
-      'html:diagram-attention-head',
+      'html:board-attention',
       'html:interactive-who-attends-to-whom',
-      'note:What attention does',
+      'html:diagram-attention-head',
       'video:positional-encoding-where-is-each-word',
-      'note:Positional encoding in plain words',
+      'html:board-positional-encoding',
       'html:diagram-transformer-block',
     ],
   },
@@ -271,66 +271,65 @@ export const demoCourses: DemoCourse[] = [
     // The videos are lesson cuts of styled reels 11–15 (demo/library/styled/course).
     title: 'The classic ML toolbox',
     field: 'ML fundamentals',
-    description: 'Five models every beginner should know, one short video each: logistic regression, support vector machines, random forests, naive Bayes and PCA.',
+    description: 'Five models every beginner should know, one chapter each: logistic regression, support vector machines, random forests, naive Bayes and PCA, each with a short video and a worked example.',
     steps: [
       'video:logistic-regression',
+      'html:board-logistic-regression',
       'html:interactive-logistic-regression',
-      'note:Logistic regression, in short',
       'video:support-vector-machines',
-      'note:Support vector machines, in short',
+      'html:board-svm',
       'video:random-forests',
+      'html:board-random-forest',
       'html:diagram-random-forest-vote',
-      'note:Random forests, in short',
       'video:naive-bayes',
-      'note:Naive Bayes, in short',
+      'html:board-naive-bayes',
       'video:principal-component-analysis',
-      'note:PCA, in short',
+      'html:board-pca',
     ],
   },
   {
     title: 'How language models read text',
     field: 'LLMs',
-    description: 'From a sentence to tokens to vectors, and the two training stages behind every large language model.',
+    description: 'From a sentence to tokens to vectors, word meaning as geometry, and the two training stages behind every large language model.',
     steps: [
       'video:how-text-becomes-tokens',
-      'note:What a token is',
+      'html:board-tokens',
       'html:diagram-text-to-vectors',
-      'video:next-token-prediction',
       'video:words-as-points-in-space',
-      'note:Word vectors and analogies',
+      'html:board-word-vectors',
       'html:diagram-pretrain-finetune',
-      'note:Pre-training, then fine-tuning',
-      'video:instruction-tuning-and-rlhf',
+      'html:board-pretraining',
     ],
   },
   {
-    // The ten archive lectures picked as course lessons (demo/library/lectures/course), each with
-    // something to try or study and a note, as every course has.
+    // Ten chapters, one idea each, mostly built on the archive lectures (demo/library/lectures).
     title: 'AI from zero: ten ideas to start with',
     field: 'ML fundamentals',
-    description: 'Ten one-minute lectures, from how a machine learns at all to how a chatbot writes its answers. Start here if you are new.',
+    description: 'Ten one-minute ideas, from how a machine learns at all to how a language model reads your words. Each chapter: watch, work it through, try it. Start here if you are new.',
     steps: [
       'video:rules-or-examples',
       'video:loss-functions-measuring-mistakes',
+      'html:board-loss',
+      'video:gradient-descent-one-step-at-a-time',
       'html:interactive-gradient-descent',
-      'video:train-validation-test',
-      'html:diagram-overfitting-field-guide',
       'video:layers-and-the-forward-pass',
+      'html:board-forward-pass',
       'html:interactive-build-a-neuron',
-      'note:Neural networks as stacked functions',
+      'video:train-validation-test',
       'video:dropout',
-      'note:Overfitting, and how to spot it',
+      'html:diagram-overfitting-field-guide',
       'video:images-as-numbers',
       'video:feature-hierarchy',
       'html:diagram-cnn-pipeline',
+      'video:softmax-scores-to-probabilities',
+      'html:board-softmax',
       'video:queries-keys-values',
+      'html:board-attention',
       'html:interactive-who-attends-to-whom',
-      'note:What attention does',
-      'video:next-token-prediction',
-      'note:What a token is',
-      'video:instruction-tuning-and-rlhf',
+      'video:how-text-becomes-tokens',
+      'html:board-tokens',
       'html:diagram-pretrain-finetune',
-      'note:Pre-training, then fine-tuning',
+      'html:board-pretraining',
     ],
   },
 ];

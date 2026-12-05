@@ -1,0 +1,99 @@
+<!-- title: Overfitting, measured -->
+<p class="hook">Training loss is 0.12 and still falling. Is the model getting better?</p>
+<p class="lede">Not always. Only data the model has never trained on can tell you.</p>
+
+<section class="part">
+  <h2><span>01</span>The rule</h2>
+  <div class="eq" role="math" aria-label="gap equals validation loss minus training loss">
+    <span class="fn">gap</span>
+    <span class="op">=</span>
+    <span class="ann"><span><span class="v">L</span><sub style="margin-left:.1em">val</sub></span><span class="br"></span><span class="l">unseen data</span></span>
+    <span class="op">&minus;</span>
+    <span class="ann"><span><span class="v">L</span><sub style="margin-left:.1em">train</sub></span><span class="br"></span><span class="l">data it trains on</span></span>
+  </div>
+  <dl class="where">
+    <dt>L<sub style="font-style:normal;margin-left:.08em">val</sub></dt><dd>loss on validation data, which the model never trains on</dd>
+    <dt>L<sub style="font-style:normal;margin-left:.08em">train</sub></dt><dd>loss on the training data</dd>
+    <dt class="up">gap</dt><dd>small and steady: still learning. Growing while <span class="math"><span class="v">L</span><sub style="margin-left:.1em">val</sub></span> rises: <span class="bad">overfitting</span>.</dd>
+  </dl>
+</section>
+
+<section class="part">
+  <h2><span>02</span>Work it through</h2>
+  <ol class="steps" data-steps id="work">
+    <li>
+      <span class="say">Split 10,000 examples 70 / 15 / 15</span>
+      <figure class="fig">
+        <svg viewBox="0 0 282 64" role="img" aria-label="A bar split into training 7,000, validation 1,500 and test 1,500 examples">
+          <rect x="1" y="2" width="196" height="24" class="f-a"/>
+          <rect x="197" y="2" width="42" height="24" class="f-w o-a"/>
+          <rect x="239" y="2" width="42" height="24" class="f-p o-ink"/>
+          <text x="99" y="45" text-anchor="middle" class="t-b">train</text>
+          <text x="99" y="60" text-anchor="middle" class="t-m">7,000</text>
+          <text x="218" y="45" text-anchor="middle" class="t-b">val</text>
+          <text x="218" y="60" text-anchor="middle" class="t-m">1,500</text>
+          <text x="260" y="45" text-anchor="middle" class="t-b">test</text>
+          <text x="260" y="60" text-anchor="middle" class="t-m">1,500</text>
+        </svg>
+      </figure>
+      <span class="calc">10,000 &times; 0.70 = <b>7,000</b></span>
+      <span class="calc" style="margin-top:0">10,000 &times; 0.15 = <b>1,500</b> twice</span>
+      <span class="calc note">Test data is opened once, at the end.</span>
+    </li>
+    <li>
+      <span class="say">Track both losses and the gap</span>
+      <table class="tbl" aria-label="Training and validation loss by epoch">
+        <tr><th>epoch</th><th>train</th><th>val</th><th>gap</th></tr>
+        <tr><td>1</td><td>0.95</td><td>0.97</td><td>0.02</td></tr>
+        <tr><td>5</td><td>0.62</td><td>0.66</td><td>0.04</td></tr>
+        <tr><td>10</td><td>0.35</td><td>0.45</td><td>0.10</td></tr>
+        <tr><td>15</td><td>0.20</td><td class="bad">0.48</td><td class="bad">0.28</td></tr>
+        <tr><td>20</td><td>0.12</td><td class="bad">0.52</td><td class="bad">0.40</td></tr>
+      </table>
+    </li>
+    <li>
+      <span class="say">Epoch 10 to 20: validation turns up</span>
+      <span class="calc">train 0.35 &rarr; <b>0.12</b> falling</span>
+      <span class="calc" style="margin-top:0">val&nbsp;&nbsp; 0.45 &rarr; <b class="bad">0.52</b> rising</span>
+      <span class="calc note">It is memorising the training set.</span>
+    </li>
+    <li>
+      <span class="say">Keep the best validation epoch</span>
+      <span class="calc">val 0.45 at <span class="boxed">epoch 10</span></span>
+      <span class="calc note">Stopping there is called early stopping.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="part" data-after="work">
+  <h2><span>03</span>Two fixes, in numbers</h2>
+  <p><b>Weight decay</b> adds a cost for big weights.</p>
+  <div class="eq sm" role="math" aria-label="L total equals L data plus lambda times the sum of w squared">
+    <span><span class="v">L</span><sub style="margin-left:.1em">total</sub></span>
+    <span class="op">=</span>
+    <span><span class="v">L</span><sub style="margin-left:.1em">data</sub></span>
+    <span class="op">+</span>
+    <span class="ann"><span><span class="v">&lambda;</span><span class="lim"><span class="big">&Sigma;</span></span><span class="v">w</span><sup>2</sup></span><span class="br"></span><span class="l">the penalty</span></span>
+  </div>
+  <span class="calc">w = [3, &minus;4, 0.5], &lambda; = 0.01</span>
+  <span class="calc" style="margin-top:0">&Sigma;w<sup>2</sup> = 9 + 16 + 0.25 = 25.25</span>
+  <span class="calc" style="margin-top:0">0.01 &times; 25.25 = <b>0.2525</b> added</span>
+  <p style="margin-top:18px"><b>Dropout</b> keeps each output with chance 0.8 and scales a kept one by <span class="math">1/0.8 = 1.25</span>.</p>
+  <span class="calc">kept:&nbsp;&nbsp;&nbsp; 2.0 &times; 1.25 = 2.5</span>
+  <span class="calc" style="margin-top:0">dropped: 0</span>
+  <span class="calc" style="margin-top:0">average: 0.8 &times; 2.5 + 0.2 &times; 0 = <b>2.0</b></span>
+  <span class="calc note">The scaling keeps the average output the same.</span>
+  <p class="oneline">Judge a model on data it has not seen. <span class="mark">When validation loss turns up while training loss falls, it has started to memorise.</span></p>
+</section>
+
+<section class="part check" data-after="work">
+  <h2><span>04</span>Check yourself</h2>
+  <p class="q">Training loss is 0.05 and validation loss is 0.90. What is happening?</p>
+  <div class="opts col">
+    <button type="button" class="opt" data-right>Overfitting</button>
+    <button type="button" class="opt">Underfitting</button>
+    <button type="button" class="opt">A good fit</button>
+    <button type="button" class="opt">The learning rate is too small</button>
+  </div>
+  <p class="why"><b class="verdict"></b>The gap is <span class="math">0.90 &minus; 0.05 = 0.85</span>. The model fits its training data almost perfectly but fails on new data.</p>
+</section>

@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { translate } from '@/i18n';
 import { success, warning } from '@/lib/haptics';
 import { toast } from '@/ui/Toast';
-import { api } from './client';
+import { api, ApiError } from './client';
 import { useCursorList } from './paging';
 import { keys, queryClient } from './query';
 import type {
@@ -18,7 +18,9 @@ import type {
   PracticeTopic,
   Question,
   Quiz,
+  QuizAttempt,
   QuizDetail,
+  QuizFilter,
   QuizRun,
   QuizRunResult,
   SearchResults,
@@ -143,7 +145,11 @@ export function useOutsideCourseDone(courseId: string) {
 
 // ---------- Practice ----------
 
-export const useQuizzes = (filter: { field?: string; topic?: string }) => useCursorList<Quiz>(keys.quizzes(filter), '/quizzes', filter);
+/** Concept exams and course exams, newest first: `kind` picks one of the two. */
+export const useQuizzes = (filter: QuizFilter) => useCursorList<Quiz>(keys.quizzes(filter), '/quizzes', { ...filter });
+
+/** The viewer's finished runs of one quiz or exam, newest first. */
+export const useQuizAttempts = (quiz: string) => useCursorList<QuizAttempt>(keys.quizAttempts(quiz), '/me/quiz-attempts', { quiz }, { limit: 10 });
 
 export function useQuiz(id: string | undefined) {
   return useQuery({ queryKey: keys.quiz(id ?? ''), queryFn: ({ signal }) => api.get<QuizDetail>(`/quizzes/${id}`, undefined, signal), enabled: !!id });
@@ -172,9 +178,12 @@ export function useAnswer() {
   return useMutation({
     mutationFn: ({ questionId, answer, quizRun }: { questionId: string; answer: string; quizRun?: string }) =>
       api.post<AnswerResult>(`/practice/questions/${questionId}/answer`, quizRun ? { answer, quiz_attempt: quizRun } : { answer }),
-    onSuccess: (result) => {
-      if (result.correct) success();
-      else warning();
+    onSuccess: (result, { quizRun }) => {
+      // An exam keeps right and wrong for its results, so its answers don't buzz either.
+      if (!quizRun) {
+        if (result.correct) success();
+        else warning();
+      }
       // Answer XP shows in the session itself; only a level-up needs the global reaction.
       if (result.xp?.level_up) onXpGain(result.xp);
       else if (result.xp?.awarded) void queryClient.invalidateQueries({ queryKey: keys.myXp });
@@ -183,7 +192,10 @@ export function useAnswer() {
       void queryClient.invalidateQueries({ queryKey: ['practice', 'topics'] });
       void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'paper' && q.queryKey[2] === 'learn-first' });
     },
-    onError: failed,
+    // A timed exam that ran out isn't a failure to report: the session finishes the run instead.
+    onError: (error) => {
+      if (!(error instanceof ApiError && error.code === 'QUIZ_TIME_UP')) failed();
+    },
   });
 }
 
@@ -199,8 +211,10 @@ export function useFinishQuizRun() {
       if (result.xp.level_up) onXpGain(result.xp);
       else void queryClient.invalidateQueries({ queryKey: keys.myXp });
       void queryClient.invalidateQueries({ queryKey: keys.quiz(result.quiz_id) });
-      // Quiz lists carry your best run.
+      void queryClient.invalidateQueries({ queryKey: keys.quizAttempts(result.quiz_id) });
+      // Quiz lists and a course's exam carry your best run.
       void queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+      void queryClient.invalidateQueries({ queryKey: ['course'] });
     },
     onError: failed,
   });

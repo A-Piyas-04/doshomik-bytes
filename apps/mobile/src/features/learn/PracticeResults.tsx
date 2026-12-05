@@ -21,6 +21,7 @@ import { Tap } from '@/ui/Tap';
 import { useCountUp } from '@/ui/useCountUp';
 import { AreaGlyph } from '../fields';
 import { Emblem } from '../xp/Emblem';
+import { ScoreBar } from './exam';
 import type { SessionAnswer } from './PracticeSession';
 
 /** What the results say about a score: honest, never gushing, and always pointing somewhere next. */
@@ -37,6 +38,11 @@ function verdict(share: number): { head: MessageKey; body: MessageKey } {
  * fills from where the session began), the concepts worth revisiting (from the questions you
  * missed), and every answer, folded away until asked for. The footer leads with Review mistakes
  * when there are any, else Practise again.
+ *
+ * An exam (`run` is set) ends the same way, but says passed or not against the pass mark, draws
+ * the score against it (the tick on the bar), and opens every answer with its explanation, since
+ * the answers weren't checked one by one. Short of the pass mark with nothing missed to review
+ * (the clock ran out first), the lead action retakes the exam; a passed exam ends on Done.
  */
 export function PracticeResults({
   title,
@@ -58,14 +64,18 @@ export function PracticeResults({
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [showAll, setShowAll] = useState(false);
+  const exam = !!run;
+  const [showAll, setShowAll] = useState(exam);
   const correct = run ? run.correct_count : answers.filter((a) => a?.result.correct).length;
   const total = run ? run.question_count : questions.length;
   const review = Math.max(0, total - correct);
   const shown = useCountUp(correct, { from: 0, duration: 700, delay: 200 });
-  const { head, body } = verdict(total ? correct / total : 0);
+  const share = total ? correct / total : 0;
+  const { head, body } = verdict(share);
   const missed = questions.filter((_, i) => answers[i] && !answers[i]!.result.correct);
   const revisit = conceptsOf(missed);
+  // A passed exam ends on Done; retaking it is on the exam's page.
+  const again = run?.passed ? undefined : onAgain;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -73,20 +83,39 @@ export function PracticeResults({
       <ScrollView contentContainerStyle={styles.scroll}>
         <Animated.View entering={FadeIn.duration(220)} style={styles.score}>
           <AppText variant="label" weight="semibold" tone="textSecondary">
-            {t('practice.sessionComplete')}
+            {exam ? t('exam.complete') : t('practice.sessionComplete')}
           </AppText>
           <View style={styles.figure} accessible accessibilityLabel={t('practice.score', { c: correct, t: total })}>
             <AppText variant="stat">{shown}</AppText>
             <AppText variant="title" tone="textSecondary">{`/ ${total}`}</AppText>
           </View>
           <AppText variant="bodyStrong">{t('practice.tally', { right: correct, review })}</AppText>
-          <ProgressBar value={total ? correct / total : 0} from={0} delay={200} style={styles.scoreBar} />
-          <AppText variant="headline" accessibilityRole="header" style={styles.verdict}>
-            {t(head)}
-          </AppText>
-          <AppText variant="reading" tone="textSecondary">
-            {t(body)}
-          </AppText>
+          {run ? (
+            <>
+              <View style={styles.scoreBar}>
+                <ScoreBar share={share} passPercent={run.pass_percent} passed={run.passed} from={0} delay={200} />
+              </View>
+              <View style={styles.examVerdict}>
+                {run.passed ? <CheckCircle size={24} weight="fill" color={colors.accent} /> : null}
+                <AppText variant="headline" accessibilityRole="header" style={styles.flex}>
+                  {run.passed ? t('exam.resultPassed') : t('exam.resultNotPassed')}
+                </AppText>
+              </View>
+              <AppText variant="reading" tone="textSecondary">
+                {t(run.passed ? 'exam.resultPassedBody' : 'exam.resultNotPassedBody', { got: Math.round(share * 100), need: run.pass_percent })}
+              </AppText>
+            </>
+          ) : (
+            <>
+              <ProgressBar value={share} from={0} delay={200} style={styles.scoreBar} />
+              <AppText variant="headline" accessibilityRole="header" style={styles.verdict}>
+                {t(head)}
+              </AppText>
+              <AppText variant="reading" tone="textSecondary">
+                {t(body)}
+              </AppText>
+            </>
+          )}
         </Animated.View>
 
         <LevelLine sessionXp={sessionXp} startXp={startXp} />
@@ -128,7 +157,7 @@ export function PracticeResults({
                 {questions.map((question, i) => (
                   <View key={question.id}>
                     {i > 0 ? <Divider inset={space.lg + 22 + space.md} /> : null}
-                    <AnswerLine question={question} answer={answers[i] ?? null} />
+                    <AnswerLine question={question} answer={answers[i] ?? null} explain={exam} />
                   </View>
                 ))}
               </Raised>
@@ -140,15 +169,16 @@ export function PracticeResults({
         {missed.length ? (
           <Button
             size="lg"
+            kind="practice"
             label={t('practice.reviewMistakes')}
             icon={ArrowCounterClockwise}
             style={styles.flex}
             onPress={() => go.practiceSession({ ids: missed.map((q) => q.id) }, true)}
           />
-        ) : onAgain ? (
-          <Button size="lg" label={t('practice.again')} style={styles.flex} onPress={onAgain} />
+        ) : again ? (
+          <Button size="lg" kind="practice" label={exam ? t('exam.retake') : t('practice.again')} style={styles.flex} onPress={again} />
         ) : null}
-        <Button size="lg" label={t('common.done')} kind={missed.length || onAgain ? 'secondary' : 'primary'} style={styles.flex} onPress={() => router.back()} />
+        <Button size="lg" label={t('common.done')} kind={missed.length || again ? 'secondary' : 'practice'} style={styles.flex} onPress={() => router.back()} />
       </View>
     </View>
   );
@@ -213,8 +243,11 @@ function RevisitRow({ topic, missed }: { topic: TopicRef; missed: number }) {
   );
 }
 
-/** One question of the session: right, missed or skipped, what you said and, if missed, the answer. */
-function AnswerLine({ question, answer }: { question: Question; answer: SessionAnswer | null }) {
+/**
+ * One question of the session: right, missed or skipped, what you said and, if missed, the answer.
+ * `explain` adds why the answer is right under a miss (exams, where nothing was explained as you went).
+ */
+function AnswerLine({ question, answer, explain }: { question: Question; answer: SessionAnswer | null; explain?: boolean }) {
   const t = useT();
   const colors = useColors();
   const right = answer?.result.correct;
@@ -243,6 +276,11 @@ function AnswerLine({ question, answer }: { question: Question; answer: SessionA
             {`${t('practice.correctAnswer')}: ${answer.result.correct_answer}`}
           </AppText>
         ) : null}
+        {explain && answer && !right && answer.result.explanation ? (
+          <AppText variant="caption" tone="textSecondary">
+            {answer.result.explanation}
+          </AppText>
+        ) : null}
       </View>
     </View>
   );
@@ -257,6 +295,7 @@ const styles = StyleSheet.create({
   figure: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginTop: space.xs },
   scoreBar: { marginTop: space.sm, marginBottom: space.md },
   verdict: { marginTop: space.xs },
+  examVerdict: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
   level: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, marginTop: space.xxl },
   levelBody: { flex: 1, gap: space.sm },
   levelLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
