@@ -1,7 +1,7 @@
 {
   "project": {
     "name": "Doshomik",
-    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all eleven)",
+    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all thirteen)",
     "code": [
       "sql",
       "kysely"
@@ -2399,11 +2399,11 @@
       }
     },
     "learn_items": {
-      "purpose": "One row per short video, figure, text explanation, interactive lesson or diagram.",
+      "purpose": "One row per short video, figure, text explanation, interactive lesson, diagram or worked-example board.",
       "columns": {
-        "kind": "video (a *lesson*) · image · text · interactive · diagram (all *notes*). `interactive` and `diagram` are an HTML page in `html`",
-        "media_url": "An outside link. Either this or `media_id` is needed unless `kind` is `text`, `interactive` or `diagram`",
-        "html": "One self-contained HTML page (inline CSS, SVG and script, no network), up to 200,000 characters. Set exactly for `interactive` and `diagram` items; the app shows it in a sandboxed web view in the app's theme. Only the single item returns it, never a list",
+        "kind": "video (a *lesson*) · image · text · interactive · diagram · board (all *notes*). `interactive`, `diagram` and `board` are an HTML page in `html`",
+        "media_url": "An outside link. Either this or `media_id` is needed unless `kind` is `text`, `interactive`, `diagram` or `board`",
+        "html": "One self-contained HTML page (inline CSS, SVG and script, no network), up to 200,000 characters. Set exactly for `interactive`, `diagram` and `board` items; the app shows it in a sandboxed web view in the app's theme. Only the single item returns it, never a list",
         "media_id": "Uploaded media. The asset can't be deleted while an item uses it",
         "status": "draft → published → archived"
       },
@@ -2432,7 +2432,8 @@
                 "examples": {
                   "video": "a short video to watch",
                   "image": "a figure or diagram to look at",
-                  "text": "an explanation to read"
+                  "text": "an explanation to read",
+                  "board": "a worked example on a sheet of paper: the rule, real numbers step by step, a figure and a quick check"
                 }
               }
             }
@@ -2456,7 +2457,7 @@
                   "540": "nine minutes"
                 }
               },
-              "html": "The page of an `interactive` or `diagram` item: one HTML document with its own styles, drawings and script. NULL for every other kind, and the database insists on both halves of that."
+              "html": "The page of an `interactive`, `diagram` or `board` item: one HTML document with its own styles, drawings and script. NULL for every other kind, and the database insists on both halves of that."
             }
           },
           {
@@ -2546,6 +2547,28 @@
               "created_by": 7,
               "updated_by": 7,
               "updated_at": "2026-11-30T09:10:00Z",
+              "media_id": null,
+              "html": "<!doctype html><html lang=\"en\" data-theme=\"light\">…</html>"
+            }
+          },
+          {
+            "name": "A worked-example board",
+            "text": "For a step with no video or interactive: an opening question, the rule as an annotated equation, real numbers worked one step at a time, a figure and a one-tap check. Like a diagram, it is a whole page in `html` and needs no file.",
+            "values": {
+              "id": 1090,
+              "topic_id": 41,
+              "title": "One step of gradient descent, by hand",
+              "kind": "board",
+              "media_url": null,
+              "body": "Start at w = 3 with a learning rate of 0.1 and follow the numbers down the slope.",
+              "duration_seconds": null,
+              "created_at": "2026-12-05T10:30:00Z",
+              "public_id": "e5f60718-29ab-4c3d-8e4f-5a6b7c8d9e0f",
+              "status": "published",
+              "published_at": "2026-12-05T11:00:00Z",
+              "created_by": 7,
+              "updated_by": 7,
+              "updated_at": "2026-12-05T11:00:00Z",
               "media_id": null,
               "html": "<!doctype html><html lang=\"en\" data-theme=\"light\">…</html>"
             }
@@ -2776,7 +2799,10 @@
             }
           }
         ]
-      }
+      },
+      "notes": [
+        "A course can have one exam: a [[quizzes]] row with its `course_id`. Deleting the course deletes the exam and its runs."
+      ]
     },
     "course_items": {
       "purpose": "One row per step of a course.",
@@ -3200,7 +3226,8 @@
     "quizzes": {
       "purpose": "One row per named set of questions in a fixed order.",
       "notes": [
-        "Has no `published_at` or `updated_by`, unlike the other team content."
+        "Has no `published_at` or `updated_by`, unlike the other team content.",
+        "A quiz with a `course_id` is that course's exam, taken from the course page or from Practice; every other quiz is a concept quiz. At most one draft or published exam per course: archive the old one to replace it."
       ],
       "examples": {
         "intro": "One row per named set of practice questions in a fixed order. The questions themselves are not here: [[quiz_questions]] holds which ones and in what order, so the same question can sit in several quizzes.",
@@ -3222,7 +3249,33 @@
             "text": "A quiz's own question count, as the app shows it, counts only the **published** questions in it, so a draft question in the set is invisible and uncounted.",
             "columns": {
               "title": "What the set is called, up to 200 characters.",
-              "topic_id": "The [[topics]] row the quiz is filed under, which is also how it reaches a learn area and how a paper's \"Learn first\" list finds it. `NULL` for a mixed quiz, or after the topic was deleted; it then has no area chip."
+              "topic_id": "The [[topics]] row the quiz is filed under, which is also how it reaches a learn area and how a paper's \"Learn first\" list finds it. `NULL` for a mixed quiz, a course exam, or after the topic was deleted; it then has no area chip."
+            }
+          },
+          {
+            "name": "Concept quiz or course exam",
+            "text": "A quiz is either filed under a topic (or under nothing) as a concept quiz, or belongs to one course as its exam. The API refuses a quiz with both a topic and a course. Only one exam per course can be in draft or published at a time, so replacing an exam means archiving the old one first.",
+            "columns": {
+              "course_id": "The [[courses]] row this quiz is the exam for. `NULL` for a concept quiz. Deleting the course deletes the exam, and with it every run of it."
+            }
+          },
+          {
+            "name": "Passing and timing",
+            "columns": {
+              "pass_percent": {
+                "means": "The share of answers that must be right to pass, from 1 to 100. A run is judged against it when it is finished.",
+                "examples": {
+                  "60": "a gentler mark, for a long exam",
+                  "70": "the default: 7 of 10 right passes"
+                }
+              },
+              "time_limit_seconds": {
+                "means": "How long a run may take. `NULL` means no clock. Changing it never moves the deadline of a run already under way.",
+                "examples": {
+                  "600": "ten minutes",
+                  "1800": "half an hour"
+                }
+              }
             }
           },
           {
@@ -3260,7 +3313,27 @@
               "status": "published",
               "created_by": 7,
               "created_at": "2026-02-22T10:05:00Z",
-              "updated_at": "2026-02-22T11:00:00Z"
+              "updated_at": "2026-02-22T11:00:00Z",
+              "course_id": null,
+              "pass_percent": 70,
+              "time_limit_seconds": null
+            }
+          },
+          {
+            "name": "A timed course exam",
+            "text": "The exam of course 12: no topic, a 60% pass mark and twenty minutes on the clock. Passing it pays `course_exam.passed` once.",
+            "values": {
+              "id": 34,
+              "public_id": "9c5e2f71-3a04-4168-9d25-4e6f708192a3",
+              "title": "From gradient descent to backpropagation: course exam",
+              "topic_id": null,
+              "course_id": 12,
+              "pass_percent": 60,
+              "time_limit_seconds": 1200,
+              "status": "published",
+              "created_by": 7,
+              "created_at": "2026-12-05T09:00:00Z",
+              "updated_at": "2026-12-05T09:40:00Z"
             }
           },
           {
@@ -3274,7 +3347,10 @@
               "status": "draft",
               "created_by": 7,
               "created_at": "2026-03-04T09:20:00Z",
-              "updated_at": "2026-03-04T09:20:00Z"
+              "updated_at": "2026-03-04T09:20:00Z",
+              "course_id": null,
+              "pass_percent": 70,
+              "time_limit_seconds": null
             }
           },
           {
@@ -3288,7 +3364,10 @@
               "status": "archived",
               "created_by": null,
               "created_at": "2025-12-01T07:45:00Z",
-              "updated_at": "2026-01-30T16:12:00Z"
+              "updated_at": "2026-01-30T16:12:00Z",
+              "course_id": null,
+              "pass_percent": 70,
+              "time_limit_seconds": null
             }
           }
         ],
@@ -3315,8 +3394,28 @@
               "status": "published",
               "updated_at": "2026-02-22T11:00:00Z"
             }
+          },
+          {
+            "title": "A course exam is replaced",
+            "text": [
+              "Staff archive the old exam first: a second draft or published exam for the same course is refused.",
+              "Then they create the new one with the same `course_id`. Runs of the old exam stay, and so does the XP they paid."
+            ],
+            "steps": [
+              "published",
+              "archived"
+            ],
+            "values": {
+              "course_id": 12,
+              "status": "archived"
+            }
           }
         ]
+      },
+      "columns": {
+        "course_id": "Set for a course exam: the course this quiz examines. `NULL` for a concept quiz. The API never sets both this and `topic_id`. Deleting the course deletes its exam",
+        "pass_percent": "The share of right answers that passes, 1 to 100 (default 70). Every quiz has one, so concept quizzes pass or fail too",
+        "time_limit_seconds": "`NULL` = untimed; else 60 s to 3 h. A run copies it into its own `deadline_at` when it starts"
       }
     },
     "quiz_questions": {
@@ -5354,7 +5453,8 @@
                   "course.halfway": "Half of one of our courses reached",
                   "practice.answered": "Any practice answer, right or wrong",
                   "quiz.perfect": "Every answer in a quiz run right",
-                  "staff.grant": "An adjustment by the team"
+                  "staff.grant": "An adjustment by the team",
+                  "course_exam.passed": "A course exam passed, once per exam"
                 }
               },
               "name": "What the app shows in its \"ways to earn XP\" list, in English.",
@@ -5497,7 +5597,7 @@
                   "course:7": "a course: its halfway and completion bonuses, once each",
                   "question:2101": "the first right answer to a question",
                   "question_attempt:9001": "one practice answer: every answer has its own",
-                  "quiz:31": "a quiz finished, or aced, once each"
+                  "quiz:31": "a quiz finished, aced, or (for a course exam) passed, once each"
                 }
               }
             }
@@ -5509,7 +5609,7 @@
               "learn_item_id": "The [[learn_items]] row, for a finished lesson or note.",
               "course_id": "The [[courses]] row, for a course bonus (ours or a free outside one).",
               "question_id": "The [[questions]] row, for a practice answer or a first right answer.",
-              "quiz_id": "The [[quizzes]] row, for a finished or perfect quiz run."
+              "quiz_id": "The [[quizzes]] row, for a finished or perfect quiz run, or a passed course exam."
             },
             "table": {
               "head": [
@@ -5530,7 +5630,7 @@
                   "question_id"
                 ],
                 [
-                  "quiz.completed, quiz.perfect",
+                  "quiz.completed, quiz.perfect, course_exam.passed",
                   "quiz_id"
                 ],
                 [
@@ -5867,12 +5967,16 @@
         "finished_at": "NULL while the run is open",
         "question_count": "The quiz's published questions when the run was finished",
         "answered_count": "Questions answered in this run",
-        "correct_count": "Questions answered right. Unanswered ones count as wrong"
+        "correct_count": "Questions answered right. Unanswered ones count as wrong",
+        "deadline_at": "Fixed when a timed run starts (start + the quiz's limit). `NULL` for an untimed run",
+        "passed": "Judged at finish against the quiz's pass mark of that moment, then kept. `NULL` exactly while the run is open"
       },
       "notes": [
         "Answers arrive through the practice answer endpoint with the run's id, and land in [[question_attempts]] with `quiz_attempt_id`, once per question.",
         "Finishing scores the run on the server. It pays `quiz.completed` (every question answered) and `quiz.perfect` (all right), each once per quiz.",
-        "Runs left open for 7 days are deleted by the hourly cleanup; their answers stay as practice history."
+        "Runs left open for 7 days are deleted by the hourly cleanup; their answers stay as practice history.",
+        "A timed run refuses answers once `deadline_at` plus 15 seconds of grace has passed (`QUIZ_TIME_UP`). Finishing is always allowed, late or not.",
+        "Passing a course exam also pays `course_exam.passed`, once per exam."
       ],
       "examples": {
         "intro": "One row each time a reader takes a quiz, from the moment they start until they finish and see their score. Taking the same quiz again starts a new row.",
@@ -5894,12 +5998,32 @@
             }
           },
           {
+            "name": "The clock",
+            "text": "Only a timed quiz has one. The deadline is copied onto the run when it starts, so staff changing the limit never moves a run already under way.",
+            "columns": {
+              "deadline_at": "When time is up: the start plus the quiz's `time_limit_seconds`. NULL for an untimed quiz. Answers sent after it (plus 15 seconds for the network) are refused."
+            }
+          },
+          {
             "name": "The score",
             "text": "All three are NULL until the run is finished, and all three are set together. Answers are counted against the quiz's questions at that moment, so a question staff unpublished midway no longer counts.",
             "columns": {
               "question_count": "How many questions the quiz had.",
               "answered_count": "How many the reader answered.",
               "correct_count": "How many they got right."
+            }
+          },
+          {
+            "name": "Pass or fail",
+            "text": "Set when the score is, and NULL exactly while the run is open. It is judged against the quiz's `pass_percent` at that moment and then kept, so a later change to the pass mark doesn't rewrite old runs.",
+            "columns": {
+              "passed": {
+                "means": "Whether enough answers were right.",
+                "examples": {
+                  "true": "at or above the pass mark",
+                  "false": "below it"
+                }
+              }
             }
           }
         ],
@@ -5916,7 +6040,9 @@
               "finished_at": null,
               "question_count": null,
               "answered_count": null,
-              "correct_count": null
+              "correct_count": null,
+              "deadline_at": null,
+              "passed": null
             }
           },
           {
@@ -5930,7 +6056,9 @@
               "finished_at": "2026-12-02T08:15:44Z",
               "question_count": 5,
               "answered_count": 5,
-              "correct_count": 5
+              "correct_count": 5,
+              "deadline_at": null,
+              "passed": true
             }
           },
           {
@@ -5945,7 +6073,26 @@
               "finished_at": "2026-12-03T17:42:30Z",
               "question_count": 5,
               "answered_count": 3,
-              "correct_count": 2
+              "correct_count": 2,
+              "deadline_at": null,
+              "passed": false
+            }
+          },
+          {
+            "name": "A timed course exam, passed",
+            "text": "Twenty minutes on the clock, finished with time to spare. 14 of 20 is 70%, above the exam's 60% mark, so it passed and paid `course_exam.passed`.",
+            "values": {
+              "id": 80,
+              "public_id": "4c8e1b62-0f7a-4d93-a5b1-6e2d9f3c7a08",
+              "user_id": 302,
+              "quiz_id": 34,
+              "created_at": "2026-12-06T14:00:00Z",
+              "deadline_at": "2026-12-06T14:20:00Z",
+              "finished_at": "2026-12-06T14:17:12Z",
+              "question_count": 20,
+              "answered_count": 18,
+              "correct_count": 14,
+              "passed": true
             }
           }
         ],
@@ -5965,7 +6112,25 @@
               "finished_at": "2026-12-02T08:15:44Z",
               "question_count": 5,
               "answered_count": 5,
-              "correct_count": 5
+              "correct_count": 5,
+              "passed": true
+            }
+          },
+          {
+            "title": "Time runs out",
+            "text": [
+              "The reader is still answering when `deadline_at` passes. After 15 seconds of grace every further answer is refused with `QUIZ_TIME_UP`.",
+              "Finishing is still allowed: the questions left unanswered count as wrong, and `passed` is judged on what was answered in time."
+            ],
+            "steps": [
+              "started",
+              "time up",
+              "finished"
+            ],
+            "values": {
+              "deadline_at": "2026-12-06T14:20:00Z",
+              "finished_at": "2026-12-06T14:20:20Z",
+              "passed": false
             }
           }
         ]
@@ -6044,7 +6209,8 @@
     "xp_events_question_idx": "Deleting a question clears its awards' target without scanning the ledger",
     "xp_events_quiz_idx": "Deleting a quiz clears its awards' target without scanning the ledger",
     "quiz_attempts_user_idx": "A user's quiz runs, newest first",
-    "question_attempts_quiz_once": "One answer per question per quiz run; also counts a run's score"
+    "question_attempts_quiz_once": "One answer per question per quiz run; also counts a run's score",
+    "quizzes_one_exam_per_course": "At most one draft or published exam per course (archive the old one to replace it); also finds a course's exam"
   },
   "checks": {
     "blocks_check": "No self-block",
@@ -6078,7 +6244,11 @@
     "xp_events_one_target": "An award points at one thing at most",
     "quiz_attempts_result_set": "A run's score is set all at once, when it is finished",
     "quiz_attempts_result_valid": "Right ≤ answered ≤ questions",
-    "notifications_title_check": "An alias notification names its alias"
+    "notifications_title_check": "An alias notification names its alias",
+    "quizzes_pass_percent_range": "Pass marks run from 1% to 100%",
+    "quizzes_time_limit_range": "Time limits run from 1 minute to 3 hours",
+    "quiz_attempts_passed_set": "Pass or fail is set exactly when a run is finished",
+    "quiz_attempts_deadline_after_start": "A run's deadline comes after it started"
   },
   "joinExample": [
     "users",
@@ -6571,7 +6741,7 @@
     {
       "id": "migrations",
       "title": "Migrations",
-      "desc": "The ten SQL files and the rules for adding more",
+      "desc": "The thirteen SQL files and the rules for adding more",
       "sections": [
         {
           "table": {
@@ -6619,6 +6789,18 @@
               [
                 "`…009_outside-course-xp.sql`",
                 "Data only: an outside course pays 1 XP instead of 40, since finishing one is self-reported"
+              ],
+              [
+                "`…010_learn-html-lessons.sql`",
+                "HTML lessons: `interactive` and `diagram` learn items, whose page is stored in `learn_items.html`"
+              ],
+              [
+                "`…011_course-exams.sql`",
+                "Course exams: a quiz can belong to a course; every quiz gets a pass mark and an optional time limit; runs get a deadline and a pass or fail; one new XP rule, `course_exam.passed`"
+              ],
+              [
+                "`…012_learn-board-kind.sql`",
+                "A third HTML lesson kind, `board`: a worked example on a sheet of paper"
               ]
             ],
             "prose": [

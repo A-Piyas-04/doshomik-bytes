@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-12-04T18:28:23.752Z"
+    "readAt": "2026-12-07T09:51:24.819Z"
   },
   "tables": [
     {
@@ -907,7 +907,8 @@
             "image",
             "text",
             "interactive",
-            "diagram"
+            "diagram",
+            "board"
           ]
         },
         {
@@ -1043,11 +1044,11 @@
       "checks": [
         {
           "name": "learn_items_check",
-          "expr": "(kind = ANY (ARRAY['text'::text, 'interactive'::text, 'diagram'::text])) OR media_url IS NOT NULL OR media_id IS NOT NULL"
+          "expr": "(kind = ANY (ARRAY['text'::text, 'interactive'::text, 'diagram'::text, 'board'::text])) OR media_url IS NOT NULL OR media_id IS NOT NULL"
         },
         {
           "name": "learn_items_html_check",
-          "expr": "(kind = ANY (ARRAY['interactive'::text, 'diagram'::text])) = (html IS NOT NULL)"
+          "expr": "(kind = ANY (ARRAY['interactive'::text, 'diagram'::text, 'board'::text])) = (html IS NOT NULL)"
         },
         {
           "name": "learn_items_html_length",
@@ -1055,7 +1056,7 @@
         },
         {
           "name": "learn_items_kind_check",
-          "expr": "kind = ANY (ARRAY['video'::text, 'image'::text, 'text'::text, 'interactive'::text, 'diagram'::text])",
+          "expr": "kind = ANY (ARRAY['video'::text, 'image'::text, 'text'::text, 'interactive'::text, 'diagram'::text, 'board'::text])",
           "column": "kind"
         },
         {
@@ -2844,6 +2845,14 @@
         {
           "name": "correct_count",
           "type": "smallint"
+        },
+        {
+          "name": "deadline_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "passed",
+          "type": "boolean"
         }
       ],
       "primaryKey": [
@@ -2888,6 +2897,14 @@
         }
       ],
       "checks": [
+        {
+          "name": "quiz_attempts_deadline_after_start",
+          "expr": "deadline_at > created_at"
+        },
+        {
+          "name": "quiz_attempts_passed_set",
+          "expr": "(finished_at IS NULL) = (passed IS NULL)"
+        },
         {
           "name": "quiz_attempts_result_set",
           "expr": "num_nonnulls(finished_at, question_count, answered_count, correct_count) = ANY (ARRAY[0, 4])"
@@ -3004,6 +3021,20 @@
           "type": "timestamptz",
           "notNull": true,
           "default": "now()"
+        },
+        {
+          "name": "course_id",
+          "type": "bigint"
+        },
+        {
+          "name": "pass_percent",
+          "type": "smallint",
+          "notNull": true,
+          "default": "70"
+        },
+        {
+          "name": "time_limit_seconds",
+          "type": "integer"
         }
       ],
       "primaryKey": [
@@ -3015,6 +3046,17 @@
         ]
       ],
       "foreignKeys": [
+        {
+          "name": "quizzes_course_id_fkey",
+          "columns": [
+            "course_id"
+          ],
+          "table": "courses",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
         {
           "name": "quizzes_created_by_fkey",
           "columns": [
@@ -3038,12 +3080,29 @@
           "onDelete": "setnull"
         }
       ],
-      "indexes": [],
+      "indexes": [
+        {
+          "name": "quizzes_one_exam_per_course",
+          "columns": [
+            "course_id"
+          ],
+          "unique": true,
+          "where": "course_id IS NOT NULL AND status <> 'archived'::text"
+        }
+      ],
       "checks": [
+        {
+          "name": "quizzes_pass_percent_range",
+          "expr": "pass_percent >= 1 AND pass_percent <= 100"
+        },
         {
           "name": "quizzes_status_check",
           "expr": "status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])",
           "column": "status"
+        },
+        {
+          "name": "quizzes_time_limit_range",
+          "expr": "time_limit_seconds >= 60 AND time_limit_seconds <= 10800"
         }
       ]
     },
