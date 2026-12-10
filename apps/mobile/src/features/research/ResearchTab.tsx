@@ -1,5 +1,5 @@
 import { useScrollToTop } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
@@ -17,7 +17,7 @@ import { ResearchHome, type ScrollableHandle } from './ResearchHome';
  * right, then Research's page: your desk, reading paths, papers. Tapping the tab again scrolls to
  * the top.
  */
-export function ResearchTab() {
+export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -27,7 +27,9 @@ export function ResearchTab() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, leading ? styles.withLeading : null]}>
+        {/* Development only: the Research V1/V2 switch (features/research-v2). Absent otherwise. */}
+        {leading}
         <AppText variant="display" accessibilityRole="header" style={styles.title}>
           {t('tab.research')}
         </AppText>
@@ -44,4 +46,5 @@ const styles = StyleSheet.create({
   // search glyph's 44 dp target ends 10 dp from the edge, so the glyph lines up with the 16 dp edge.
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: layout.screenPadding, paddingRight: layout.screenPadding - 10, height: layout.headerHeight },
   title: { flex: 1 },
+  withLeading: { gap: 8 },
 });
