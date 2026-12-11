@@ -1,19 +1,30 @@
 // Seeds practice content that is built from what is already in the database: an exam for every
-// course, and a concept exam for every concept with enough questions. seed.ts runs the course
-// exams on its starter content (production too); demo-content.ts adds the demo question bank
-// first and then runs both. Safe to run again: the seed only fills courses and concepts that have
-// never had an exam, so staff edits to an exam, and an exam staff archived, are left alone.
+// course, a quiz after every chapter of a course, and a concept exam for every concept with enough
+// questions. seed.ts runs the course exams and chapter quizzes on its starter content (production
+// too); demo-content.ts adds the demo question bank first and then runs all three. Safe to run
+// again: the seed only fills courses, chapters and concepts that have never had one, so staff
+// edits, and quizzes staff archived, are left alone.
 
 import { sql } from 'kysely';
 import type { Db } from '../db';
+import { chaptersOf } from '../modules/learn/chapters';
 import type { SeedQuestion } from './seed-data';
 
 /** The most questions a seeded exam asks. */
 const EXAM_SIZE = 10;
 /** A concept needs this many published questions to get its own exam. */
 const CONCEPT_EXAM_MIN = 3;
-/** Seconds per question in a seeded course exam's time limit. Concept exams are untimed. */
+/** Seconds per question in a seeded course exam's time limit. Concept exams and chapter quizzes are untimed. */
 const SECONDS_PER_QUESTION = 60;
+/** The most questions a seeded chapter quiz asks: a short check, not an exam. */
+const CHAPTER_QUIZ_SIZE = 5;
+/** A chapter's concept needs this many published questions for the chapter to get a quiz. */
+const CHAPTER_QUIZ_MIN = 2;
+/**
+ * A seeded chapter quiz's pass mark. Chapters have 3 or 4 questions, and at the default 70% a
+ * 3-question quiz would need every answer right; 60% passes 2 of 3, 3 of 4 and 3 of 5.
+ */
+const CHAPTER_PASS_PERCENT = 60;
 
 /** Adds the questions whose prompt isn't in the database yet. Returns how many were added. */
 export async function addQuestions(trx: Db, questions: SeedQuestion[], adminId: number): Promise<number> {
@@ -60,7 +71,9 @@ export async function ensureCourseExams(trx: Db, adminId: number): Promise<numbe
     .select(['id', 'title'])
     .where('status', '=', 'published')
     .where('external_url', 'is', null)
-    .where(({ not, exists, selectFrom }) => not(exists(selectFrom('quizzes as qz').select('qz.id').whereRef('qz.course_id', '=', 'courses.id'))))
+    .where(({ not, exists, selectFrom }) =>
+      not(exists(selectFrom('quizzes as qz').select('qz.id').whereRef('qz.course_id', '=', 'courses.id').where('qz.kind', '=', 'course'))),
+    )
     .orderBy('id')
     .execute();
   let added = 0;
@@ -85,6 +98,7 @@ export async function ensureCourseExams(trx: Db, adminId: number): Promise<numbe
       .insertInto('quizzes')
       .values({
         title: `Final exam: ${course.title}`,
+        kind: 'course',
         course_id: course.id,
         status: 'published',
         time_limit_seconds: Math.max(60, picked.length * SECONDS_PER_QUESTION),
@@ -94,6 +108,71 @@ export async function ensureCourseExams(trx: Db, adminId: number): Promise<numbe
       .executeTakeFirstOrThrow();
     await setQuizQuestions(trx, id, picked);
     added++;
+  }
+  return added;
+}
+
+/**
+ * Gives each chapter of every published course of ours a quiz, when the course has two chapters or
+ * more (a one-chapter course has its exam) and the chapter's concept has at least CHAPTER_QUIZ_MIN
+ * published questions: up to CHAPTER_QUIZ_SIZE of them, untimed, passing at CHAPTER_PASS_PERCENT.
+ * Chapters are read from the published lessons as the app shows them (chapters.ts). A chapter whose
+ * course has ever had a quiz on that concept (an archived one included) is skipped, so staff
+ * changes stick. Returns how many quizzes were added.
+ */
+export async function ensureChapterQuizzes(trx: Db, adminId: number): Promise<number> {
+  const { rows: steps } = await sql<{ course_id: number; topic_id: number | null; topic_name: string | null }>`
+    SELECT ci.course_id, li.topic_id, t.name AS topic_name
+    FROM courses c
+    JOIN course_items ci ON ci.course_id = c.id
+    JOIN learn_items li ON li.id = ci.item_id AND li.status = 'published'
+    LEFT JOIN topics t ON t.id = li.topic_id
+    WHERE c.status = 'published' AND c.external_url IS NULL
+    ORDER BY ci.course_id, ci.position`.execute(trx);
+  const byCourse = new Map<number, typeof steps>();
+  for (const step of steps) byCourse.set(step.course_id, [...(byCourse.get(step.course_id) ?? []), step]);
+
+  let added = 0;
+  for (const [courseId, courseSteps] of byCourse) {
+    const chapters = chaptersOf(
+      courseSteps.map((step, index) => ({
+        step: index + 1,
+        topic: step.topic_id === null ? null : { slug: String(step.topic_id), id: step.topic_id, name: step.topic_name! },
+      })),
+    );
+    if (chapters.length < 2) continue;
+    // One quiz per concept, even when the concept fills two chapters (it goes after the later one).
+    const topics = new Map(chapters.flatMap((chapter) => (chapter.topic ? [[chapter.topic.id, chapter.topic.name] as const] : [])));
+    const { rows: had } = await sql<{ topic_id: number }>`
+      SELECT topic_id FROM quizzes WHERE course_id = ${courseId} AND kind = 'chapter' AND topic_id IS NOT NULL`.execute(trx);
+    for (const { topic_id } of had) topics.delete(topic_id);
+
+    for (const [topicId, topicName] of topics) {
+      const questions = await trx
+        .selectFrom('questions')
+        .select('id')
+        .where('topic_id', '=', topicId)
+        .where('status', '=', 'published')
+        .orderBy('id')
+        .limit(CHAPTER_QUIZ_SIZE)
+        .execute();
+      if (questions.length < CHAPTER_QUIZ_MIN) continue;
+      const { id } = await trx
+        .insertInto('quizzes')
+        .values({
+          title: `${topicName} quiz`,
+          kind: 'chapter',
+          course_id: courseId,
+          topic_id: topicId,
+          status: 'published',
+          pass_percent: CHAPTER_PASS_PERCENT,
+          created_by: adminId,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await setQuizQuestions(trx, id, questions.map((q) => q.id));
+      added++;
+    }
   }
   return added;
 }

@@ -3232,7 +3232,7 @@
       "purpose": "One row per named set of questions in a fixed order.",
       "notes": [
         "Has no `published_at` or `updated_by`, unlike the other team content.",
-        "A quiz with a `course_id` is that course's exam, taken from the course page or from Practice; every other quiz is a concept quiz. At most one draft or published exam per course: archive the old one to replace it."
+        "`kind` says what a quiz tests (migration 014): `concept` (a topic or nothing, no course), `chapter` (one chapter of a course: its course and the chapter's topic, taken after that chapter) or `course` (the course's exam, no topic, taken after the whole course). At most one draft or published exam per course and one per chapter: archive the old one to replace it."
       ],
       "examples": {
         "intro": "One row per named set of practice questions in a fixed order. The questions themselves are not here: [[quiz_questions]] holds which ones and in what order, so the same question can sit in several quizzes.",
@@ -3254,14 +3254,22 @@
             "text": "A quiz's own question count, as the app shows it, counts only the **published** questions in it, so a draft question in the set is invisible and uncounted.",
             "columns": {
               "title": "What the set is called, up to 200 characters.",
-              "topic_id": "The [[topics]] row the quiz is filed under, which is also how it reaches a learn area and how a paper's \"Learn first\" list finds it. `NULL` for a mixed quiz, a course exam, or after the topic was deleted; it then has no area chip."
+              "topic_id": "The [[topics]] row the quiz is filed under, which is also how a concept quiz reaches a learn area and how a paper's \"Learn first\" list finds it. On a chapter quiz it names the chapter: the course's run of lessons on that topic. `NULL` for a mixed quiz, a course exam, or after the topic was deleted (a chapter quiz then has no chapter and the app stops showing it)."
             }
           },
           {
-            "name": "Concept quiz or course exam",
-            "text": "A quiz is either filed under a topic (or under nothing) as a concept quiz, or belongs to one course as its exam. The API refuses a quiz with both a topic and a course. Only one exam per course can be in draft or published at a time, so replacing an exam means archiving the old one first.",
+            "name": "Concept quiz, chapter quiz or course exam",
+            "text": "`kind` is stored, and checks tie it to the targets: a concept quiz has no course; a chapter quiz and an exam have one; an exam never has a topic. Only one exam per course, and one quiz per chapter (course and topic), can be in draft or published at a time, so replacing one means archiving the old one first. Deleting a topic leaves its chapter quizzes chapter quizzes, never a second exam.",
             "columns": {
-              "course_id": "The [[courses]] row this quiz is the exam for. `NULL` for a concept quiz. Deleting the course deletes the exam, and with it every run of it."
+              "kind": {
+                "means": "What the quiz tests. Fixed once created.",
+                "examples": {
+                  "concept": "one topic, or a mixed set; no course",
+                  "chapter": "the short quiz after one chapter of a course",
+                  "course": "the course's exam, after the whole course"
+                }
+              },
+              "course_id": "The [[courses]] row a chapter quiz or exam belongs to. `NULL` for a concept quiz. Deleting the course deletes its quizzes, and with them every run of them."
             }
           },
           {
@@ -3314,6 +3322,7 @@
               "id": 31,
               "public_id": "6f2b9c48-0d71-4e35-8a92-1b3c4d5e6f70",
               "title": "Gradient descent: five questions",
+              "kind": "concept",
               "topic_id": 41,
               "status": "published",
               "created_by": 7,
@@ -3331,6 +3340,7 @@
               "id": 34,
               "public_id": "9c5e2f71-3a04-4168-9d25-4e6f708192a3",
               "title": "From gradient descent to backpropagation: course exam",
+              "kind": "course",
               "topic_id": null,
               "course_id": 12,
               "pass_percent": 60,
@@ -3342,12 +3352,31 @@
             }
           },
           {
+            "name": "A chapter quiz",
+            "text": "The quiz after course 12's chapter on topic 5: its course and the chapter's topic, three questions, untimed, passing at 60%. Passing it pays `chapter_quiz.passed` once.",
+            "values": {
+              "id": 41,
+              "public_id": "2d7a0c15-6b3e-4f88-a1c9-5e0f7b2d4c63",
+              "title": "Gradient descent quiz",
+              "kind": "chapter",
+              "topic_id": 5,
+              "course_id": 12,
+              "pass_percent": 60,
+              "time_limit_seconds": null,
+              "status": "published",
+              "created_by": 7,
+              "created_at": "2026-12-12T09:00:00Z",
+              "updated_at": "2026-12-12T09:00:00Z"
+            }
+          },
+          {
             "name": "A draft mixed quiz",
             "text": "No topic, so it is unfiled and no area chip finds it, and still a draft, so no reader can open it.",
             "values": {
               "id": 32,
               "public_id": "7a3c0d59-1e82-4f46-9b03-2c4d5e6f7081",
               "title": "Mixed practice: week one",
+              "kind": "concept",
               "topic_id": null,
               "status": "draft",
               "created_by": 7,
@@ -3365,6 +3394,7 @@
               "id": 33,
               "public_id": "8b4d1e60-2f93-4057-8c14-3d5e6f708192",
               "title": "Backpropagation basics",
+              "kind": "concept",
               "topic_id": 42,
               "status": "archived",
               "created_by": null,

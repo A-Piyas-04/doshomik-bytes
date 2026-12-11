@@ -10,19 +10,21 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { ArrowRight, CaretRight, CheckCircle, Exam, MinusCircle } from '@/ui/icons';
+import { ArrowRight, CaretRight, CheckCircle, Exam, MinusCircle, Question } from '@/ui/icons';
 import { block, Raised, RaisedTap } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Wash } from '@/ui/Wash';
 import { useArea } from '@/theme/area';
-import { limitMinutes, ScoreBar } from './exam';
+import { limitMinutes, passRule, ScoreBar } from './exam';
 import { AreaMark } from './rows';
 
 /**
- * An exam before you take it, reached from the course page or from Practice. One yellow block on
- * its ledge says what it is: the kind, the course (or the concept exam's title), and three figures:
+ * An exam or a chapter quiz before you take it, reached from the course page or from Practice. A
+ * chapter quiz reads as a quiz ("Start the quiz") and leads back to its course; the rest is the
+ * same. One yellow block on its ledge says what it is: the kind, the course (or the concept exam's
+ * or chapter quiz's title, with the chapter quiz's course under it), and three figures:
  * questions, time and the pass mark. Under it, each part on its own raised panel under a heading on
  * the page: your best run against the pass mark, the rules in plain sentences, your past attempts;
  * then the way back to what it tests, as a sheet washed in its area's colour. The footer starts the
@@ -45,6 +47,7 @@ export function ExamScreen({ id }: { id: string }) {
 
   const exam = quiz.data;
   const empty = exam.question_count === 0;
+  const chapter = exam.kind === 'chapter';
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader />
@@ -60,9 +63,9 @@ export function ExamScreen({ id }: { id: string }) {
           kind="practice"
           size="lg"
           block
-          icon={Exam}
+          icon={chapter ? Question : Exam}
           disabled={empty}
-          label={empty ? t('exam.noQuestions') : exam.my_best ? t('exam.retake') : t('exam.start')}
+          label={empty ? t('exam.noQuestions') : exam.my_best ? t(chapter ? 'quiz.retake' : 'exam.retake') : t(chapter ? 'quiz.start' : 'exam.start')}
           onPress={() => go.practiceSession({ quiz: exam.id })}
         />
       </View>
@@ -76,17 +79,23 @@ function Lead({ exam }: { exam: QuizDetail }) {
   const colors = useColors();
   const ink = { color: colors.onPractice };
   const course = exam.kind === 'course' ? exam.course : null;
+  const chapter = exam.kind === 'chapter';
   const minutes = exam.time_limit_seconds ? limitMinutes(exam.time_limit_seconds) : null;
   return (
     <View style={[styles.lead, block(colors.practice, colors.practiceEdge)]}>
       <View style={styles.leadHead}>
         <AppText variant="label" weight="semibold" style={ink}>
-          {course ? t('exam.courseExam') : t('exam.conceptExam')}
+          {course ? t('exam.courseExam') : chapter ? t('quiz.chapterQuiz') : t('exam.conceptExam')}
         </AppText>
         <AppText variant="paperTitle" style={ink} accessibilityRole="header">
           {course ? course.title : exam.title}
         </AppText>
-        {!course && exam.topic ? (
+        {chapter && exam.course ? (
+          // A chapter quiz names the course it belongs to.
+          <AppText variant="label" weight="medium" style={ink}>
+            {exam.course.title}
+          </AppText>
+        ) : !course && exam.topic ? (
           <AppText variant="label" weight="medium" style={ink}>
             {exam.topic.name}
           </AppText>
@@ -124,7 +133,9 @@ function Record({ exam }: { exam: QuizDetail }) {
   const colors = useColors();
   const xpOf = useRuleXp();
   const best = exam.my_best;
-  const reward = exam.kind === 'course' ? xpOf('course_exam.passed') : 0;
+  const rule = passRule(exam.kind);
+  const reward = rule ? xpOf(rule) : 0;
+  const chapter = exam.kind === 'chapter';
   return (
     <View style={styles.section}>
       <AppText variant="title" accessibilityRole="header">
@@ -155,7 +166,13 @@ function Record({ exam }: { exam: QuizDetail }) {
           </>
         ) : (
           <AppText variant="body" tone="textSecondary">
-            {reward ? t('exam.firstTryCourse', { n: reward }) : t('exam.firstTry')}
+            {chapter
+              ? reward
+                ? t('quiz.firstTryPays', { n: reward })
+                : t('quiz.firstTry')
+              : reward
+                ? t('exam.firstTryCourse', { n: reward })
+                : t('exam.firstTry')}
           </AppText>
         )}
         {best && !best.passed && reward ? (
@@ -176,7 +193,7 @@ function Rules({ exam }: { exam: QuizDetail }) {
     t('exam.ruleChecked'),
     exam.time_limit_seconds ? t('exam.ruleTimed', { n: limitMinutes(exam.time_limit_seconds) }) : t('exam.ruleUntimed'),
     t('exam.rulePass', { n: exam.pass_percent }),
-    t('exam.ruleFinal'),
+    t(exam.kind === 'chapter' ? 'quiz.ruleFinal' : 'exam.ruleFinal'),
   ];
   return (
     <View style={styles.section}>
@@ -245,7 +262,8 @@ function AttemptRow({ attempt }: { attempt: QuizAttempt }) {
 function Source({ exam }: { exam: QuizDetail }) {
   const t = useT();
   const colors = useColors();
-  const course = exam.kind === 'course' ? exam.course : null;
+  // A chapter quiz leads back to its course, like the course's exam.
+  const course = exam.kind === 'concept' ? null : exam.course;
   const topic = exam.topic;
   const field = course ? course.field : (topic?.field ?? null);
   const area = useArea(field);

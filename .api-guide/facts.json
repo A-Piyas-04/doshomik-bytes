@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "readAt": "2026-12-11T20:05:34.200Z",
+  "readAt": "2026-12-11T21:23:51.607Z",
   "source": {
     "app": "apps/api/src/app.ts",
     "worker": "apps/api/src/worker.ts"
@@ -153,6 +153,11 @@
         "paper_metrics",
         "paper_sync",
         "paper_cards",
+        "paper_card_entries",
+        "summary_sections",
+        "paper_figures",
+        "paper_figure_texts",
+        "paper_figure_sections",
         "paper_edges",
         "paper_prerequisites",
         "paper_saves",
@@ -260,7 +265,7 @@
     {
       "name": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 8,
+      "line": 9,
       "prefix": "/v1",
       "guards": [
         "authenticate"
@@ -372,7 +377,7 @@
     {
       "name": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 81,
+      "line": 109,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -4855,7 +4860,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 9,
+      "line": 10,
       "section": null,
       "doc": null,
       "success": [
@@ -4908,7 +4913,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 13,
+      "line": 14,
       "section": null,
       "doc": null,
       "success": [
@@ -4976,7 +4981,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 15,
+      "line": 16,
       "section": null,
       "doc": null,
       "success": [
@@ -5056,7 +5061,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 20,
+      "line": 21,
       "section": null,
       "doc": null,
       "success": [
@@ -5129,7 +5134,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 24,
+      "line": 25,
       "section": null,
       "doc": null,
       "success": [
@@ -5207,9 +5212,9 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 30,
+      "line": 32,
       "section": null,
-      "doc": "The course with its steps, and its exam (null when it has none), so the course page needs one call.",
+      "doc": "The course with its steps, its chapters (each with its quiz, or null) and its exam (null when it has none), so the course page needs one call.",
       "success": [
         200
       ],
@@ -5232,7 +5237,10 @@
       },
       "handlerCalls": [
         "apps/api/src/modules/learn/learn.service.ts#getCourse",
-        "apps/api/src/modules/practice/practice.service.ts#getCourseExam"
+        "apps/api/src/modules/practice/practice.service.ts#getCourseExam",
+        "apps/api/src/modules/practice/practice.service.ts#listChapterQuizzes",
+        "apps/api/src/modules/learn/chapters.ts#withChapterQuizzes",
+        "apps/api/src/modules/learn/chapters.ts#chaptersOf"
       ],
       "facts": {
         "tables": {
@@ -5299,7 +5307,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 35,
+      "line": 42,
       "section": null,
       "doc": null,
       "success": [
@@ -5437,7 +5445,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 42,
+      "line": 49,
       "section": null,
       "doc": "A free outside course (external_url, no steps): \"I finished this\". Pays XP once.",
       "success": [
@@ -5535,7 +5543,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 46,
+      "line": 53,
       "section": null,
       "doc": null,
       "success": [
@@ -5602,7 +5610,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 51,
+      "line": 58,
       "section": null,
       "doc": null,
       "success": [
@@ -5675,7 +5683,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 56,
+      "line": 63,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5737,7 +5745,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 61,
+      "line": 68,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5793,7 +5801,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 66,
+      "line": 73,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5886,7 +5894,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 70,
+      "line": 77,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -6466,6 +6474,7 @@
               "type": "string",
               "enum": [
                 "concept",
+                "chapter",
                 "course"
               ]
             },
@@ -12212,7 +12221,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 83,
+      "line": 111,
       "section": "Questions",
       "doc": null,
       "success": [
@@ -12274,7 +12283,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 95,
+      "line": 123,
       "section": "Questions",
       "doc": null,
       "success": [
@@ -12391,7 +12400,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 110,
+      "line": 138,
       "section": "Questions",
       "doc": "The update is merged with the stored question and checked as a whole.",
       "success": [
@@ -12679,9 +12688,9 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 131,
+      "line": 160,
       "section": "Quizzes",
-      "doc": null,
+      "doc": "kind: one kind only; course: that course's exam and chapter quizzes (any status).",
       "success": [
         200
       ],
@@ -12708,13 +12717,26 @@
                 "published",
                 "archived"
               ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "concept",
+                "chapter",
+                "course"
+              ]
+            },
+            "course": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         }
       },
       "handlerCalls": [
-        "apps/api/src/lib/pagination.ts#fetchPage",
-        "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes"
+        "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes",
+        "apps/api/src/lib/pagination.ts#fetchPage"
       ],
       "facts": {
         "tables": {
@@ -12759,7 +12781,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 136,
+      "line": 173,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12835,7 +12857,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 147,
+      "line": 184,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12851,6 +12873,14 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "concept",
+                "chapter",
+                "course"
+              ]
             },
             "topic": {
               "anyOf": [
@@ -12900,9 +12930,9 @@
         }
       },
       "handlerCalls": [
-        "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
         "apps/api/src/modules/admin/content.ts#slugToId",
         "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
+        "apps/api/src/modules/admin/practice.routes.ts#checkTargets",
         "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes"
       ],
       "facts": {
@@ -12910,10 +12940,16 @@
           "audit_log": [
             "insert"
           ],
+          "course_items": [
+            "read"
+          ],
           "courses": [
             "read"
           ],
           "fields": [
+            "read"
+          ],
+          "learn_items": [
             "read"
           ],
           "quizzes": [
@@ -12932,13 +12968,33 @@
         "errors": [
           {
             "status": 400,
+            "code": "CHAPTER_TARGETS",
+            "message": "A chapter quiz needs its course and its chapter's topic"
+          },
+          {
+            "status": 400,
+            "code": "CONCEPT_WITH_COURSE",
+            "message": "A concept quiz has no course: use kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
             "code": "EXAM_WITH_TOPIC",
-            "message": "A course exam has no topic: give either topic or course"
+            "message": "A course exam has no topic: give either topic or course, or kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
+            "code": "EXAM_WITHOUT_COURSE",
+            "message": "A course exam needs its course"
           },
           {
             "status": 400,
             "code": "EXTERNAL_COURSE",
-            "message": "An outside course has no exam"
+            "message": "An outside course has no exam or chapter quizzes"
+          },
+          {
+            "status": 400,
+            "code": "TOPIC_NOT_IN_COURSE",
+            "message": "No lesson of this course is on that topic, so it has no such chapter"
           },
           {
             "status": 400,
@@ -12969,7 +13025,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 169,
+      "line": 209,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12999,6 +13055,14 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "concept",
+                "chapter",
+                "course"
+              ]
             },
             "topic": {
               "anyOf": [
@@ -13048,7 +13112,7 @@
         "apps/api/src/modules/admin/content.ts#contentId",
         "apps/api/src/modules/admin/content.ts#slugToId",
         "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
-        "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
+        "apps/api/src/modules/admin/practice.routes.ts#checkTargets",
         "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes"
       ],
       "facts": {
@@ -13056,10 +13120,16 @@
           "audit_log": [
             "insert"
           ],
+          "course_items": [
+            "read"
+          ],
           "courses": [
             "read"
           ],
           "fields": [
+            "read"
+          ],
+          "learn_items": [
             "read"
           ],
           "quizzes": [
@@ -13078,13 +13148,38 @@
         "errors": [
           {
             "status": 400,
+            "code": "CHAPTER_TARGETS",
+            "message": "A chapter quiz needs its course and its chapter's topic"
+          },
+          {
+            "status": 400,
+            "code": "CONCEPT_WITH_COURSE",
+            "message": "A concept quiz has no course: use kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
             "code": "EXAM_WITH_TOPIC",
-            "message": "A course exam has no topic: give either topic or course"
+            "message": "A course exam has no topic: give either topic or course, or kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
+            "code": "EXAM_WITHOUT_COURSE",
+            "message": "A course exam needs its course"
           },
           {
             "status": 400,
             "code": "EXTERNAL_COURSE",
-            "message": "An outside course has no exam"
+            "message": "An outside course has no exam or chapter quizzes"
+          },
+          {
+            "status": 400,
+            "code": "QUIZ_KIND_FIXED",
+            "message": "A quiz keeps its kind: archive it and create one of the other kind"
+          },
+          {
+            "status": 400,
+            "code": "TOPIC_NOT_IN_COURSE",
+            "message": "No lesson of this course is on that topic, so it has no such chapter"
           },
           {
             "status": 400,
@@ -13120,7 +13215,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 191,
+      "line": 236,
       "section": "Quizzes",
       "doc": "Replaces the quiz's questions with `question_ids`, in that order.",
       "success": [
@@ -16691,7 +16786,8 @@
                 "quiz.completed",
                 "quiz.perfect",
                 "staff.grant",
-                "course_exam.passed"
+                "course_exam.passed",
+                "chapter_quiz.passed"
               ]
             }
           },
@@ -18500,11 +18596,61 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/practice.routes.ts#checkTargets",
+      "file": "apps/api/src/modules/admin/practice.routes.ts",
+      "name": "checkTargets",
+      "line": 55,
+      "doc": "Refuses targets that don't fit the kind: a course on a concept quiz, a topic on an exam, a chapter quiz without both, or one whose concept isn't taught in its course. Draft lessons count, so staff can build a course and its quizzes before publishing.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "course_items": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "CHAPTER_TARGETS",
+            "message": "A chapter quiz needs its course and its chapter's topic"
+          },
+          {
+            "status": 400,
+            "code": "CONCEPT_WITH_COURSE",
+            "message": "A concept quiz has no course: use kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
+            "code": "EXAM_WITH_TOPIC",
+            "message": "A course exam has no topic: give either topic or course, or kind \"chapter\" for a chapter quiz"
+          },
+          {
+            "status": 400,
+            "code": "EXAM_WITHOUT_COURSE",
+            "message": "A course exam needs its course"
+          },
+          {
+            "status": 400,
+            "code": "TOPIC_NOT_IN_COURSE",
+            "message": "No lesson of this course is on that topic, so it has no such chapter"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
       "name": "examCourseId",
-      "line": 48,
-      "doc": "The internal id of one of our courses (an outside course has no steps to examine); undefined and null pass through.",
+      "line": 76,
+      "doc": "The internal id of one of our courses (an outside course has no steps to quiz on); undefined and null pass through.",
       "calls": [],
       "own": {
         "tables": {
@@ -18519,7 +18665,7 @@
           {
             "status": 400,
             "code": "EXTERNAL_COURSE",
-            "message": "An outside course has no exam"
+            "message": "An outside course has no exam or chapter quizzes"
           },
           {
             "status": 400,
@@ -18532,33 +18678,10 @@
       }
     },
     {
-      "id": "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
-      "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "name": "examHasNoTopic",
-      "line": 45,
-      "doc": null,
-      "calls": [],
-      "own": {
-        "tables": {},
-        "events": [],
-        "searchSync": [],
-        "audits": [],
-        "errors": [
-          {
-            "status": 400,
-            "code": "EXAM_WITH_TOPIC",
-            "message": "A course exam has no topic: give either topic or course"
-          }
-        ],
-        "notifications": [],
-        "providers": []
-      }
-    },
-    {
       "id": "apps/api/src/modules/admin/practice.routes.ts#selectQuestions",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
       "name": "selectQuestions",
-      "line": 57,
+      "line": 85,
       "doc": "Staff view of questions: includes answers, explanations and status.",
       "calls": [],
       "own": {
@@ -18582,7 +18705,7 @@
       "id": "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
       "name": "selectQuizzes",
-      "line": 63,
+      "line": 91,
       "doc": null,
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef"
@@ -19806,6 +19929,40 @@
             "message": "Comment not found"
           }
         ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/learn/chapters.ts#chaptersOf",
+      "file": "apps/api/src/modules/learn/chapters.ts",
+      "name": "chaptersOf",
+      "line": 21,
+      "doc": "Runs of consecutive steps that share a concept. A step with no concept joins the run before it, so it never splits a chapter. A concept that comes back later in the course starts a new chapter.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/learn/chapters.ts#withChapterQuizzes",
+      "file": "apps/api/src/modules/learn/chapters.ts",
+      "name": "withChapterQuizzes",
+      "line": 39,
+      "doc": "Each chapter with its quiz: the chapter quiz on the chapter's concept, or null. A concept that fills two chapters of one course has one quiz, after the later chapter.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
         "notifications": [],
         "providers": []
       }
@@ -21213,7 +21370,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#bestRun",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "bestRun",
-      "line": 436,
+      "line": 438,
       "doc": "The viewer's finished runs (alias `a`), best first.",
       "calls": [],
       "own": {
@@ -21348,8 +21505,8 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#finishQuizAttempt",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "finishQuizAttempt",
-      "line": 579,
-      "doc": "Finishes the caller's run and scores it against the quiz's published questions: unanswered questions count as wrong, and the run passes at the quiz's pass mark. Pays quiz.completed when every question was answered and quiz.perfect when all were right, each once per quiz, and course_exam.passed for passing a course exam, once per exam. Finishing again (also after the deadline) returns the same result and pays nothing.",
+      "line": 601,
+      "doc": "Finishes the caller's run and scores it against the quiz's published questions: unanswered questions count as wrong, and the run passes at the quiz's pass mark. Pays quiz.completed when every question was answered and quiz.perfect when all were right, each once per quiz, and course_exam.passed or chapter_quiz.passed for passing a course exam or a chapter quiz, once per quiz. Finishing again (also after the deadline) returns the same result and pays nothing.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
         "apps/api/src/modules/xp/xp.service.ts#awardXp"
@@ -21391,7 +21548,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#getCourseExam",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getCourseExam",
-      "line": 538,
+      "line": 539,
       "doc": "A published course's live published exam with questions, as in the quiz list, or null when it has none.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
@@ -21430,7 +21587,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#getQuiz",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getQuiz",
-      "line": 526,
+      "line": 527,
       "doc": "A quiz or exam with its questions in order.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
@@ -21529,6 +21686,25 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#listChapterQuizzes",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "listChapterQuizzes",
+      "line": 554,
+      "doc": "A published course's published chapter quizzes with questions, as in the quiz list. The course page places each after its chapter (chapters.ts); one whose concept no longer has a chapter in the course is returned but not placed.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#listHistory",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listHistory",
@@ -21562,7 +21738,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listMyQuizAttempts",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listMyQuizAttempts",
-      "line": 650,
+      "line": 673,
       "doc": "The caller's finished quiz runs, newest first; optionally one quiz's.",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -21642,7 +21818,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listQuizzes",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listQuizzes",
-      "line": 511,
+      "line": 513,
       "doc": "Published quizzes and exams with questions, newest first, filtered (filters combine with AND).",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
@@ -21748,7 +21924,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "quizAttemptView",
-      "line": 635,
+      "line": 658,
       "doc": null,
       "calls": [],
       "own": {
@@ -21827,8 +22003,8 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "selectQuizzes",
-      "line": 451,
-      "doc": "Published quizzes the viewer can take, as the app shows them: concept quizzes (topic `t`), and course exams (course `c`) while their course is published too. Each carries its kind, pass mark, time limit, published question count and the viewer's best finished run (`my_best`, or null).",
+      "line": 453,
+      "doc": "Published quizzes the viewer can take, as the app shows them: concept quizzes (topic `t`), and chapter quizzes and course exams (course `c`) while their course is published too. Each carries its kind, pass mark, time limit, published question count and the viewer's best finished run (`my_best`, or null).",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
         "apps/api/src/modules/learn/learn.service.ts#topicRef",
@@ -21904,7 +22080,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#startQuizAttempt",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "startQuizAttempt",
-      "line": 549,
+      "line": 571,
       "doc": "Starts a run of a published quiz with at least one published question. A timed quiz fixes the run's deadline now. Answers then go to POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
@@ -24293,7 +24469,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#awardXp",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "awardXp",
-      "line": 109,
+      "line": 111,
       "doc": "Pays the awards that are due, in the caller's transaction, and returns what they earned. Each award pays its rule's `xp` once per user, rule and key (the ledger's unique key refuses a second row), capped per day where the rule says so. A paused rule pays nothing; the action itself still goes through. Reaching a level grants its alias and, unless `silent`, emits xp.level_up so the worker notifies.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#row",
@@ -24339,7 +24515,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#getMyXp",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "getMyXp",
-      "line": 276,
+      "line": 278,
       "doc": "Total, level, the next level and how far to it, XP earned today, and the alias shown.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#selectLadder",
@@ -24367,7 +24543,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#grantLevelTitles",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "grantLevelTitles",
-      "line": 210,
+      "line": 212,
       "doc": "Grants the aliases of every level the total reaches that the user doesn't hold yet; highest level first.",
       "calls": [],
       "own": {
@@ -24394,7 +24570,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#grantTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "grantTitle",
-      "line": 400,
+      "line": 402,
       "doc": "Gives the user an alias by hand (source 'staff'), and notifies them through the worker. Level aliases come only with their level. Returns false when they already held it.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
@@ -24428,7 +24604,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#insert",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "insert",
-      "line": 138,
+      "line": 140,
       "doc": null,
       "calls": [],
       "own": {
@@ -24449,7 +24625,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#insertTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "insertTitle",
-      "line": 428,
+      "line": 430,
       "doc": "Creates an alias staff can grant. Unique slugs.",
       "calls": [
         "apps/api/src/db/errors.ts#isPgError"
@@ -24478,7 +24654,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#ladderStep",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "ladderStep",
-      "line": 254,
+      "line": 256,
       "doc": null,
       "calls": [],
       "own": {
@@ -24495,7 +24671,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#levelOf",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "levelOf",
-      "line": 198,
+      "line": 200,
       "doc": null,
       "calls": [],
       "own": {
@@ -24516,7 +24692,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listLevels",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listLevels",
-      "line": 260,
+      "line": 262,
       "doc": null,
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#selectLadder"
@@ -24535,7 +24711,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listMyTitles",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listMyTitles",
-      "line": 331,
+      "line": 333,
       "doc": "Every alias the user holds, with `displayed`: the slug they show. Level 0's alias is everyone's, held since the account was made. `automatic` means they show their current level's alias.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
@@ -24570,7 +24746,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listMyXpEvents",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listMyXpEvents",
-      "line": 299,
+      "line": 301,
       "doc": "The user's XP history, newest first, with what each award was for.",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -24608,7 +24784,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listRules",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listRules",
-      "line": 265,
+      "line": 267,
       "doc": "The ways to earn XP, for the app's info screen: active rules that pay a fixed amount.",
       "calls": [],
       "own": {
@@ -24629,7 +24805,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#revokeTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "revokeTitle",
-      "line": 414,
+      "line": 416,
       "doc": "Takes back an alias staff granted. If the user was showing it, they go back to their level's.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
@@ -24666,7 +24842,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#row",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "row",
-      "line": 126,
+      "line": 128,
       "doc": null,
       "calls": [],
       "own": {
@@ -24683,7 +24859,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#selectLadder",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "selectLadder",
-      "line": 245,
+      "line": 247,
       "doc": "The levels in order, each with its alias.",
       "calls": [],
       "own": {
@@ -24707,7 +24883,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#setDisplayedTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "setDisplayedTitle",
-      "line": 358,
+      "line": 360,
       "doc": "Which alias the user shows: one they hold, or null for their current level's.",
       "calls": [],
       "own": {
@@ -24748,7 +24924,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#titleBySlug",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "titleBySlug",
-      "line": 384,
+      "line": 386,
       "doc": "Resolves an alias by slug, for the admin routes.",
       "calls": [],
       "own": {
@@ -24778,7 +24954,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#titleRef",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "titleRef",
-      "line": 85,
+      "line": 87,
       "doc": "`{ slug, name, name_bn }` of the title aliased `t`.",
       "calls": [],
       "own": {
@@ -24795,7 +24971,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpSummary",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpSummary",
-      "line": 92,
+      "line": 94,
       "doc": "The XP line of the user whose id is `userIdColumn` (such as 'u.id'), for profiles: total, level and the alias shown (their choice, or their level's). A user who never earned XP is level 0.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
@@ -24814,7 +24990,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpSummaryOf",
-      "line": 94,
+      "line": 96,
       "doc": null,
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleRef"
@@ -24843,7 +25019,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpToday",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpToday",
-      "line": 187,
+      "line": 189,
       "doc": "XP the user earned from one rule (or from all) since the start of today.",
       "calls": [],
       "own": {
@@ -27007,39 +27183,45 @@
     },
     {
       "status": 409,
+      "code": "CHAPTER_HAS_QUIZ",
+      "message": "This chapter already has a quiz; archive that one first",
+      "line": 33
+    },
+    {
+      "status": 409,
       "code": "ALREADY_EXISTS",
       "message": "This already exists",
-      "line": 31
+      "line": 35
     },
     {
       "status": 409,
       "code": "IN_USE",
       "message": "Other records still use this",
-      "line": 34
+      "line": 38
     },
     {
       "status": 400,
       "code": "INVALID_REFERENCE",
       "message": "A referenced record does not exist",
-      "line": 35
+      "line": 39
     },
     {
       "status": 400,
       "code": "INVALID_DATA",
       "message": "The data breaks a validation rule",
-      "line": 45
+      "line": 49
     },
     {
       "status": 500,
       "code": "INTERNAL_ERROR",
       "message": "Something went wrong",
-      "line": 54
+      "line": 58
     },
     {
       "status": 404,
       "code": "NOT_FOUND",
       "message": "Route not found",
-      "line": 57
+      "line": 61
     }
   ]
 }

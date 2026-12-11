@@ -93,6 +93,7 @@ export function LessonNavigation({
   total,
   done,
   saving,
+  quizNext,
   onPrevious,
   onNext,
 }: {
@@ -101,6 +102,8 @@ export function LessonNavigation({
   /** Lessons done in this course (its saved position). */
   done: number;
   saving: boolean;
+  /** Set when Next leads into this chapter's quiz: the button's label ("Chapter 2 quiz"). */
+  quizNext?: string;
   onPrevious: () => void;
   onNext: () => void;
 }) {
@@ -119,8 +122,9 @@ export function LessonNavigation({
       <View style={styles.buttons}>
         <Button label={t('common.previous')} icon={ArrowLeft} kind="secondary" disabled={step <= 1} onPress={onPrevious} style={styles.previous} />
         <Button
-          label={last ? t('learn.finish') : t('learn.nextLesson')}
-          trailingIcon={last ? Check : ArrowRight}
+          kind={quizNext ? 'practice' : undefined}
+          label={quizNext ?? (last ? t('learn.finish') : t('learn.nextLesson'))}
+          trailingIcon={quizNext ? ArrowRight : last ? Check : ArrowRight}
           loading={saving}
           onPress={onNext}
           style={styles.next}

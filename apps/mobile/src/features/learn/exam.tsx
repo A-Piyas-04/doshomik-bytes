@@ -1,19 +1,24 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Quiz, QuizBest } from '@/api/types';
+import type { Quiz, QuizBest, QuizKind } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
 import { countKey, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowRight, Check, Exam } from '@/ui/icons';
+import { ArrowRight, Check, Exam, Question } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
+import { Rail, type Segment } from './journey';
 
 // Course exams and concept exams (5 Dec 2026): the pieces every exam surface shares. An exam is a
 // quiz with a pass mark and, for course exams, usually a time limit (docs/frontend-implementation-
 // notes.md §15). Practice's yellow marks what is about an exam; teal stays for "passed" (progress
 // done), gold for XP.
+
+/** The XP rule that passing pays: a course exam's or a chapter quiz's. Passing a concept exam pays none of its own. */
+export const passRule = (kind: QuizKind): string | null =>
+  kind === 'course' ? 'course_exam.passed' : kind === 'chapter' ? 'chapter_quiz.passed' : null;
 
 /** Whole minutes for a time limit, rounded up: "10 min". */
 export const limitMinutes = (seconds: number) => Math.ceil(seconds / 60);
@@ -146,7 +151,89 @@ export const ExamStop = memo(function ExamStop({ exam, courseDone, onPress }: { 
   );
 });
 
+/**
+ * A chapter's quiz, the last stop in its chapter's sheet, on the same rail as the steps. The marker
+ * is a step's square in Practice's yellow: outlined with a question mark until passed, filled with
+ * a check after. Once the chapter's steps are done and the quiz not yet passed, the row is washed
+ * pale yellow, as the current step is washed teal: it is what comes next. Under "Chapter 2 quiz",
+ * the facts (the time only when timed), then your record or what passing pays. A tap opens the
+ * quiz's page (what it asks, the rules, your attempts) with Start at its foot.
+ */
+export const ChapterQuizStop = memo(function ChapterQuizStop({
+  quiz,
+  n,
+  chapterDone,
+  above,
+  below,
+  onPress,
+}: {
+  quiz: Quiz;
+  n: number;
+  chapterDone: boolean;
+  above: Segment;
+  below: Segment;
+  onPress: () => void;
+}) {
+  const t = useT();
+  const colors = useColors();
+  const xpOf = useRuleXp();
+  const passed = !!quiz.my_best?.passed;
+  const next = chapterDone && !passed;
+  const reward = xpOf('chapter_quiz.passed');
+  const label = t('quiz.chapterQuizN', { n });
+  const facts = [
+    t(countKey(quiz.question_count, 'practice.questionOne', 'practice.questions'), { n: quiz.question_count }),
+    quiz.time_limit_seconds ? t('exam.minutes', { n: limitMinutes(quiz.time_limit_seconds) }) : null,
+    t('exam.passAt', { n: quiz.pass_percent }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <Tap
+      feedback="fill"
+      onPress={onPress}
+      accessibilityLabel={`${label}. ${facts}`}
+      accessibilityState={{ checked: passed }}
+      style={[styles.quizStop, next ? { backgroundColor: colors.practiceWash } : null]}
+    >
+      <Rail above={above} below={below}>
+        <View
+          style={[
+            styles.marker,
+            passed ? { backgroundColor: colors.practice, borderColor: colors.practice } : { backgroundColor: colors.surface, borderColor: colors.practiceDeep },
+          ]}
+        >
+          {passed ? <Check size={14} weight="bold" color={colors.onPractice} /> : <Question size={14} weight="bold" color={colors.practiceText} />}
+        </View>
+      </Rail>
+      <View style={styles.text}>
+        <AppText variant="body" weight="bold">
+          {label}
+        </AppText>
+        <AppText variant="caption" tone="textSecondary">
+          {facts}
+        </AppText>
+        {quiz.my_best || !reward ? (
+          <ExamStatus best={quiz.my_best} />
+        ) : (
+          <AppText variant="caption" weight="semibold" style={{ color: colors.highlightText }}>
+            {t('exam.passPays', { n: reward })}
+          </AppText>
+        )}
+      </View>
+      <View style={styles.trailing}>
+        <AppText variant="label" weight="semibold" style={{ color: colors.practiceText }}>
+          {quiz.my_best ? t('exam.retakeShort') : t('exam.takeShort')}
+        </AppText>
+        <ArrowRight size={14} weight="bold" color={colors.practiceText} />
+      </View>
+    </Tap>
+  );
+});
+
 const styles = StyleSheet.create({
+  quizStop: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 72 },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   // Room under the bar for the pass-mark label.
   scoreBar: { paddingTop: space.xs, paddingBottom: space.lg + space.xxs, justifyContent: 'center' },

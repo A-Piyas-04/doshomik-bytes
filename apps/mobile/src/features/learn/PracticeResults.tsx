@@ -52,6 +52,7 @@ export function PracticeResults({
   questions,
   answers,
   run,
+  chapterQuiz = false,
   sessionXp,
   startXp,
   onAgain,
@@ -60,6 +61,8 @@ export function PracticeResults({
   questions: Question[];
   answers: (SessionAnswer | null)[];
   run: QuizRunResult | null;
+  /** The run was a chapter quiz: worded as a quiz, not an exam. */
+  chapterQuiz?: boolean;
   sessionXp: number;
   startXp: MyXp | null;
   onAgain?: () => void;
@@ -87,7 +90,7 @@ export function PracticeResults({
         <Animated.View entering={FadeIn.duration(220)} style={styles.scoreWrap}>
           <Raised style={styles.score}>
             <AppText variant="label" weight="semibold" tone="textSecondary">
-              {exam ? t('exam.complete') : t('practice.sessionComplete')}
+              {exam ? t(chapterQuiz ? 'quiz.complete' : 'exam.complete') : t('practice.sessionComplete')}
             </AppText>
             <View style={styles.figure} accessible accessibilityLabel={t('practice.score', { c: correct, t: total })}>
               <AppText variant="stat">{shown}</AppText>
@@ -181,7 +184,7 @@ export function PracticeResults({
             onPress={() => go.practiceSession({ ids: missed.map((q) => q.id) }, true)}
           />
         ) : again ? (
-          <Button size="lg" kind="practice" label={exam ? t('exam.retake') : t('practice.again')} style={styles.flex} onPress={again} />
+          <Button size="lg" kind="practice" label={exam ? t(chapterQuiz ? 'quiz.retake' : 'exam.retake') : t('practice.again')} style={styles.flex} onPress={again} />
         ) : null}
         <Button size="lg" label={t('common.done')} kind={missed.length || again ? 'secondary' : 'practice'} style={styles.flex} onPress={() => router.back()} />
       </View>

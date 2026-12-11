@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { pageQuery } from '../../lib/pagination';
 import { idParams, slug, slugParams } from '../../lib/validation';
 import * as practice from '../practice/practice.service';
+import { chaptersOf, withChapterQuizzes } from './chapters';
 import * as learn from './learn.service';
 
 export const learnRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -26,10 +27,16 @@ export const learnRoutes: FastifyPluginAsyncZod = async (app) => {
     return learn.listCourses(request.auth.userId, { field }, page);
   });
 
-  // The course with its steps, and its exam (null when it has none), so the course page needs one call.
+  // The course with its steps, its chapters (each with its quiz, or null) and its exam (null when it
+  // has none), so the course page needs one call.
   app.get('/courses/:id', { schema: { params: idParams } }, async (request) => {
-    const course = await learn.getCourse(request.auth.userId, request.params.id);
-    return { ...course, exam: await practice.getCourseExam(request.auth.userId, request.params.id) };
+    const { userId } = request.auth;
+    const course = await learn.getCourse(userId, request.params.id);
+    const [exam, chapterQuizzes] = await Promise.all([
+      practice.getCourseExam(userId, request.params.id),
+      practice.listChapterQuizzes(userId, request.params.id),
+    ]);
+    return { ...course, chapters: withChapterQuizzes(chaptersOf(course.items), chapterQuizzes), exam };
   });
 
   app.put(

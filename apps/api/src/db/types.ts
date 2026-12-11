@@ -389,6 +389,7 @@ export interface Quizzes {
   created_at: Generated<Timestamp>;
   created_by: number | null;
   id: Generated<number>;
+  kind: Generated<string>;
   pass_percent: Generated<number>;
   public_id: Generated<string>;
   status: Generated<string>;

@@ -422,11 +422,13 @@ const shiftDay = (day: string, days: number) => {
 
 // ---------- Quizzes and exams: named question sets in a fixed order ----------
 //
-// Two kinds share one table and one run flow (migration 011): a concept quiz tests one topic
-// (`topic`, optional), and a course exam tests a whole course (`course`, at most one live exam per
-// course). Every quiz has a pass mark; a time limit is optional.
+// Three kinds share one table and one run flow (migrations 011 and 014, stored in quizzes.kind): a
+// concept quiz tests one topic (`topic`, optional), a chapter quiz tests one chapter of a course
+// (`course` and the chapter's concept `topic`, at most one live quiz per chapter), and a course exam
+// tests a whole course (`course`, at most one live exam per course). Every quiz has a pass mark; a
+// time limit is optional.
 
-/** The course a course exam examines, with whether the viewer has finished it. */
+/** The course a chapter quiz or course exam belongs to, with whether the viewer has finished it. */
 type CourseRef = { id: string; title: string; field: string | null; completed_by_me: boolean };
 
 /** The viewer's best finished run: passed first, then the most right answers, then the earliest. */
@@ -445,7 +447,7 @@ const bestRun = (viewerId: number) =>
 
 /**
  * Published quizzes the viewer can take, as the app shows them: concept quizzes (topic `t`), and
- * course exams (course `c`) while their course is published too. Each carries its kind, pass mark,
+ * chapter quizzes and course exams (course `c`) while their course is published too. Each carries its kind, pass mark,
  * time limit, published question count and the viewer's best finished run (`my_best`, or null).
  */
 function selectQuizzes(viewerId: number) {
@@ -458,7 +460,7 @@ function selectQuizzes(viewerId: number) {
     .select((eb) => [
       'qz.public_id as id',
       'qz.title',
-      sql<QuizKind>`CASE WHEN qz.course_id IS NULL THEN 'concept' ELSE 'course' END`.as('kind'),
+      sql<QuizKind>`qz.kind`.as('kind'),
       topicRef('t').as('topic'),
       sql<CourseRef | null>`CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object(
         'id', c.public_id,
@@ -490,11 +492,11 @@ function selectQuizzes(viewerId: number) {
 
 export interface QuizFilter {
   kind?: QuizKind;
-  /** A topic slug: that concept's quizzes (course exams have no topic). */
+  /** A topic slug: that concept's quizzes and chapter quizzes (course exams have no topic). */
   topic?: string;
-  /** A learn area: concept quizzes through their topic, course exams through their course. */
+  /** A learn area: concept quizzes through their topic, chapter quizzes and course exams through their course. */
   field?: string;
-  /** A course's public id: its exam. */
+  /** A course's public id: its exam and its chapter quizzes. */
   course?: string;
 }
 
@@ -511,11 +513,10 @@ const hasQuestions = sql<boolean>`EXISTS (
 export function listQuizzes(viewerId: number, filter: QuizFilter, page: PageQuery) {
   const query = selectQuizzes(viewerId)
     .where(hasQuestions)
-    .$if(filter.kind === 'concept', (qb) => qb.where('qz.course_id', 'is', null))
-    .$if(filter.kind === 'course', (qb) => qb.where('qz.course_id', 'is not', null))
+    .$if(filter.kind !== undefined, (qb) => qb.where('qz.kind', '=', filter.kind!))
     .$if(filter.topic !== undefined, (qb) => qb.where('t.slug', '=', filter.topic!))
     .$if(filter.field !== undefined, (qb) =>
-      // A concept quiz has no course and a course exam no topic, so one of the two areas applies.
+      // A quiz with a course goes by the course's area, a concept quiz by its topic's.
       qb.where(sql<boolean>`coalesce(c.field_id, t.field_id) = (SELECT id FROM fields WHERE slug = ${filter.field!})`),
     )
     .$if(filter.course !== undefined, (qb) => qb.where('c.public_id', '=', filter.course!));
@@ -536,7 +537,28 @@ export async function getQuiz(viewerId: number, quizPublicId: string) {
 
 /** A published course's live published exam with questions, as in the quiz list, or null when it has none. */
 export async function getCourseExam(viewerId: number, coursePublicId: string) {
-  return (await selectQuizzes(viewerId).where('c.public_id', '=', coursePublicId).where(hasQuestions).executeTakeFirst()) ?? null;
+  return (
+    (await selectQuizzes(viewerId)
+      .where('c.public_id', '=', coursePublicId)
+      .where('qz.kind', '=', 'course')
+      .where(hasQuestions)
+      .executeTakeFirst()) ?? null
+  );
+}
+
+/**
+ * A published course's published chapter quizzes with questions, as in the quiz list. The course
+ * page places each after its chapter (chapters.ts); one whose concept no longer has a chapter in
+ * the course is returned but not placed.
+ */
+export function listChapterQuizzes(viewerId: number, coursePublicId: string) {
+  return selectQuizzes(viewerId)
+    .where('c.public_id', '=', coursePublicId)
+    .where('qz.kind', '=', 'chapter')
+    .where('qz.topic_id', 'is not', null)
+    .where(hasQuestions)
+    .orderBy('qz.id')
+    .execute();
 }
 
 // ---------- Quiz runs: taking a quiz or exam, scored on the server ----------
@@ -573,7 +595,7 @@ export async function startQuizAttempt(userId: number, quizPublicId: string) {
  * Finishes the caller's run and scores it against the quiz's published questions: unanswered
  * questions count as wrong, and the run passes at the quiz's pass mark. Pays quiz.completed when
  * every question was answered and quiz.perfect when all were right, each once per quiz, and
- * course_exam.passed for passing a course exam, once per exam. Finishing again (also after the
+ * course_exam.passed or chapter_quiz.passed for passing a course exam or a chapter quiz, once per quiz. Finishing again (also after the
  * deadline) returns the same result and pays nothing.
  */
 export async function finishQuizAttempt(userId: number, attemptPublicId: string) {
@@ -590,7 +612,7 @@ export async function finishQuizAttempt(userId: number, attemptPublicId: string)
     );
     const quiz = await trx
       .selectFrom('quizzes')
-      .select(['public_id', 'pass_percent', 'course_id'])
+      .select(['public_id', 'pass_percent', 'kind'])
       .where('id', '=', run.quiz_id)
       .executeTakeFirstOrThrow();
 
@@ -615,7 +637,8 @@ export async function finishQuizAttempt(userId: number, attemptPublicId: string)
         .executeTakeFirstOrThrow();
       if (score.question_count > 0 && score.answered_count === score.question_count) awards.push(xpFor.quizCompleted(run.quiz_id));
       if (score.question_count > 0 && score.correct_count === score.question_count) awards.push(xpFor.quizPerfect(run.quiz_id));
-      if (passed && quiz.course_id !== null) awards.push(xpFor.courseExamPassed(run.quiz_id));
+      if (passed && quiz.kind === 'course') awards.push(xpFor.courseExamPassed(run.quiz_id));
+      if (passed && quiz.kind === 'chapter') awards.push(xpFor.chapterQuizPassed(run.quiz_id));
     }
     return { ...quizAttemptView(result, quiz.public_id), pass_percent: quiz.pass_percent, xp: await awardXp(trx, userId, awards) };
   });

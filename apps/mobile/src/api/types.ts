@@ -432,8 +432,23 @@ export interface Course {
 
 export interface CourseDetail extends Course {
   items: (LearnItem & { step: number })[];
-  /** The course's exam (one per course), or null when it has none. */
+  /**
+   * Runs of steps on one concept, in order (the server reads them from the steps). Each carries its
+   * chapter quiz, or null. Optional for responses from before chapter quizzes (12 Dec 2026).
+   */
+  chapters?: CourseChapter[];
+  /** The course's exam (one per course), taken after the whole course, or null when it has none. */
   exam: Quiz | null;
+}
+
+export interface CourseChapter {
+  n: number;
+  /** The chapter's concept; null only when no step of the course has one. */
+  topic: TopicRef | null;
+  first_step: number;
+  last_step: number;
+  /** The quiz after this chapter, or null. */
+  quiz: Quiz | null;
 }
 
 export interface Question {
@@ -540,15 +555,15 @@ export interface HistoryEntry {
   explanation?: string | null;
 }
 
-/** What a quiz tests: one concept (a concept exam), or a whole course (the course's exam). */
-export type QuizKind = 'concept' | 'course';
+/** What a quiz tests: one concept (a concept exam), one chapter of a course, or a whole course (the course's exam). */
+export type QuizKind = 'concept' | 'chapter' | 'course';
 
 /** Filters on `/quizzes` (they combine). */
 export interface QuizFilter {
   kind?: QuizKind;
   field?: string;
   topic?: string;
-  /** A course's id: its exam. */
+  /** A course's id: its exam and its chapter quizzes. */
   course?: string;
 }
 
@@ -564,9 +579,9 @@ export interface Quiz {
   id: string;
   title: string;
   kind: QuizKind;
-  /** A concept exam's concept; null for a course exam. */
+  /** A concept exam's or chapter quiz's concept; null for a course exam. */
   topic: TopicRef | null;
-  /** A course exam's course; null for a concept exam. */
+  /** A course exam's or chapter quiz's course; null for a concept exam. */
   course: { id: string; title: string; field: string | null; completed_by_me: boolean } | null;
   created_at: string;
   question_count: number;

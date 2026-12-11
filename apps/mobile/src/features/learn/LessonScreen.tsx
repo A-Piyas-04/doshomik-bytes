@@ -18,6 +18,7 @@ import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { HtmlLesson } from './HtmlLesson';
+import { chaptersOf } from './journey';
 import { KIND_LABEL } from './kinds';
 import { EndMark, LessonHeader, LessonNavigation } from './LessonParts';
 import { LessonVideo } from './LessonVideo';
@@ -82,6 +83,14 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
   const inCourse = !!courseId && !!step && !!course.data;
   const total = course.data?.items.length ?? 0;
   const practisable = !!data.topic && !!practiceTopics.data?.some((topic) => topic.slug === data.topic!.slug);
+  // Crossing the end of a chapter for the first time, with its quiz never taken: Next goes into that
+  // quiz, and its results lead back to the course (the quiz replaces this lesson). Revisiting a step
+  // already passed, or a finished course, moves on as usual; the quiz stays on the rail.
+  const reachedSoFar = course.data?.my_progress?.last_position ?? 0;
+  const firstCrossing = inCourse && step! > reachedSoFar && !course.data!.my_progress?.completed_at;
+  const quizHere = firstCrossing
+    ? chaptersOf(course.data!).chapters.find((chapter) => chapter.last === step && chapter.quiz && !chapter.quiz.my_best)
+    : undefined;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
@@ -126,6 +135,7 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
             total={total}
             done={course.data!.my_progress?.last_position ?? 0}
             saving={progress.isPending}
+            quizNext={quizHere ? t('quiz.chapterQuizN', { n: quizHere.n }) : undefined}
             onPrevious={() => {
               const prev = course.data!.items[step! - 2];
               if (prev) go.courseStep(prev.id, { id: courseId!, step: step! - 1 });
@@ -134,7 +144,8 @@ export function LessonScreen({ id, courseId, step }: { id: string; courseId?: st
               const next = course.data!.items[step!];
               const reached = course.data!.my_progress?.last_position ?? 0;
               const save = (after: () => void) => (step! > reached ? progress.mutate(step!, { onSuccess: after }) : after());
-              if (next) save(() => go.courseStep(next.id, { id: courseId!, step: step! + 1 }));
+              if (quizHere?.quiz) save(() => go.practiceSession({ quiz: quizHere.quiz!.id }, true));
+              else if (next) save(() => go.courseStep(next.id, { id: courseId!, step: step! + 1 }));
               else save(() => router.back());
             }}
           />

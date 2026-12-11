@@ -209,9 +209,9 @@ describe('migration 008', () => {
       { min_xp: 300, name: 'Explorer', name_bn: 'অন্বেষক' },
     ]);
     expect(await rows('SELECT count(*)::int AS n FROM levels a JOIN levels b ON b.level = a.level + 1 WHERE b.min_xp <= a.min_xp')).toEqual([{ n: 0 }]);
-    // Every rule but the ones later migrations add (011: course_exam.passed).
+    // Every rule but the ones later migrations add (011: course_exam.passed; 014: chapter_quiz.passed).
     expect((await rows<{ code: string }>('SELECT code FROM xp_rules ORDER BY id')).map((r) => r.code)).toEqual(
-      XP_RULE_CODES.filter((code) => code !== 'course_exam.passed'),
+      XP_RULE_CODES.filter((code) => code !== 'course_exam.passed' && code !== 'chapter_quiz.passed'),
     );
     expect(await rows('SELECT quiz_attempt_id FROM question_attempts')).toEqual([{ quiz_attempt_id: null }]);
 
@@ -436,6 +436,74 @@ describe('migration 013', () => {
     expect(await rows(WIDE)).toEqual(expected);
     expect(await rows(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'paper.card_migration'`)).toEqual([{ n: 0 }]);
     expect(await rows(`SELECT to_regclass('paper_card_entries') AS t`)).toEqual([{ t: null }]);
+    await migrate('up');
+  });
+});
+
+describe('migration 014', () => {
+  it('stores each quiz\'s kind, adds chapter quizzes one per chapter, and rolls back without them', { timeout: 60_000 }, async () => {
+    await downToBefore(14);
+    await client.query(`
+      INSERT INTO courses (title, status) VALUES ('Migration 14 course', 'published');
+      INSERT INTO topics (name, slug) VALUES ('Migration 14 topic', 'migration-14-topic'), ('Migration 14 other', 'migration-14-other');
+      INSERT INTO quizzes (title, status) VALUES ('Migration 14 concept', 'published');
+      INSERT INTO quizzes (title, course_id, status) SELECT 'Migration 14 exam', id, 'published' FROM courses WHERE title = 'Migration 14 course';
+    `);
+    await migrate('up', 1);
+
+    // Existing quizzes get their kind from their course.
+    expect(await rows(`SELECT title, kind FROM quizzes WHERE title LIKE 'Migration 14 %' ORDER BY title`)).toEqual([
+      { title: 'Migration 14 concept', kind: 'concept' },
+      { title: 'Migration 14 exam', kind: 'course' },
+    ]);
+    expect(await rows(`SELECT xp FROM xp_rules WHERE code = 'chapter_quiz.passed'`)).toEqual([{ xp: 10 }]);
+
+    const chapter = (title: string, topic: string) => `INSERT INTO quizzes (title, kind, course_id, topic_id, status)
+      SELECT '${title}', 'chapter', c.id, t.id, 'published' FROM courses c, topics t
+      WHERE c.title = 'Migration 14 course' AND t.slug = '${topic}'`;
+    await client.query(chapter('Migration 14 chapter', 'migration-14-topic'));
+    await client.query(chapter('Migration 14 chapter 2', 'migration-14-other'));
+    // One live quiz per chapter, an archived one not counting; the exam is still one per course.
+    await expect(client.query(chapter('Second chapter quiz', 'migration-14-topic'))).rejects.toThrow(/quizzes_one_quiz_per_chapter/);
+    await client.query(`UPDATE quizzes SET status = 'archived' WHERE title = 'Migration 14 chapter'`);
+    await client.query(chapter('Migration 14 chapter, again', 'migration-14-topic'));
+    await expect(
+      client.query(`INSERT INTO quizzes (title, kind, course_id, status) SELECT 'Second exam', 'course', id, 'published' FROM courses WHERE title = 'Migration 14 course'`),
+    ).rejects.toThrow(/quizzes_one_exam_per_course/);
+
+    // The kind must fit the targets: a concept quiz has no course, an exam no topic, a chapter quiz a course.
+    await expect(client.query(`UPDATE quizzes SET kind = 'mock' WHERE title = 'Migration 14 concept'`)).rejects.toThrow(/quizzes_kind_check/);
+    await expect(
+      client.query(`UPDATE quizzes SET course_id = (SELECT id FROM courses WHERE title = 'Migration 14 course') WHERE title = 'Migration 14 concept'`),
+    ).rejects.toThrow(/quizzes_kind_course/);
+    await expect(
+      client.query(`UPDATE quizzes SET topic_id = (SELECT id FROM topics WHERE slug = 'migration-14-topic') WHERE title = 'Migration 14 exam'`),
+    ).rejects.toThrow(/quizzes_exam_no_topic/);
+    await expect(client.query(`UPDATE quizzes SET course_id = NULL WHERE title = 'Migration 14 chapter 2'`)).rejects.toThrow(/quizzes_kind_course/);
+
+    // Deleting a chapter's concept leaves its quiz a chapter quiz (without a chapter), never a second exam.
+    await client.query(`DELETE FROM topics WHERE slug = 'migration-14-other'`);
+    expect(await rows(`SELECT kind, topic_id FROM quizzes WHERE title = 'Migration 14 chapter 2'`)).toEqual([{ kind: 'chapter', topic_id: null }]);
+
+    // XP paid for a pass, to be taken back on the way down.
+    await client.query(`
+      INSERT INTO user_xp (user_id, total_xp) VALUES (1, 100) ON CONFLICT (user_id) DO UPDATE SET total_xp = 100;
+      INSERT INTO xp_events (user_id, rule_id, amount, dedupe_key)
+        SELECT 1, id, 10, 'quiz:999' FROM xp_rules WHERE code = 'chapter_quiz.passed';
+    `);
+
+    await migrate('down', 1);
+    expect(await rows(`SELECT title FROM quizzes WHERE title LIKE 'Migration 14 %' ORDER BY title`)).toEqual([
+      { title: 'Migration 14 concept' },
+      { title: 'Migration 14 exam' },
+    ]);
+    expect(await rows(`SELECT code FROM xp_rules WHERE code = 'chapter_quiz.passed'`)).toEqual([]);
+    expect(await rows(`SELECT total_xp FROM user_xp WHERE user_id = 1`)).toEqual([{ total_xp: 90 }]);
+    expect(await rows(`SELECT column_name FROM information_schema.columns WHERE table_name = 'quizzes' AND column_name = 'kind'`)).toEqual([]);
+    // The exam index is back to its 011 shape.
+    await expect(
+      client.query(`INSERT INTO quizzes (title, course_id, status) SELECT 'Second exam', id, 'published' FROM courses WHERE title = 'Migration 14 course'`),
+    ).rejects.toThrow(/quizzes_one_exam_per_course/);
     await migrate('up');
   });
 });

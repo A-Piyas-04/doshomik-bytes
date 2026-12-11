@@ -55,7 +55,7 @@ export async function backfillXp(trx: Db): Promise<void> {
     ORDER BY a.user_id, a.question_id, a.created_at
     ON CONFLICT ON CONSTRAINT xp_events_once DO NOTHING`.execute(trx);
 
-  // Quiz runs finished with every question answered, with every answer right, and course exams passed.
+  // Quiz runs finished with every question answered, with every answer right, and course exams and chapter quizzes passed.
   await sql`
     INSERT INTO xp_events (user_id, rule_id, amount, dedupe_key, quiz_id, created_at)
     SELECT DISTINCT ON (a.user_id, a.quiz_id, r.id) a.user_id, r.id, r.xp, 'quiz:' || a.quiz_id, a.quiz_id, a.finished_at
@@ -64,7 +64,8 @@ export async function backfillXp(trx: Db): Promise<void> {
     JOIN xp_rules r ON r.is_active AND r.xp > 0
       AND ((r.code = 'quiz.completed' AND a.answered_count = a.question_count)
         OR (r.code = 'quiz.perfect' AND a.correct_count = a.question_count)
-        OR (r.code = 'course_exam.passed' AND a.passed AND qz.course_id IS NOT NULL))
+        OR (r.code = 'course_exam.passed' AND a.passed AND qz.kind = 'course')
+        OR (r.code = 'chapter_quiz.passed' AND a.passed AND qz.kind = 'chapter'))
     WHERE a.finished_at IS NOT NULL AND a.question_count > 0
     ORDER BY a.user_id, a.quiz_id, r.id, a.finished_at
     ON CONFLICT ON CONSTRAINT xp_events_once DO NOTHING`.execute(trx);

@@ -28,7 +28,7 @@ import { slugify } from '../lib/validation';
 import { processedPrefix } from '../worker/media';
 import { demoCourses, demoHtmlLessons, type DemoStep, demoTopics } from './demo-data';
 import { demoQuestions } from './demo-questions';
-import { addQuestions, ensureConceptExams, ensureCourseExams } from './practice-seed';
+import { addQuestions, ensureChapterQuizzes, ensureConceptExams, ensureCourseExams } from './practice-seed';
 
 const DEMO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../demo');
 
@@ -57,6 +57,8 @@ export interface DemoResult {
   questions: number;
   /** Course and concept exams added, or course exams whose questions were replaced. */
   exams: number;
+  /** Chapter quizzes added. */
+  chapterQuizzes: number;
 }
 
 async function readManifest(): Promise<ManifestEntry[]> {
@@ -375,7 +377,7 @@ async function upsertHtmlLesson(
 }
 
 export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoResult> {
-  const result: DemoResult = { videos: 0, lessons: 0, courses: 0, reels: 0, questions: 0, exams: 0 };
+  const result: DemoResult = { videos: 0, lessons: 0, courses: 0, reels: 0, questions: 0, exams: 0, chapterQuizzes: 0 };
   result.lessons += await addDemoTopics(trx);
   const topicId = await idsByName(trx, 'topics');
   const fieldId = await idsByName(trx, 'fields');
@@ -473,5 +475,6 @@ export async function seedDemoContent(trx: Db, adminId: number): Promise<DemoRes
   // After the courses, so each exam is built from the course as it now stands.
   result.questions = await addQuestions(trx, demoQuestions, adminId);
   result.exams = (await ensureCourseExams(trx, adminId)) + (await ensureConceptExams(trx, adminId));
+  result.chapterQuizzes = await ensureChapterQuizzes(trx, adminId);
   return result;
 }

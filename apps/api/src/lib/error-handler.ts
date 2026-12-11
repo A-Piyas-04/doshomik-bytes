@@ -28,6 +28,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
     if (isPgError(error, PgError.uniqueViolation, 'quizzes_one_exam_per_course')) {
       return send(409, 'COURSE_HAS_EXAM', 'This course already has an exam; archive that one first');
     }
+    // A second live quiz for one chapter (course and concept), the same ways.
+    if (isPgError(error, PgError.uniqueViolation, 'quizzes_one_quiz_per_chapter')) {
+      return send(409, 'CHAPTER_HAS_QUIZ', 'This chapter already has a quiz; archive that one first');
+    }
     if (isPgError(error, PgError.uniqueViolation)) return send(409, 'ALREADY_EXISTS', 'This already exists');
     if (isPgError(error, PgError.foreignKeyViolation)) {
       return error.detail?.includes('is still referenced')

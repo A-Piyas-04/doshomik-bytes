@@ -1,4 +1,4 @@
-import { QUESTION_KINDS, QUIZ_TIME_LIMIT_MAX_SECONDS, QUIZ_TIME_LIMIT_MIN_SECONDS } from '@doshomik/shared';
+import { QUESTION_KINDS, QUIZ_KINDS, QUIZ_TIME_LIMIT_MAX_SECONDS, QUIZ_TIME_LIMIT_MIN_SECONDS, type QuizKind } from '@doshomik/shared';
 import { sql } from 'kysely';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -30,26 +30,54 @@ const Question = QuestionFields.superRefine((question, ctx) => {
 }).transform((question) => ({ ...question, options: question.kind === 'mcq' ? question.options! : null }));
 
 /**
- * A concept quiz (`topic`, optional) or, with `course`, that course's exam (one live exam per
- * course, so archive the old one first). Never both. `pass_percent` defaults to 70;
- * `time_limit_seconds` null means untimed.
+ * A quiz of one kind (fixed once created):
+ *   concept  `topic` optional, no course
+ *   chapter  `course` and `topic`, a concept of the course's lessons (one live quiz per chapter)
+ *   course   `course`, no topic: the course's exam (one live exam per course)
+ * Without `kind`, a quiz with a course is its exam and any other a concept quiz, as before
+ * migration 014. Archive a chapter's quiz or a course's exam before making another.
+ * `pass_percent` defaults to 70; `time_limit_seconds` null means untimed.
  */
 const QuizBody = z.object({
   title: text(200),
+  kind: z.enum(QUIZ_KINDS).optional(),
   topic: slug.nullish(),
   course: publicId.nullish(),
   pass_percent: z.number().int().min(1).max(100).optional(),
   time_limit_seconds: z.number().int().min(QUIZ_TIME_LIMIT_MIN_SECONDS).max(QUIZ_TIME_LIMIT_MAX_SECONDS).nullish(),
 });
 
-const examHasNoTopic = () => badRequest('A course exam has no topic: give either topic or course', 'EXAM_WITH_TOPIC');
+/**
+ * Refuses targets that don't fit the kind: a course on a concept quiz, a topic on an exam, a
+ * chapter quiz without both, or one whose concept isn't taught in its course. Draft lessons count,
+ * so staff can build a course and its quizzes before publishing.
+ */
+async function checkTargets(trx: Db, kind: QuizKind, topicId: number | null, courseId: number | null): Promise<void> {
+  if (kind === 'concept' && courseId !== null) {
+    throw badRequest('A concept quiz has no course: use kind "chapter" for a chapter quiz', 'CONCEPT_WITH_COURSE');
+  }
+  if (kind === 'course' && courseId === null) throw badRequest('A course exam needs its course', 'EXAM_WITHOUT_COURSE');
+  if (kind === 'course' && topicId !== null) {
+    throw badRequest('A course exam has no topic: give either topic or course, or kind "chapter" for a chapter quiz', 'EXAM_WITH_TOPIC');
+  }
+  if (kind !== 'chapter') return;
+  if (courseId === null || topicId === null) throw badRequest('A chapter quiz needs its course and its chapter\'s topic', 'CHAPTER_TARGETS');
+  const lesson = await trx
+    .selectFrom('course_items as ci')
+    .innerJoin('learn_items as li', 'li.id', 'ci.item_id')
+    .select('ci.item_id')
+    .where('ci.course_id', '=', courseId)
+    .where('li.topic_id', '=', topicId)
+    .executeTakeFirst();
+  if (!lesson) throw badRequest('No lesson of this course is on that topic, so it has no such chapter', 'TOPIC_NOT_IN_COURSE');
+}
 
-/** The internal id of one of our courses (an outside course has no steps to examine); undefined and null pass through. */
+/** The internal id of one of our courses (an outside course has no steps to quiz on); undefined and null pass through. */
 async function examCourseId<T extends string | null | undefined>(trx: Db, coursePublicId: T): Promise<T extends string ? number : T> {
   if (coursePublicId === undefined || coursePublicId === null) return coursePublicId as never;
   const course = await trx.selectFrom('courses').select(['id', 'external_url']).where('public_id', '=', coursePublicId).executeTakeFirst();
   if (!course) throw badRequest(`Unknown course: ${coursePublicId}`, 'UNKNOWN_REFERENCE');
-  if (course.external_url) throw badRequest('An outside course has no exam', 'EXTERNAL_COURSE');
+  if (course.external_url) throw badRequest('An outside course has no exam or chapter quizzes', 'EXTERNAL_COURSE');
   return course.id as never;
 }
 
@@ -69,7 +97,7 @@ const selectQuizzes = () =>
       'qz.public_id as id',
       'qz.status',
       'qz.title',
-      sql<'concept' | 'course'>`CASE WHEN qz.course_id IS NULL THEN 'concept' ELSE 'course' END`.as('kind'),
+      sql<QuizKind>`qz.kind`.as('kind'),
       topicRef('t').as('topic'),
       sql<{ id: string; title: string } | null>`CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('id', c.public_id, 'title', c.title) END`.as('course'),
       'qz.pass_percent',
@@ -128,10 +156,19 @@ export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(lifecycleRoutes('/questions', 'questions'));
 
   // ----- Quizzes -----
-  app.get('/quizzes', { schema: { querystring: adminListQuery } }, async (request) => {
-    const { status, ...page } = request.query;
-    return fetchPage(selectQuizzes().$if(status !== undefined, (qb) => qb.where('qz.status', '=', status!)), 'qz', page);
-  });
+  // kind: one kind only; course: that course's exam and chapter quizzes (any status).
+  app.get(
+    '/quizzes',
+    { schema: { querystring: adminListQuery.extend({ kind: z.enum(QUIZ_KINDS).optional(), course: publicId.optional() }) } },
+    async (request) => {
+      const { status, kind, course, ...page } = request.query;
+      const query = selectQuizzes()
+        .$if(status !== undefined, (qb) => qb.where('qz.status', '=', status!))
+        .$if(kind !== undefined, (qb) => qb.where('qz.kind', '=', kind!))
+        .$if(course !== undefined, (qb) => qb.where('c.public_id', '=', course!));
+      return fetchPage(query, 'qz', page);
+    },
+  );
 
   app.get('/quizzes/:id', { schema: { params: idParams } }, async (request) => {
     const quiz = found(await selectQuizzes().where('qz.public_id', '=', request.params.id).executeTakeFirst(), 'Quiz');
@@ -145,15 +182,18 @@ export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.post('/quizzes', { schema: { body: QuizBody } }, async (request, reply) => {
-    const { title, topic, course, pass_percent, time_limit_seconds } = request.body;
-    if (topic && course) throw examHasNoTopic();
+    const { title, kind = request.body.course ? 'course' : 'concept', topic, course, pass_percent, time_limit_seconds } = request.body;
     const quizPublicId = await db.transaction().execute(async (trx) => {
+      const topicId = (await slugToId(trx, 'topics', topic)) ?? null;
+      const courseId = (await examCourseId(trx, course)) ?? null;
+      await checkTargets(trx, kind, topicId, courseId);
       const row = await trx
         .insertInto('quizzes')
         .values({
           title,
-          topic_id: await slugToId(trx, 'topics', topic),
-          course_id: await examCourseId(trx, course),
+          kind,
+          topic_id: topicId,
+          course_id: courseId,
           pass_percent,
           time_limit_seconds,
           created_by: request.auth.userId,
@@ -169,14 +209,19 @@ export const adminPracticeRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch('/quizzes/:id', { schema: { params: idParams, body: updateOf(QuizBody) } }, async (request) => {
     await db.transaction().execute(async (trx) => {
       const id = await contentId(trx, 'quizzes', request.params.id);
-      const { title, topic, course, pass_percent, time_limit_seconds } = request.body;
+      const { title, kind, topic, course, pass_percent, time_limit_seconds } = request.body;
       const topicId = await slugToId(trx, 'topics', topic);
       const courseId = await examCourseId(trx, course);
-      // Checked against the stored quiz too: a topic on an exam (or a course on a concept quiz) is refused.
-      const current = await trx.selectFrom('quizzes').select(['topic_id', 'course_id']).where('id', '=', id).executeTakeFirstOrThrow();
+      // The kind is fixed; the targets after the change are checked against it as a whole.
+      const current = await trx.selectFrom('quizzes').select(['kind', 'topic_id', 'course_id']).where('id', '=', id).executeTakeFirstOrThrow();
+      if (kind !== undefined && kind !== current.kind) {
+        throw badRequest('A quiz keeps its kind: archive it and create one of the other kind', 'QUIZ_KIND_FIXED');
+      }
       const nextTopic = topicId === undefined ? current.topic_id : topicId;
       const nextCourse = courseId === undefined ? current.course_id : courseId;
-      if (nextTopic !== null && nextCourse !== null) throw examHasNoTopic();
+      // Checked only when the topic or course changes, so a title or pass-mark edit still works
+      // after the course's lessons moved on, or on a chapter quiz whose topic was deleted.
+      if (topicId !== undefined || courseId !== undefined) await checkTargets(trx, current.kind as QuizKind, nextTopic, nextCourse);
       await trx
         .updateTable('quizzes')
         .set({ title, topic_id: topicId, course_id: courseId, pass_percent, time_limit_seconds, updated_at: new Date() })

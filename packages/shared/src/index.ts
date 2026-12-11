@@ -53,10 +53,11 @@ export const PRACTICE_IDS_MAX = 20;
 
 // Exams (5 Dec 2026, migration 011)
 /**
- * What a quiz tests: one concept (`topic`, optional), or a whole course (`course`, one exam per
- * course). Not stored: a quiz with a course is a course exam.
+ * What a quiz tests (stored as quizzes.kind since migration 014): one concept (`topic`, optional,
+ * no course), one chapter of a course (`course` and the chapter's concept `topic`, one live quiz per
+ * chapter), or a whole course (`course`, no topic, one live exam per course).
  */
-export const QUIZ_KINDS = ['concept', 'course'] as const;
+export const QUIZ_KINDS = ['concept', 'chapter', 'course'] as const;
 /** The share of right answers that passes a quiz or exam, when staff don't set one. */
 export const QUIZ_PASS_PERCENT_DEFAULT = 70;
 /** A timed exam's limit, in seconds: at least a minute, at most three hours. */
@@ -133,6 +134,7 @@ export const XP_RULE_CODES = [
   'quiz.perfect',
   'staff.grant',
   'course_exam.passed',
+  'chapter_quiz.passed',
 ] as const;
 /** How a user got an alias. Level 0's alias is everyone's starting alias and has no row. */
 export const TITLE_SOURCES = ['level', 'staff'] as const;

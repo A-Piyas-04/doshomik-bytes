@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { LearnItem, TopicRef } from '@/api/types';
+import type { CourseDetail, LearnItem } from '@/api/types';
 import { useT } from '@/i18n';
 import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
@@ -17,7 +17,7 @@ export type StepState = 'done' | 'current' | 'upcoming';
  * A segment of the rail between two entries: `true` once the path has passed through it (teal),
  * `false` ahead of you (the soft outline), `null` where there is no neighbour.
  */
-type Segment = boolean | null;
+export type Segment = boolean | null;
 
 const RAIL = 24;
 const MARKER = 24;
@@ -117,29 +117,33 @@ export function MilestoneIndicator({ label, xp, reached, above, below }: { label
   );
 }
 
-/** A chapter of a course: a run of steps on one concept, from step `first`. */
+/** A chapter of a course: a run of steps on one concept, from step `first` to `last`, and its quiz. */
 export interface Chapter {
   n: number;
   first: number;
-  size: number;
+  last: number;
   name: string;
   field: string | null;
+  quiz: NonNullable<CourseDetail['chapters']>[number]['quiz'];
 }
 
 /**
- * A course's chapters: runs of consecutive steps that share a concept (a step with no concept joins
- * the run before it). Courses are written as chapters (watch, work it through, try it), so this
- * reads their shape without storing it. Empty when it wouldn't help: one chapter only, or every
- * step its own chapter.
+ * A course's chapters as the server reads them: runs of consecutive steps that share a concept
+ * (courses are written as chapters: watch, work it through, try it), each with its quiz.
+ * `headed` says whether the rail heads them: not when it wouldn't help (one chapter only, or every
+ * step its own chapter), unless a chapter has a quiz: "Chapter 1 quiz" needs its Chapter 1 above it.
  */
-export function chaptersOf(items: { step: number; topic: TopicRef | null }[]): Chapter[] {
-  const chapters: Chapter[] = [];
-  for (const item of items) {
-    const last = chapters[chapters.length - 1];
-    if (last && (!item.topic || last.name === item.topic.name)) last.size++;
-    else chapters.push({ n: chapters.length + 1, first: item.step, size: 1, name: item.topic?.name ?? '', field: item.topic?.field ?? null });
-  }
-  return chapters.length > 1 && chapters.length < items.length ? chapters : [];
+export function chaptersOf(course: Pick<CourseDetail, 'chapters' | 'items'>): { chapters: Chapter[]; headed: boolean } {
+  const chapters = (course.chapters ?? []).map((chapter) => ({
+    n: chapter.n,
+    first: chapter.first_step,
+    last: chapter.last_step,
+    name: chapter.topic?.name ?? '',
+    field: chapter.topic?.field ?? null,
+    quiz: chapter.quiz && chapter.quiz.question_count > 0 ? chapter.quiz : null,
+  }));
+  const helps = chapters.length > 1 && chapters.length < course.items.length;
+  return { chapters, headed: helps || chapters.some((chapter) => chapter.quiz) };
 }
 
 /**
@@ -169,7 +173,7 @@ export function ChapterMark({ chapter, above, below }: { chapter: Chapter; above
 }
 
 /** The rail through a row: the segment above, the row's marker, the segment below. */
-function Rail({ above, below, children }: { above: Segment; below: Segment; children: ReactNode }) {
+export function Rail({ above, below, children }: { above: Segment; below: Segment; children: ReactNode }) {
   const colors = useColors();
   const tone = (segment: Segment) => (segment === null ? 'transparent' : segment ? colors.accent : colors.border);
   return (

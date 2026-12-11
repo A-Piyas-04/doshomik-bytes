@@ -9,13 +9,13 @@ import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { ArrowRight, Check, Exam, Target } from '@/ui/icons';
+import { ArrowRight, Check, Exam, Question, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { ExamStop } from './exam';
+import { ChapterQuizStop, ExamStop } from './exam';
 import { type Chapter, ChapterMark, chaptersOf, JourneyStep, MilestoneIndicator, type StepState } from './journey';
 import { LessonTypeIndicator } from './kinds';
 import { OutsideCourse } from './OutsideCourseScreen';
@@ -44,14 +44,16 @@ type Entry =
   | { kind: 'step'; item: CourseDetail['items'][number]; state: StepState; passed: boolean }
   | { kind: 'milestone'; key: string; label: string; xp: number; passed: boolean }
   | { kind: 'chapter'; chapter: Chapter; passed: boolean }
+  | { kind: 'quiz'; chapter: Chapter; quiz: NonNullable<Chapter['quiz']>; passed: boolean }
   | { kind: 'exam'; exam: NonNullable<CourseDetail['exam']>; passed: boolean };
 
 /**
  * One of our courses, as a journey: what it is and how far you got (with what it can still pay),
  * then the steps on a rail, headed by chapter wherever the concept changes (watch, work it through,
- * try it, one concept at a time), with the two XP moments (halfway and finish) where they happen, and the
- * course's exam as the last stop (open at any time). The bar at the bottom names the next lesson
- * and continues it; once the course is done it offers the exam and practice instead.
+ * try it, one concept at a time), each chapter ending on its quiz, with the two XP moments (halfway
+ * and finish) where they happen, and the course's exam as the last stop (open at any time). The bar
+ * at the bottom names the next lesson and continues it, or, right after a chapter whose quiz you
+ * haven't taken, offers that quiz first; once the course is done it offers the exam and practice.
  */
 function OurCourse({ course }: { course: CourseDetail }) {
   const t = useT();
@@ -60,6 +62,8 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const courseXp = useCourseXp();
   const area = useArea(course.field?.slug);
   const [expanded, setExpanded] = useState(false);
+  // A chapter quiz skipped from the bar on this visit: the bar goes on to the next lesson instead.
+  const [skippedQuiz, setSkippedQuiz] = useState<string | null>(null);
   const total = course.items.length;
   const reached = course.my_progress?.last_position ?? 0;
   const done = !!course.my_progress?.completed_at;
@@ -77,12 +81,17 @@ function OurCourse({ course }: { course: CourseDetail }) {
   };
 
   // The rail in order: each step under its chapter's heading, with the bonuses placed after the
-  // step that earns them. A chapter counts as passed once you've reached its first step, so the
-  // rail stays teal as far as you've come.
-  const chapters = new Map(chaptersOf(course.items).map((chapter) => [chapter.first, chapter]));
+  // step that earns them and the chapter's quiz after its last step and bonuses. A chapter counts
+  // as passed once you've reached its first step, so the rail stays teal as far as you've come.
+  const { chapters, headed } = chaptersOf(course);
+  const startsAt = new Map(headed ? chapters.map((chapter) => [chapter.first, chapter]) : []);
+  const quizAfter = new Map(chapters.flatMap((chapter) => (chapter.quiz ? [[chapter.last, chapter] as const] : [])));
+  // Just finished a chapter whose quiz you haven't taken: the bar offers the quiz before going on.
+  const quizNext = !done && reached > 0 ? quizAfter.get(reached) : undefined;
+  const pendingQuiz = quizNext?.quiz && !quizNext.quiz.my_best && quizNext.quiz.id !== skippedQuiz ? quizNext : undefined;
   const entries: Entry[] = [];
   for (const item of course.items) {
-    const chapter = chapters.get(item.step);
+    const chapter = startsAt.get(item.step);
     if (chapter) entries.push({ kind: 'chapter', chapter, passed: done || reached >= chapter.first - 1 });
     const passed = done || item.step <= reached;
     entries.push({ kind: 'step', item, passed, state: passed ? 'done' : item.step === reached + 1 ? 'current' : 'upcoming' });
@@ -92,6 +101,8 @@ function OurCourse({ course }: { course: CourseDetail }) {
     if (item.step === total && xpOf('course.completed')) {
       entries.push({ kind: 'milestone', key: 'finish', label: t('learn.finishLine'), xp: xpOf('course.completed'), passed: done });
     }
+    const ending = quizAfter.get(item.step);
+    if (ending?.quiz) entries.push({ kind: 'quiz', chapter: ending, quiz: ending.quiz, passed: done || reached >= ending.last });
   }
   if (exam) entries.push({ kind: 'exam', exam, passed: examPassed });
   // Each chapter is its own sheet (owner, 5 Dec 2026: sections must tell apart), so the entries
@@ -162,12 +173,31 @@ function OurCourse({ course }: { course: CourseDetail }) {
                 const i = group.start + k;
                 return (
                   <Fragment
-                    key={entry.kind === 'step' ? entry.item.id : entry.kind === 'exam' ? 'exam' : entry.kind === 'chapter' ? `chapter-${entry.chapter.n}` : entry.key}
+                    key={
+                      entry.kind === 'step'
+                        ? entry.item.id
+                        : entry.kind === 'exam'
+                          ? 'exam'
+                          : entry.kind === 'chapter'
+                            ? `chapter-${entry.chapter.n}`
+                            : entry.kind === 'quiz'
+                              ? `quiz-${entry.quiz.id}`
+                              : entry.key
+                    }
                   >
                     {entry.kind === 'step' ? (
                       <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
                     ) : entry.kind === 'chapter' ? (
                       <ChapterMark chapter={entry.chapter} above={above(i)} below={below(i)} />
+                    ) : entry.kind === 'quiz' ? (
+                      <ChapterQuizStop
+                        quiz={entry.quiz}
+                        n={entry.chapter.n}
+                        chapterDone={entry.passed}
+                        above={above(i)}
+                        below={below(i)}
+                        onPress={() => go.exam(entry.quiz.id)}
+                      />
                     ) : entry.kind === 'exam' ? (
                       <ExamStop exam={entry.exam} courseDone={done} onPress={() => go.exam(entry.exam.id)} />
                     ) : (
@@ -204,6 +234,26 @@ function OurCourse({ course }: { course: CourseDetail }) {
             ) : (
               <Button block kind="secondary" label={t('learn.reviewCourse')} onPress={() => open(next.step)} />
             )
+          ) : pendingQuiz?.quiz ? (
+            // The chapter you just finished has a quiz you haven't taken: it comes before the next lesson.
+            <>
+              <Button
+                kind="practice"
+                icon={Question}
+                label={t('quiz.takeChapter', { n: pendingQuiz.n })}
+                style={styles.flex}
+                onPress={() => go.practiceSession({ quiz: pendingQuiz.quiz!.id })}
+              />
+              <Button
+                kind="secondary"
+                label={t('quiz.skip')}
+                accessibilityHint={t('learn.nextLesson')}
+                onPress={() => {
+                  setSkippedQuiz(pendingQuiz.quiz!.id);
+                  open(next.step);
+                }}
+              />
+            </>
           ) : (
             <>
               <View style={styles.nextText}>

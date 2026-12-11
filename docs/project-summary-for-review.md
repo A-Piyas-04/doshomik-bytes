@@ -33,7 +33,7 @@ Five bottom tabs: **Home · Learn · Explore · Research · Profile.**
 - **Home:** a following feed of text, image and reel posts. The header has Create (+), Reels (a full-screen vertical video page) and Notifications.
 - **Learn:** XP level in the header. There are two parts:
   - *Study:* our courses, free external courses, and concepts.
-  - *Practice:* sets of 10 questions, named quizzes, course exams with pass marks and timers, a mistakes mode, and history with accuracy and streak.
+  - *Practice:* sets of 10 questions, named quizzes, a short quiz after each chapter of a course, course exams with pass marks and timers, a mistakes mode, and history with accuracy and streak.
 
   Learn items can be video, text, an image or diagram, an interactive HTML lesson, or a "worked-example board".
 - **Explore:** one search box for people, papers, lessons, courses, topics and posts, plus a grid of community posts filtered by area.

@@ -16,7 +16,7 @@ import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
 import { Wash } from '@/ui/Wash';
 import { AreaGlyph, fieldName } from '../fields';
-import { ExamStatus, useExamFacts } from './exam';
+import { ExamStatus, passRule, useExamFacts } from './exam';
 import { KindCounts, kindIcon, useKindLine } from './kinds';
 
 /** The mark column of a Learn row: a 24 dp glyph in a 28 dp column. */
@@ -234,7 +234,8 @@ export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
   const facts = useExamFacts();
   const xpOf = useRuleXp();
   const course = quiz.kind === 'course' ? quiz.course : null;
-  const reward = course ? xpOf('course_exam.passed') : 0;
+  const rule = passRule(quiz.kind);
+  const reward = rule ? xpOf(rule) : 0;
   const action = quiz.my_best ? t('exam.retakeShort') : t('exam.takeShort');
   const title = course ? course.title : quiz.title;
   return (

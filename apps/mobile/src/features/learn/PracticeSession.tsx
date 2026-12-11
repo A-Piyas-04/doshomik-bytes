@@ -68,6 +68,8 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
   const [finished, setFinished] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const exam = !!quiz;
+  // A chapter quiz runs like an exam but is worded as a quiz.
+  const chapterQuiz = named.data?.kind === 'chapter';
   // A timed exam's clock: when its run started here, and its limit.
   const [clock, setClock] = useState<{ start: number; limit: number } | null>(null);
   const expired = useRef(false);
@@ -111,8 +113,8 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
   const inProgress = (exam ? !!startRun.data : answers.some(Boolean)) && !finished && !leaving;
   usePreventRemove(inProgress, ({ repeat }) => {
     void confirm({
-      title: exam ? t('exam.leaveTitle') : t('practice.leaveTitle'),
-      message: exam ? t('exam.leaveBody') : t('practice.leaveSet'),
+      title: exam ? t(chapterQuiz ? 'quiz.leaveTitle' : 'exam.leaveTitle') : t('practice.leaveTitle'),
+      message: exam ? t(chapterQuiz ? 'quiz.leaveBody' : 'exam.leaveBody') : t('practice.leaveSet'),
       confirmLabel: t('practice.leave'),
       cancelLabel: t('practice.keepGoing'),
     }).then((ok) => {
@@ -189,6 +191,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
         questions={questions}
         answers={answers}
         run={runResult}
+        chapterQuiz={chapterQuiz}
         sessionXp={sessionXp}
         startXp={startXp}
         onAgain={quiz ? () => go.practiceSession({ quiz }, true) : filter.ids?.length || filter.mode === 'mistakes' ? undefined : () => go.practiceSession(filter, true)}
@@ -304,7 +307,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
             <Button
               size="lg"
               kind="practice"
-              label={last || finishRun.isError ? t('exam.finish') : t('exam.next')}
+              label={last || finishRun.isError ? t(chapterQuiz ? 'quiz.finish' : 'exam.finish') : t('exam.next')}
               trailingIcon={last || finishRun.isError ? undefined : ArrowRight}
               block
               disabled={!given && !finishRun.isError}

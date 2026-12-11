@@ -619,3 +619,25 @@ The owner found the Summary tab messy, hard to tell apart and unappealing, and a
 | **Figures keep white paper in the dark theme** | They are drawn for white; a hairline frames them. A tap opens the zoom viewer (the window closes first) |
 | **Colour jobs**: area hue = trunk, branches, knots, part and window-head wash, numerals, markers, step rings, the track; teal = actions and Previous / Next | One job per colour (`design-no-ai-slop`) |
 | **Fixed with it**: tapping the scrim of any `BottomSheet` now closes it | `KeyboardView` covered the scrim; it now passes touches through (`pointerEvents="box-none"`) |
+
+## 21. A quiz after every chapter (12 Dec 2026)
+
+The owner on 12 Dec 2026: every course had one exam after it finished; each chapter also needs a small quiz at its end, with the big exam after the whole course. The backend side is in `docs/prototype-2-implementation-notes.md` §2.21.
+
+Files: `api/types.ts` (`CourseChapter`, `QuizKind` gains `chapter`), `features/learn/journey.tsx` (`chaptersOf` now reads the server's chapters; `Rail` exported), `exam.tsx` (`ChapterQuizStop`, `passRule`), `CourseScreen.tsx`, `LessonScreen.tsx` and `LessonParts.tsx` (Next into the quiz), `ExamScreen.tsx`, `PracticeSession.tsx`, `PracticeResults.tsx`, `rows.tsx`, `i18n/en.ts` and `bn.ts` (the `quiz.*` keys).
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **The quiz closes its chapter's sheet**, on the same rail as the steps: a step's square in Practice's yellow with a question mark (filled with a check once passed), "Chapter 2 quiz", the facts (the time only when timed: "3 questions · Pass 60%"), then the record or "+10 XP for passing", and Take or Retake on the right | Yellow is Practice's and the exam's colour, so the quiz reads as a test, not another lesson. The question mark tells it from the exam's glyph. Inside the chapter's sheet it belongs to that chapter | Once the chapter's steps are done and the quiz isn't passed, its row is washed pale yellow, as the current step is washed teal. The last chapter runs: steps, Finish (+50 XP), its quiz, then the course exam |
+| **Chapters come from the server** (`course.chapters`), each with its quiz. Headings show when they help (more than one chapter, and not every step its own), or whenever a chapter has a quiz (a one-chapter course with a quiz gets its "Chapter 1" heading) | One rule for chapters on both sides, and a quiz needs its chapter to follow. The client rule matched concepts by name; the server matches by slug | `chapters` is optional in the type, so a response from an older API shows the course without chapters rather than failing |
+| **Learners meet each quiz in the flow, without a gate.** The first time a learner crosses a chapter's end (Next on its last lesson, in a course not yet finished) with that quiz never taken, the button reads "Chapter 2 quiz" (yellow), saves progress and opens the quiz in place of the lesson, so its results lead back to the course. On the course page, right after such a chapter, the bar offers "Take the chapter 2 quiz" with Skip beside it | Lessons move with `router.replace`, so a learner could cross every chapter without seeing the rail. A quiz taken once (passed or not) never interrupts again, and revisiting a lesson already passed never leads into a quiz; it stays on the rail | Skip opens the next lesson and is remembered while the course page stays open, so coming back doesn't offer the quiz again before the next lesson is done. Nothing is locked: a learner can still open any step |
+| **A tap on the rail opens the quiz's page** (the exam page): "Chapter quiz", the quiz's title with its course under it, the three figures, your best, the rules and your attempts, then back to the course | One pattern for every quiz stop; the page says what it asks before a run starts, since leaving a run forfeits it | The page and the run are worded as a quiz for this kind: "Start the quiz", "Leave the quiz?", "Finish the quiz", "Quiz complete", "Retake the quiz", and the last rule. Everything else is shared with exams |
+| **Chapter quizzes stay off Practice's lists** | Practice lists whole-course exams and concept exams; a chapter's quiz belongs on its course | Practice asks for `kind=course` and `kind=concept`; nothing there changed |
+
+**Checked (12 Dec 2026).**
+- `tsc` and `eslint` are clean on the changed files.
+- In the web app at 390 px against the dev API: *ML fundamentals* shows five chapter sheets, each ending on its quiz ("3 questions · Pass 60%", "+10 XP for passing"), and the last sheet ends Finish, Chapter 5 quiz, Course exam. A chapter quiz's page reads "Chapter quiz", names the course, says "You haven’t taken this quiz yet. Passing it earns +10 XP." and starts with "Start the quiz".
+
+**Still to check on a phone:**
+- Next on a chapter's last lesson going into the quiz, and the results' Done landing back on the course.
+- The course bar's "Take the chapter N quiz" and Skip on a narrow screen, in Bangla ("অধ্যায় 2-এর কুইজ দিন" is the longest label).
