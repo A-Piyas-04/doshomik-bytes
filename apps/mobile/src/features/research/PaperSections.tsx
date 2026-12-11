@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
 import type { CardContent, LineagePaper, PaperCard, PaperDetail } from '@/api/types';
 import { useLineage, useRelated, useToggleSave } from '@/api/research';
@@ -18,7 +19,7 @@ import { Tap } from '@/ui/Tap';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { PartsList } from './summary/PartsList';
 import { PartDialog } from './summary/PartDialog';
-import { PartsCarousel } from './summary/PartsCarousel';
+import { SummaryTree } from './summary/SummaryTree';
 
 /** A labelled block of text: mono label, then text. No card, no border. */
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
@@ -74,19 +75,21 @@ interface SummaryTabProps {
   paper: PaperDetail;
   card: CardContent | null;
   cardLang?: CardLangControl;
-  /** The ring of parts, each opening in a window (the paper page). Without it the parts are listed in full. */
-  interactive?: boolean;
+  /** The paper page's scroll, which grows the tree. Without it the parts are listed in full. */
+  scroll?: { y: SharedValue<number>; viewportH: number };
 }
 
 /**
- * Summary tab: the paper in 11 parts. On the paper page they stand on a ring (PartsCarousel): turn
- * it, tap the front card for that part in a window, or View all for every part on one page. Without a card,
+ * Summary tab: the paper in 11 parts. On the paper page they hang on a tree (SummaryTree) that
+ * grows down the page as it scrolls: tap a part for it in a window, or View all for every part on one page. Without a card,
  * the TLDR and the abstract.
  */
-export function SummaryTab({ paper, card, cardLang, interactive }: SummaryTabProps) {
+export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
   const t = useT();
   const colors = useColors();
   const area = useArea(paper.field.slug);
+  const [tabY, setTabY] = useState(0);
+  const [treeY, setTreeY] = useState(0);
   const [openPart, setOpenPart] = useState<number | null>(null);
 
   if (!card) {
@@ -117,13 +120,13 @@ export function SummaryTab({ paper, card, cardLang, interactive }: SummaryTabPro
   };
 
   return (
-    <View style={styles.tab}>
+    <View style={styles.tab} onLayout={(event) => setTabY(event.nativeEvent.layout.y)}>
       <View style={styles.partsHead}>
         <AppText variant="meta" tone="textTertiary" accessibilityRole="header" style={styles.flex}>
           {t('part.heading')}
         </AppText>
         {cardLang?.both ? <LangSwitch control={cardLang} /> : null}
-        {interactive ? <Button label={t('part.viewAll')} kind="secondary" size="sm" onPress={viewAll} /> : null}
+        {scroll ? <Button label={t('part.viewAll')} kind="secondary" size="sm" onPress={viewAll} /> : null}
       </View>
       {cardLang?.note ? (
         <AppText variant="caption" tone="textTertiary" style={styles.pad}>
@@ -131,9 +134,11 @@ export function SummaryTab({ paper, card, cardLang, interactive }: SummaryTabPro
         </AppText>
       ) : null}
 
-      {interactive ? (
+      {scroll ? (
         <>
-          <PartsCarousel card={card} area={area} onOpen={setOpenPart} />
+          <View onLayout={(event) => setTreeY(event.nativeEvent.layout.y)}>
+            <SummaryTree card={card} area={area} scroll={{ ...scroll, originY: tabY + treeY }} onOpen={setOpenPart} />
+          </View>
           <View style={styles.readAll}>
             <Button label={t('part.readAll')} kind="secondary" block onPress={viewAll} />
           </View>

@@ -5,24 +5,28 @@ import { useT } from '@/i18n';
 import { openExternal } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { ArrowUpRight, Article, CheckCircle, Circle, Exam, FilmSlate, PlayCircle, Sparkle, type IconComponent } from '@/ui/icons';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { Sheet } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { DotMeter } from './DotMeter';
-import { RaisedTap, Sheet } from '@/ui/Raised';
 
 const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Article, quiz: Exam, reel: FilmSlate };
 
 /**
- * Before you read: the paper's prerequisite concepts in order, on one sheet. Each says why it
- * matters and links to one thing to do (a lesson, a note, a quiz or a reel) with a raised button. Done is computed by the server; "I
- * already know this" counts too. Coming back here after a lesson refreshes the meter.
+ * Before you read: what to learn before opening a paper. One headline says what to do ("Learn 2 ideas
+ * first" or "You're ready to read"); below it, the concepts the paper builds on. The next undone
+ * concept carries the screen's one primary button, a verb-first action ("Read note · 1 min"), so the
+ * eye always lands on the next step. Done concepts fold down to their name and a quiet re-open link.
+ * Until everything is done, the footer offers to skip; once it is, opening the paper is the primary.
+ * Done is computed by the server; "I already know this" counts too. Coming back after a lesson
+ * refreshes the list.
  */
 export function LearnFirstScreen({ id }: { id: string }) {
   const t = useT();
@@ -30,11 +34,12 @@ export function LearnFirstScreen({ id }: { id: string }) {
   const paper = usePaper(id);
   const data = useLearnFirst(id);
   const know = useKnowTopic();
+  const lf = data.data;
+  const ready = !!lf && lf.total > 0 && lf.ready === lf.total;
 
   const body = () => {
     if (data.isPending) return <RowsSkeleton rows={4} />;
-    if (data.isError || !data.data) return <ErrorState onRetry={() => void data.refetch()} />;
-    const lf = data.data;
+    if (data.isError || !lf) return <ErrorState onRetry={() => void data.refetch()} />;
     if (lf.total === 0) {
       return (
         <AppText variant="body" tone="textSecondary" style={styles.pad}>
@@ -42,22 +47,29 @@ export function LearnFirstScreen({ id }: { id: string }) {
         </AppText>
       );
     }
+    const left = lf.total - lf.ready;
+    const nextSlug = lf.topics.find((topic) => !topic.done)?.slug;
     return (
       <>
-        <View style={styles.summary}>
-          <DotMeter filled={lf.ready} total={lf.total} size={10} />
-          <AppText variant="bodyStrong" tone={lf.ready === lf.total ? 'accent' : 'text'}>
-            {lf.ready === lf.total ? t('lf.ready') : t('paper.readyCount', { ready: lf.ready, total: lf.total })}
+        <View style={styles.intro}>
+          <AppText variant="headline">{ready ? t('lf.headReady') : left === 1 ? t('lf.headOne') : t('lf.headMany', { n: left })}</AppText>
+          <AppText variant="body" tone="textSecondary">
+            {ready ? t('lf.subReady') : left === 1 ? t('lf.subTodo') : t('lf.subTodoMany')}
           </AppText>
-          <AppText variant="caption" tone="textSecondary">
-            {t('lf.coverage', { n: lf.topics.filter((topic) => topic.link).length, total: lf.total })}
-          </AppText>
+          {lf.total > 1 ? (
+            <View style={styles.progress}>
+              <ProgressBar value={lf.ready / lf.total} style={styles.flex} />
+              <AppText variant="label" tone="textSecondary">
+                {t('lf.progress', { ready: lf.ready, total: lf.total })}
+              </AppText>
+            </View>
+          ) : null}
         </View>
         <Sheet>
           {lf.topics.map((topic, index) => (
             <View key={topic.slug}>
-              {index > 0 ? <Divider inset={layout.screenPadding + 36} /> : null}
-              <ConceptRow index={index} topic={topic} onKnow={(known) => know.mutate({ slug: topic.slug, known })} />
+              {index > 0 ? <Divider inset={layout.screenPadding + 34} /> : null}
+              <ConceptRow topic={topic} isNext={topic.slug === nextSlug} onKnow={(known) => know.mutate({ slug: topic.slug, known })} />
             </View>
           ))}
         </Sheet>
@@ -73,28 +85,22 @@ export function LearnFirstScreen({ id }: { id: string }) {
     );
   };
 
-  const ready = data.data && data.data.total > 0 && data.data.ready === data.data.total;
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('lf.title')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {paper.data ? (
-          <View style={styles.paper}>
-            <AppText variant="meta" tone="textTertiary">
-              {t('lf.title')}
-            </AppText>
-            <AppText variant="paperRow" numberOfLines={3}>
-              {paper.data.title}
-            </AppText>
-          </View>
+          <AppText variant="paperRow" tone="textSecondary" numberOfLines={2} style={styles.paper}>
+            {paper.data.title}
+          </AppText>
         ) : null}
         {body()}
       </ScrollView>
       {paper.data ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
           <Button
-            label={ready ? `${t('lf.ready')} · ${t('paper.openPaper')}` : t('paper.openPaper')}
-            kind={ready ? 'primary' : 'secondary'}
+            label={ready || !lf || lf.total === 0 ? t('paper.openPaper') : t('lf.skipOpen')}
+            kind={ready || (lf && lf.total === 0) ? 'primary' : 'secondary'}
             trailingIcon={ArrowUpRight}
             block
             onPress={() => void openExternal(paper.data!.links.open_url)}
@@ -105,11 +111,11 @@ export function LearnFirstScreen({ id }: { id: string }) {
   );
 }
 
-function ConceptRow({ index, topic, onKnow }: { index: number; topic: Prerequisite; onKnow: (known: boolean) => void }) {
+function ConceptRow({ topic, isNext, onKnow }: { topic: Prerequisite; isNext: boolean; onKnow: (known: boolean) => void }) {
   const t = useT();
   const colors = useColors();
   const link = topic.link;
-  const LinkIcon = link ? LINK_ICON[link.kind] : null;
+  const LinkIcon = link ? LINK_ICON[link.kind] : undefined;
   const linkLabel = link
     ? link.kind === 'lesson'
       ? t('lf.lesson', { n: link.minutes ?? 1 })
@@ -126,56 +132,72 @@ function ConceptRow({ index, topic, onKnow }: { index: number; topic: Prerequisi
     else go.reel(link.id);
   };
 
-  return (
-    <View style={styles.concept}>
-      <View style={styles.state}>
-        {topic.done ? <CheckCircle size={22} weight="fill" color={colors.accent} /> : <Circle size={22} color={colors.textTertiary} />}
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="meta" tone="textTertiary">
-          {String(index + 1).padStart(2, '0')}
-        </AppText>
-        <AppText variant="bodyStrong">{topic.label}</AppText>
-        {topic.why ? (
-          <AppText variant="body" tone="textSecondary">
-            {topic.why}
+  // Done: fold down to the name and a "Done" mark; tapping the row opens its lesson again.
+  if (topic.done) {
+    const row = (
+      <View style={[styles.concept, styles.conceptDone]}>
+        <CheckCircle size={22} weight="fill" color={colors.accent} />
+        <View style={styles.flex}>
+          <AppText variant="bodyStrong" tone="textSecondary">
+            {topic.label}
           </AppText>
-        ) : null}
-        {!link && topic.summary ? (
-          <AppText variant="caption" tone="textTertiary">
-            {topic.summary}
-          </AppText>
-        ) : null}
-        <View style={styles.actions}>
-          {link && LinkIcon ? (
-            <RaisedTap onPress={openLink} face={colors.bg} style={styles.link} accessibilityLabel={`${linkLabel}: ${link.title ?? topic.label}`}>
-              <LinkIcon size={18} color={colors.accent} weight="fill" />
-              <AppText variant="label" weight="semibold" tone="accent">
-                {linkLabel}
-              </AppText>
-            </RaisedTap>
-          ) : (
-            <AppText variant="caption" tone="textTertiary">
-              {t('lf.noLink')}
-            </AppText>
-          )}
           {topic.known ? (
             <Tap onPress={() => onKnow(false)} hitSlop={8} style={styles.know}>
-              <AppText variant="label" tone="textSecondary">
+              <AppText variant="label" tone="textTertiary">
                 {`${t('lf.known')} · `}
                 <AppText variant="label" tone="accent">
                   {t('lf.undo')}
                 </AppText>
               </AppText>
             </Tap>
-          ) : !topic.done ? (
-            <Tap onPress={() => onKnow(true)} hitSlop={8} style={styles.know}>
-              <AppText variant="label" tone="textSecondary">
-                {t('lf.know')}
-              </AppText>
-            </Tap>
           ) : null}
         </View>
+        <AppText variant="label" tone="accent">
+          {t('lf.done')}
+        </AppText>
+      </View>
+    );
+    return link && linkLabel ? (
+      <Tap onPress={openLink} accessibilityRole="button" accessibilityLabel={`${linkLabel}: ${link.title ?? topic.label}`}>
+        {row}
+      </Tap>
+    ) : (
+      row
+    );
+  }
+
+  return (
+    <View style={styles.concept}>
+      <View style={styles.state}>
+        <Circle size={22} weight={isNext ? 'bold' : 'regular'} color={isNext ? colors.accent : colors.textTertiary} />
+      </View>
+      <View style={[styles.flex, styles.conceptBody]}>
+        <AppText variant="lead">{topic.label}</AppText>
+        {topic.why ? (
+          <AppText variant="body" tone="textSecondary">
+            {topic.why}
+          </AppText>
+        ) : null}
+        {link && linkLabel ? (
+          <Button
+            label={linkLabel}
+            icon={LinkIcon}
+            kind={isNext ? 'primary' : 'secondary'}
+            size="sm"
+            onPress={openLink}
+            accessibilityLabel={`${linkLabel}: ${link.title ?? topic.label}`}
+            style={styles.action}
+          />
+        ) : (
+          <AppText variant="caption" tone="textTertiary">
+            {topic.summary ? `${topic.summary} · ${t('lf.noLink')}` : t('lf.noLink')}
+          </AppText>
+        )}
+        <Tap onPress={() => onKnow(true)} hitSlop={8} style={styles.know}>
+          <AppText variant="label" tone="textSecondary">
+            {t('lf.know')}
+          </AppText>
+        </Tap>
       </View>
     </View>
   );
@@ -186,15 +208,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
   pad: { padding: layout.screenPadding },
-  paper: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, gap: space.xs },
-  summary: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.lg, gap: space.sm },
+  paper: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg },
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.xl, gap: space.sm },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm },
   concept: { flexDirection: 'row', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
-  state: { paddingTop: 16 },
-  actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.md, marginTop: space.sm },
-  // A raised button, about 36 dp tall from its padding and edge; no fixed height, so pressing it in
-  // keeps its footprint and the row never moves.
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 7, paddingHorizontal: space.md, borderRadius: radius.sm },
-  know: { paddingVertical: space.sm },
+  conceptDone: { alignItems: 'center', paddingVertical: space.md },
+  conceptBody: { gap: space.xs },
+  state: { paddingTop: 1 },
+  action: { alignSelf: 'flex-start', marginTop: space.sm },
+  know: { alignSelf: 'flex-start', paddingVertical: space.sm },
   aiNote: { flexDirection: 'row', gap: space.sm, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.lg },
   bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

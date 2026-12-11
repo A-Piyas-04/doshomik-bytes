@@ -39,7 +39,7 @@ type Tab = 'summary' | 'connections' | 'discussion';
  * washed in the paper's area colour, which carries on from the header and ends on a 4 dp ledge of
  * the same colour, deeper (owner, 5 Dec 2026: blocks read as raised, no shadow). Then the one
  * prominent secondary action, "Before you read", as a raised card. Below, three in-page tabs keep
- * the rest out of the way: Summary (the paper in 11 parts, on a ring that turns about its centre),
+ * the rest out of the way: Summary (the paper in 11 parts, on a tree that grows with this page's scroll),
  * Connections, Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
  * paper) and the reading tracker, both raised.
  */
@@ -62,6 +62,8 @@ export function PaperScreen({ id }: { id: string }) {
   const [readingOpen, setReadingOpen] = useState(false);
   const [trailOpen, setTrailOpen] = useState(false);
   const [titleInHeader, setTitleInHeader] = useState(false);
+  const [viewportH, setViewportH] = useState(0);
+  const scrollY = useSharedValue(0);
   const titleShown = useSharedValue(false);
 
   const data = paper.data;
@@ -76,8 +78,9 @@ export function PaperScreen({ id }: { id: string }) {
     ];
   }, [discussion.items.length, discussion.hasNextPage, t]);
 
-  // On the UI thread; the header title flips only when the scroll crosses the line.
+  // On the UI thread: the summary's tree grows with scrollY; the header title flips only when it crosses.
   const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
     const past = event.contentOffset.y > 120;
     if (past !== titleShown.value) {
       titleShown.value = past;
@@ -148,6 +151,7 @@ export function PaperScreen({ id }: { id: string }) {
         stickyHeaderIndices={[1]}
         onScroll={onScroll}
         scrollEventThrottle={16}
+        onLayout={(event) => setViewportH(event.nativeEvent.layout.height)}
         contentContainerStyle={{ paddingBottom: space.x4 }}
       >
         <View>
@@ -235,7 +239,7 @@ export function PaperScreen({ id }: { id: string }) {
                   }
                 : undefined
             }
-            interactive
+            scroll={viewportH ? { y: scrollY, viewportH } : undefined}
           />
         ) : null}
         {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}

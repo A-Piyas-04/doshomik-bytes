@@ -96,7 +96,7 @@ The goal is to get a learner **ready to read a real paper**, not to replace read
   - one link (a lesson, note, quiz or reel, with its length);
   - an "I already know this" button.
 - Three tabs:
-  - **Summary:** "the ring": the 11 parts as cards on a 3D carousel that turns about its centre (swipe, arrows or an 11-step track). Tapping the front card opens that part in a window over 82% of the screen, laid out by its kind (headline block, points, numbered steps, numbered items, figures), with ✕ and Previous / Next by name; **View all** shows every part on one numbered page. An English / Bangla switch when both cards exist, and an "AI note" slot.
+  - **Summary:** "the tree": the 11 parts hang on branches of a trunk that grows down the page with the scroll, each unfolding from its branch in 3D. Tapping a part opens that part in a window over 82% of the screen, laid out by its kind (headline block, points, numbered steps, numbered items, figures), with ✕ and Previous / Next by name; **View all** shows every part on one numbered page. An English / Bangla switch when both cards exist, and an "AI note" slot.
   - **Connections:** "Builds on" and "Built on by", each citation labelled by intent (supporting, background, contrasting), plus similar papers.
   - **Discussion:** threaded comments.
 - **Bottom bar:** "Open paper" plus a 3-step reading tracker, **Explored → Studied → Reproduced**, with dates and a private 400-character note.
