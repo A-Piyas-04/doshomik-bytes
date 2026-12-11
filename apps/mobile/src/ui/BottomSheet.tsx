@@ -6,8 +6,6 @@ import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
-import { IconButton } from './IconButton';
-import { X } from './icons';
 import { KeyboardView } from './Keyboard';
 import { SheetHandle } from './SheetHandle';
 
@@ -16,12 +14,6 @@ interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
-  /** A short mono line above the title ("04 / 11"). */
-  eyebrow?: string;
-  /** A ✕ in the header, for sheets that read like a page (a part of the paper). */
-  closeButton?: boolean;
-  /** Changing it starts the body again from the top (a sheet that pages through parts). */
-  contentKey?: string;
   children: ReactNode;
   /** Pinned under the scrolling content (primary action). */
   footer?: ReactNode;
@@ -35,7 +27,7 @@ interface BottomSheetProps {
  * is white like every surface rows live on (and like the action sheet), edged in `border`; the
  * footer is a bottom bar with a `border` rule on top.
  */
-export function BottomSheet({ visible, onClose, title, subtitle, eyebrow, closeButton, contentKey, children, footer, maxHeight = '85%' }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, subtitle, children, footer, maxHeight = '85%' }: BottomSheetProps) {
   const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -54,26 +46,18 @@ export function BottomSheet({ visible, onClose, title, subtitle, eyebrow, closeB
           >
             <SheetHandle />
             {title ? (
-              <View style={styles.headerRow}>
-                <View style={styles.header}>
-                  {eyebrow ? (
-                    <AppText variant="meta" tone="textTertiary">
-                      {eyebrow}
-                    </AppText>
-                  ) : null}
-                  <AppText variant="title" accessibilityRole="header">
-                    {title}
+              <View style={styles.header}>
+                <AppText variant="title" accessibilityRole="header">
+                  {title}
+                </AppText>
+                {subtitle ? (
+                  <AppText variant="caption" tone="textSecondary">
+                    {subtitle}
                   </AppText>
-                  {subtitle ? (
-                    <AppText variant="caption" tone="textSecondary">
-                      {subtitle}
-                    </AppText>
-                  ) : null}
-                </View>
-                {closeButton ? <IconButton icon={X} label={t('common.close')} onPress={onClose} style={styles.close} /> : null}
+                ) : null}
               </View>
             ) : null}
-            <ScrollView key={contentKey} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} bounces={false}>
               {children}
             </ScrollView>
             {footer ? <View style={[styles.footer, { borderTopColor: colors.border }]}>{footer}</View> : null}
@@ -94,9 +78,7 @@ const styles = StyleSheet.create({
     maxWidth: 600,
     alignSelf: 'center',
   },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  header: { flex: 1, paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.md, gap: space.xs },
-  close: { marginRight: layout.screenPadding - space.sm, marginTop: -space.xs },
+  header: { paddingHorizontal: layout.screenPadding, paddingTop: space.xs, paddingBottom: space.md, gap: space.xs },
   body: { paddingBottom: space.md },
   footer: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
 import type { CardContent, LineagePaper, PaperCard, PaperDetail } from '@/api/types';
 import { useLineage, useRelated, useToggleSave } from '@/api/research';
 import { useComments } from '@/api/social';
@@ -18,8 +17,8 @@ import { PaperRow } from './PaperRow';
 import { Tap } from '@/ui/Tap';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { PartsList } from './summary/PartsList';
-import { SectionSheet } from './summary/SectionSheet';
-import { SummaryBinder } from './summary/SummaryBinder';
+import { PartDialog } from './summary/PartDialog';
+import { PartsCarousel } from './summary/PartsCarousel';
 
 /** A labelled block of text: mono label, then text. No card, no border. */
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
@@ -75,21 +74,19 @@ interface SummaryTabProps {
   paper: PaperDetail;
   card: CardContent | null;
   cardLang?: CardLangControl;
-  /** The paper page's scroll, which turns the binder's pages. Without it the parts are listed in full. */
-  scroll?: { y: SharedValue<number>; viewportH: number; contentH: number };
+  /** The ring of parts, each opening in a window (the paper page). Without it the parts are listed in full. */
+  interactive?: boolean;
 }
 
 /**
- * Summary tab: the paper in 11 parts. On the paper page they are the bound paper (SummaryBinder):
- * tap a page for that part in a sheet, or View all for every part on one page. Without a card,
+ * Summary tab: the paper in 11 parts. On the paper page they stand on a ring (PartsCarousel): turn
+ * it, tap the front card for that part in a window, or View all for every part on one page. Without a card,
  * the TLDR and the abstract.
  */
-export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
+export function SummaryTab({ paper, card, cardLang, interactive }: SummaryTabProps) {
   const t = useT();
   const colors = useColors();
   const area = useArea(paper.field.slug);
-  const [tabY, setTabY] = useState(0);
-  const [binderY, setBinderY] = useState(0);
   const [openPart, setOpenPart] = useState<number | null>(null);
 
   if (!card) {
@@ -113,20 +110,20 @@ export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
   }
 
   const viewAll = () => go.paperSummary(paper.id, cardLang?.lang);
-  // The zoom viewer is a screen: close the sheet first, or it would stay over the viewer.
+  // The zoom viewer is a screen: close the window first, or it would stay over the viewer.
   const openFigure = (url: string) => {
     setOpenPart(null);
     go.image(url);
   };
 
   return (
-    <View style={styles.tab} onLayout={(event) => setTabY(event.nativeEvent.layout.y)}>
+    <View style={styles.tab}>
       <View style={styles.partsHead}>
         <AppText variant="meta" tone="textTertiary" accessibilityRole="header" style={styles.flex}>
           {t('part.heading')}
         </AppText>
         {cardLang?.both ? <LangSwitch control={cardLang} /> : null}
-        {scroll ? <Button label={t('part.viewAll')} kind="secondary" size="sm" onPress={viewAll} /> : null}
+        {interactive ? <Button label={t('part.viewAll')} kind="secondary" size="sm" onPress={viewAll} /> : null}
       </View>
       {cardLang?.note ? (
         <AppText variant="caption" tone="textTertiary" style={styles.pad}>
@@ -134,15 +131,13 @@ export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
         </AppText>
       ) : null}
 
-      {scroll ? (
+      {interactive ? (
         <>
-          <View onLayout={(event) => setBinderY(event.nativeEvent.layout.y)}>
-            <SummaryBinder card={card} area={area} scroll={{ ...scroll, originY: tabY + binderY }} onOpen={setOpenPart} />
-          </View>
+          <PartsCarousel card={card} area={area} onOpen={setOpenPart} />
           <View style={styles.readAll}>
             <Button label={t('part.readAll')} kind="secondary" block onPress={viewAll} />
           </View>
-          <SectionSheet card={card} index={openPart} ink={area.ink} onChange={setOpenPart} onClose={() => setOpenPart(null)} onOpenFigure={openFigure} />
+          <PartDialog card={card} area={area} index={openPart} onChange={setOpenPart} onClose={() => setOpenPart(null)} onOpenFigure={openFigure} />
         </>
       ) : (
         <View style={styles.list}>

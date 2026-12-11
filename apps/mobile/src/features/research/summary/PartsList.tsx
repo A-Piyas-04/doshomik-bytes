@@ -44,7 +44,7 @@ export function PartsList({ card, area, onOpenFigure, onPartLayout }: PartsListP
                 </View>
               </View>
               <View style={styles.body}>
-                <SectionBody part={part} card={card} ink={area.ink} onOpenFigure={onOpenFigure} />
+                <SectionBody part={part} card={card} area={area} onOpenFigure={onOpenFigure} />
               </View>
             </Sheet>
           </View>

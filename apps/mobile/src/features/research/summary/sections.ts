@@ -72,3 +72,35 @@ export function partHasContent(card: CardContent, part: SummaryPart): boolean {
   if (part.key === 'figures') return card.figures.length > 0;
   return part.reads.some((section) => (card.sections[section]?.length ?? 0) > 0);
 }
+
+/** A sentence ends with . ! ? or the Bangla dari, then space, then what starts a sentence. */
+const SENTENCE_BREAK = /([.!?।])\s+(?=["“'(\[]?[A-Z0-9ঀ-৿])/g;
+
+/** A paragraph as sentences ("28.4 BLEU" and "e.g. the" stay whole). */
+export function sentencesOf(text: string): string[] {
+  return text
+    .replace(SENTENCE_BREAK, '$1\u0001')
+    .split('\u0001')
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+/**
+ * An item's head, to set in bold: the words before a colon when they are short ("Scaled dot-product
+ * attention: …"), else the first sentence when more follow. Otherwise no head.
+ */
+export function splitHead(text: string): { head: string | null; rest: string } {
+  const colon = text.indexOf(': ');
+  if (colon > 0 && colon <= 60) return { head: text.slice(0, colon + 1), rest: text.slice(colon + 2) };
+  const [first, ...more] = sentencesOf(text);
+  if (first && more.length) return { head: first, rest: more.join(' ') };
+  return { head: null, rest: text };
+}
+
+/** What a part holds, for its card: list items, or sentences, and its figures. */
+export function partCounts(card: CardContent, part: SummaryPart): { items: number; figures: number } {
+  const figures = figuresFor(card, part).length;
+  const main = part.reads[0] ? (card.sections[part.reads[0]] ?? []) : [];
+  const items = part.shape === 'list' ? main.length : main.flatMap(sentencesOf).length;
+  return { items, figures };
+}

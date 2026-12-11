@@ -23,7 +23,7 @@ The record of how the Expo app (`apps/mobile`) was built from the owner's brief 
 17. [White, teal-blue and yellow: the palette made clear, and sheets with a ledge (5 Dec 2026)](#17-white-teal-blue-and-yellow-the-palette-made-clear-and-sheets-with-a-ledge-5-dec-2026)
 18. [Research in the tab bar, Reels from Home's header (5 Dec 2026)](#18-research-in-the-tab-bar-reels-from-homes-header-5-dec-2026)
 19. [One depth language on every screen (5 Dec 2026)](#19-one-depth-language-on-every-screen-5-dec-2026)
-20. [The paper in 11 parts: the bound paper (12 Dec 2026)](#20-the-paper-in-11-parts-the-bound-paper-12-dec-2026)
+20. [The paper in 11 parts: the ring and the part window (12 Dec 2026)](#20-the-paper-in-11-parts-the-ring-and-the-part-window-12-dec-2026)
 
 ---
 
@@ -95,8 +95,9 @@ Paper
   Before you read  ●●○○○ 2 of 5 ready  → Learn first
   [Summary | Connections | Discussion · n]   (sticky)
      Summary: THE PAPER IN 11 PARTS · EN | বাং · View all
-              the bound paper: 11 ring-bound pages that turn with the scroll (§20)
-                tap a page → that part in a sheet (✕, Previous / Next)
+              the ring: 11 cards on a carousel that turns about its centre (§20)
+                swipe, arrows or the 11-step track turn it · tap the front card →
+                that part in a window, 82% of the screen (✕, Previous / Next by name)
               Read all 11 parts → View all (every part, numbered, a number row to jump) · AI note
      Connections: Builds on · Built on by (intent, influential; Show more) · Similar papers
      Discussion: first comments → the full thread
@@ -598,20 +599,23 @@ The owner on 5 Dec 2026, after finding an exam page still flat: "align each and 
 
 **Follow-ups (not done):** a `SheetEnd` piece (a 3 dp `edge` strip) for FlashLists that can't wrap their rows in a `Sheet` (notifications, the feed head and the post page each draw their own); `CardGap` could move from `ResearchHome.tsx` to `ui/Raised.tsx`; `useLedgeOf` could fall back to `edge` for the neutral grey itself.
 
-## 20. The paper in 11 parts: the bound paper (12 Dec 2026)
+## 20. The paper in 11 parts: the ring and the part window (12 Dec 2026)
 
 The owner found the Summary tab messy, hard to tell apart and unappealing, and asked for an interactive, long, scrollable 3D artifact (not a flowchart) with tap points in order, a sheet per part with a ✕, and View all. The question block above the tabs, the takeaway and the glossary are gone; the header, Before you read, Connections, Discussion and the bottom bar are unchanged. Backend: `docs/prototype-2-implementation-notes.md` §2.20.
 
 | Decision | Why |
 | --- | --- |
 | **11 parts**: the owner's 10 (Key Idea, Problem Statement, Research Gap, Research Questions / Objectives, Novelty & Contributions, Methodology, Dataset & Data Sources, Key Findings & Results, Limitations, Practical Applications) plus **Figures as 09** | A paper's figures mix method diagrams and result plots; after the method and results text each has its context, and 10–11 stay the wrap-up. Method and result figures also appear inside 06 and 08 (any part a figure is tagged with) |
-| **The bound paper** (`features/research/summary/SummaryBinder.tsx`): the parts as 11 pages ring-bound to a spine in the area colour. Each page turns about its spine edge in real perspective (`rotateY` = 24° per page away from the reading line, at most 64°, with a faint shade); the page at the reading line (42% down the screen) lies flat on a ledge of the area colour | A real object, not a diagram: the order is the binding. It stays legible (only far pages turn) and every page is a plain button with its number and title for screen readers |
-| **The reading line slides to 85% over the last half-screen** | Otherwise part 11 can never reach the line at the end of the page and stays tilted |
-| **React Native transforms on Reanimated, not three.js or Skia** | No new native module (no rebuild), fast on low-end Android, and native, accessible Bangla text. Runs on the UI thread from the page's scroll (`Animated.ScrollView` in `PaperScreen`) |
-| **Reduced motion: flat pages** | `useReducedMotion()` |
-| **No haptic on a page tap** | `lib/haptics.ts` allows haptics only for like, follow, save, answering and refresh |
-| **A part opens in `BottomSheet`** with an eyebrow ("04 / 11"), a ✕ (new `closeButton` prop), Previous / Next, and a body that starts at the top for each part (`contentKey`) | The owner's "modal with a cross"; Previous / Next walk the parts without going back |
+| **The ring** (`features/research/summary/PartsCarousel.tsx`): the 11 parts as cards on a carousel that turns about its centre. The front card faces the reader at full size; each neighbour stands 34° round the ring (`translateX = r·sin θ`, `rotateY = θ`, scale by depth, faint shade), cards past 100° are hidden. A transparent horizontal `ScrollView` drives it (snaps one card at a time); arrows and an 11-step track turn it too | The owner's second pass (12 Dec 2026): the bound paper's left-hinged pages squeezed their text and the design did not appeal; they asked for a totally new 3D element **pivoted to the centre**. The card you read is always flat and whole; a horizontal swipe never fights the page's vertical scroll |
+| **Cards are the area's wash on its ledge** (`block()`), with a large mono numeral, the title, the guide and what the part holds ("4 points · 1 figure"); part 09 shows figure thumbnails | Vivid, separable at a glance (`design-energy`); counts tell the reader what is inside before they open it |
+| **One press target over the ring**: the front card opens its part, a side card is brought round. Position from `pageX` against the ring's `measureInWindow` | react-native-web gives no `locationX` on this target. Screen readers get one `adjustable` control (swipe up or down to turn, double-tap to open) |
+| **A part opens in a window** (`PartDialog.tsx`), not a bottom sheet: 82% of the screen's height, centred, zooming in from the centre. Head on the area's wash: "04 / 11", the 11-step track, ✕, the title in `display`, the guide. Foot: the parts either side by number and name | The owner rejected the small sheet ("a proper pop up … 70 or 80% of the screen"). Naming the neighbours makes Previous / Next a way through the paper |
+| **Each part is laid out by its kind** (`SectionBody.tsx`): Key Idea and the main research question as a headline block on the wash; statements (Problem, Gap, Data, Findings, Limitations) as a lead sentence then points; Methodology as numbered steps on a line; Contributions and Applications as large-numbered items with a bold head (the words before a colon, or the first sentence); then the part's figures | The owner: "not just a random paragraph … structured, styled". Sentences split on `. ! ? ।` followed by a capital, digit or Bangla letter, so "28.4 BLEU" and "e.g." stay whole. The same body serves View all |
+| **React Native transforms on Reanimated, not three.js or Skia** | No new native module (no rebuild), fast on low-end Android, and native, accessible Bangla text. Runs on the UI thread |
+| **Reduced motion: no turn** | `useReducedMotion()`: cards slide flat and arrows jump without animating |
+| **No haptic on a card tap** | `lib/haptics.ts` allows haptics only for like, follow, save, answering and refresh |
+| **Retired the same day**: the bound paper (`SummaryBinder.tsx`, 11 ring-bound pages turning about a left spine with the page scroll) and the part sheet (`SectionSheet.tsx`, with the `BottomSheet` props `eyebrow`, `closeButton`, `contentKey` it alone used) | Replaced by the ring and the window above |
 | **View all is a screen** (`paper/[id]/summary`, rises from the bottom, ✕ to close): every part on its own `Sheet` with an area `Wash` head, and a sticky row of part numbers that jumps | Each part stays clearly separate; the numbers make an 11-part page quick to move through |
-| **Figures keep white paper in the dark theme** | They are drawn for white; a hairline frames them. A tap opens the zoom viewer (the sheet closes first) |
-| **Colour jobs**: area hue = spine, numerals, focus ledge, head wash; ink = page edges and rings (a soft grey in the dark theme); teal stays for actions | One job per colour (`design-no-ai-slop`) |
+| **Figures keep white paper in the dark theme** | They are drawn for white; a hairline frames them. A tap opens the zoom viewer (the window closes first) |
+| **Colour jobs**: area hue = card and window-head wash, numerals, markers, step rings, the track; teal = actions and Previous / Next | One job per colour (`design-no-ai-slop`) |
 | **Fixed with it**: tapping the scrim of any `BottomSheet` now closes it | `KeyboardView` covered the scrim; it now passes touches through (`pointerEvents="box-none"`) |
