@@ -83,6 +83,31 @@ export const PAPER_NEW_DAYS = 30;
 /** A paper counts as trending while it was on Hugging Face daily papers within this many days. */
 export const PAPER_TRENDING_DAYS = 14;
 export const PAPER_CARD_SOURCES = ['staff', 'ai'] as const;
+/**
+ * The text sections of a Paper Card, in order (migration 013's summary_sections rows: same keys,
+ * order and shapes; a test compares them). 'text' holds paragraphs, 'list' numbered items;
+ * maxItems caps either. The app shows them as 11 parts: 'evaluation' inside the findings part, and
+ * the paper's figures as a part of their own after it.
+ */
+export const PAPER_SUMMARY_SECTIONS = [
+  { key: 'key_idea', shape: 'text', maxItems: 2 },
+  { key: 'problem', shape: 'text', maxItems: 3 },
+  { key: 'research_gap', shape: 'text', maxItems: 3 },
+  { key: 'questions', shape: 'list', maxItems: 20 }, // item 1 is the headline question
+  { key: 'contributions', shape: 'list', maxItems: 12 },
+  { key: 'method', shape: 'list', maxItems: 30 },
+  { key: 'data', shape: 'text', maxItems: 3 },
+  { key: 'findings', shape: 'text', maxItems: 4 },
+  { key: 'evaluation', shape: 'text', maxItems: 3 },
+  { key: 'limitations', shape: 'text', maxItems: 3 },
+  { key: 'applications', shape: 'list', maxItems: 12 },
+] as const;
+export const PAPER_SUMMARY_SECTION_KEYS = PAPER_SUMMARY_SECTIONS.map((section) => section.key) as [PaperSummarySection, ...PaperSummarySection[]];
+/** The longest paragraph or item of a section (the database allows 5,000). */
+export const PAPER_SUMMARY_ENTRY_MAX_LENGTH = 3000;
+/** Why a figure from a paper may be shown. 'demo_only' figures are never served in production. */
+export const PAPER_FIGURE_REUSE_BASES = ['open_licence', 'permission', 'demo_only'] as const;
+export const PAPER_FIGURES_MAX = 20;
 export const PAPER_EDGE_INTENTS = ['background', 'supporting', 'contrasting'] as const;
 export const PAPER_EDGE_SOURCES = ['semantic_scholar', 'openalex', 'staff'] as const;
 export const RESEARCH_OUTPUT_KINDS = ['reading_map', 'landscape_map', 'roadmap', 'comparison', 'claim_check'] as const;
@@ -140,6 +165,8 @@ export type PaperStatus = (typeof PAPER_STATUSES)[number];
 export type ContentLang = (typeof CONTENT_LANGS)[number];
 export type ReadingStep = (typeof READING_STEPS)[number];
 export type PaperCardSource = (typeof PAPER_CARD_SOURCES)[number];
+export type PaperSummarySection = (typeof PAPER_SUMMARY_SECTIONS)[number]['key'];
+export type PaperFigureReuseBasis = (typeof PAPER_FIGURE_REUSE_BASES)[number];
 export type PaperEdgeIntent = (typeof PAPER_EDGE_INTENTS)[number];
 export type PaperEdgeSource = (typeof PAPER_EDGE_SOURCES)[number];
 export type ResearchOutputKind = (typeof RESEARCH_OUTPUT_KINDS)[number];

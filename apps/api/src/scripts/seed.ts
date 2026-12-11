@@ -8,9 +8,11 @@ import argon2 from 'argon2';
 import { sql } from 'kysely';
 import { db, type Db } from '../db';
 import { slugify } from '../lib/validation';
+import { writeCardSections } from '../modules/research/cards';
 import { createPaperCompanions } from '../modules/research/research.service';
 import { backfillXp } from '../modules/xp/xp.backfill';
 import { seedDemoContent } from './demo-content';
+import { seedDemoFigures } from './demo-figures';
 import { ensureCourseExams } from './practice-seed';
 import * as data from './seed-data';
 
@@ -164,25 +166,7 @@ async function seedContent(trx: Db, adminId: number) {
     await createPaperCompanions(trx, row.id, { arxiv_id: paper.arxiv_id });
     for (const [lang, card] of [['en', paper.en], ['bn', paper.bn]] as const) {
       if (!card) continue;
-      await trx
-        .insertInto('paper_cards')
-        .values({
-          paper_id: row.id,
-          lang,
-          question: card.question,
-          extra_questions: card.extra_questions ?? [],
-          problem: card.problem ?? null,
-          key_idea: card.key_idea,
-          data_source: card.data_source ?? null,
-          method_steps: card.method_steps ?? [],
-          findings: card.findings ?? null,
-          evaluation: card.evaluation ?? null,
-          limitations: card.limitations ?? null,
-          takeaway: card.takeaway ?? null,
-          glossary: JSON.stringify(card.glossary ?? []),
-          updated_by: adminId,
-        })
-        .execute();
+      await writeCardSections(trx, row.id, lang, { sections: data.cardSections(card) }, adminId);
     }
     paperRows.push(row);
   }
@@ -445,6 +429,10 @@ async function main() {
       console.log(
         `Demo content: ${demo.videos} videos, ${demo.lessons} lessons and topics, ${demo.courses} courses, ${demo.reels} reels, ${demo.questions} questions and ${demo.exams} exams added or refreshed.`,
       );
+    }
+    const figures = await db.transaction().execute((trx) => seedDemoFigures(trx, adminId));
+    if (figures.figures + figures.sections > 0) {
+      console.log(`Demo papers: ${figures.figures} figures and ${figures.sections} card sections added or refreshed.`);
     }
   }
 }

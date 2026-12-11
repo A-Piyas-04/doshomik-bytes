@@ -1,0 +1,235 @@
+[
+  {
+    "key": "attention",
+    "title": "Attention Is All You Need",
+    "pdf": "https://arxiv.org/pdf/1706.03762v7",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 3, "clip": [0.25, 0.08, 0.72, 0.5], "label": "Figure 1", "sections": ["key_idea", "method"],
+        "caption": { "en": "The Transformer: an encoder stack (left) and a decoder stack (right).", "bn": "ট্রান্সফর্মার: বাঁয়ে এনকোডারের স্তূপ, ডানে ডিকোডারের স্তূপ।" },
+        "explanation": {
+          "en": "Read it bottom to top. Words become vectors, a positional signal is added, and each block runs attention then a small feed-forward network. Every block has a shortcut around it (Add & Norm). The decoder also attends to the encoder's output, and its own attention is masked so it cannot peek at words it has not written yet.",
+          "bn": "নিচ থেকে ওপরে পড়ুন। শব্দ ভেক্টর হয়, তাতে অবস্থানের সংকেত যোগ হয়, তারপর প্রতিটি ব্লকে আগে অ্যাটেনশন, পরে ছোট একটি ফিড-ফরওয়ার্ড নেটওয়ার্ক। প্রতিটি ব্লকের পাশে একটি শর্টকাট আছে (Add & Norm)। ডিকোডার এনকোডারের আউটপুটেও মনোযোগ দেয়, আর নিজের অ্যাটেনশন ঢাকা থাকে, যাতে এখনো না-লেখা শব্দ দেখতে না পায়।"
+        }
+      },
+      {
+        "file": "figure-2.png", "page": 4, "clip": [0.18, 0.075, 0.82, 0.325], "label": "Figure 2", "sections": ["method"],
+        "caption": { "en": "Scaled dot-product attention (left) and multi-head attention (right).", "bn": "স্কেলড ডট-প্রোডাক্ট অ্যাটেনশন (বাঁয়ে) আর মাল্টি-হেড অ্যাটেনশন (ডানে)।" },
+        "explanation": {
+          "en": "Left: compare each query with every key (MatMul), shrink the scores (Scale), turn them into weights (SoftMax) and take a weighted mix of the values. Right: do this h times in parallel with different learned projections, then join the results. Each head can look for a different kind of relationship.",
+          "bn": "বাঁয়ে: প্রতিটি কোয়েরিকে প্রতিটি কি-র সঙ্গে মেলানো হয় (MatMul), স্কোর ছোট করা হয় (Scale), ওজনে রূপান্তর করা হয় (SoftMax), তারপর ভ্যালুগুলোর ওজনদার মিশ্রণ নেওয়া হয়। ডানে: আলাদা শেখা প্রজেকশন দিয়ে এটা h বার একসঙ্গে করা হয়, তারপর ফলগুলো জোড়া লাগে। প্রতিটি হেড আলাদা ধরনের সম্পর্ক খুঁজতে পারে।"
+        }
+      },
+      {
+        "file": "table-2.png", "page": 8, "clip": [0.18, 0.121, 0.82, 0.31], "label": "Table 2", "sections": ["findings"],
+        "caption": { "en": "Translation quality (BLEU) and training cost against earlier models.", "bn": "আগের মডেলের তুলনায় অনুবাদের মান (BLEU) আর প্রশিক্ষণের খরচ।" },
+        "explanation": {
+          "en": "Higher BLEU is better; lower FLOPs means cheaper training. The big Transformer scores 28.4 on English-to-German and 41.8 on English-to-French, beating even ensembles of earlier models, while its training cost is a fraction of theirs.",
+          "bn": "BLEU যত বেশি তত ভালো; FLOPs যত কম, প্রশিক্ষণ তত সস্তা। বড় ট্রান্সফর্মার ইংরেজি-জার্মানে ২৮.৪ আর ইংরেজি-ফরাসিতে ৪১.৮ পায়, আগের মডেলের এনসেম্বলকেও ছাড়িয়ে, অথচ খরচ তাদের অল্প একটা অংশ।"
+        }
+      }
+    ]
+  },
+  {
+    "key": "resnet",
+    "title": "Deep Residual Learning for Image Recognition",
+    "pdf": "https://arxiv.org/pdf/1512.03385v1",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 1, "clip": [0.49, 0.27, 0.91, 0.383], "label": "Figure 1", "sections": ["problem"],
+        "caption": { "en": "Plain networks: the 56-layer one does worse than the 20-layer one.", "bn": "সাধারণ নেটওয়ার্ক: ৫৬ স্তরেরটা ২০ স্তরেরটার চেয়ে খারাপ করে।" },
+        "explanation": {
+          "en": "Left is training error, right is test error, on CIFAR-10. The deeper network is worse on both, so this is not overfitting: the extra layers make the network harder to train. This is the degradation problem the paper sets out to solve.",
+          "bn": "বাঁয়ে প্রশিক্ষণের ভুল, ডানে পরীক্ষার ভুল, CIFAR-10-এ। গভীর নেটওয়ার্কটি দুটোতেই খারাপ, তাই এটা ওভারফিটিং নয়: বাড়তি স্তর নেটওয়ার্ককে শেখানো কঠিন করে তোলে। এই ‘ডিগ্রেডেশন’ সমস্যাটিই পেপারটি সমাধান করতে চায়।"
+        }
+      },
+      {
+        "file": "figure-2.png", "page": 2, "clip": [0.13, 0.09, 0.42, 0.199], "label": "Figure 2", "sections": ["method"],
+        "caption": { "en": "The residual block: two layers plus a shortcut that skips them.", "bn": "রেসিডুয়াল ব্লক: দুটি স্তর আর সেগুলো এড়িয়ে যাওয়া একটি শর্টকাট।" },
+        "explanation": {
+          "en": "The input x goes through two weight layers to make F(x), and also jumps straight past them. The two are added: F(x) + x. The layers only have to learn the change to x, and if no change is needed they can learn zero, which is easy.",
+          "bn": "ইনপুট x দুটি স্তরের ভেতর দিয়ে গিয়ে F(x) হয়, আবার সরাসরি পাশ কাটিয়েও যায়। দুটো যোগ হয়: F(x) + x। স্তরগুলোকে শুধু x-এর পরিবর্তনটুকু শিখতে হয়; কোনো পরিবর্তন না লাগলে শূন্য শিখলেই চলে, যা সহজ।"
+        }
+      },
+      {
+        "file": "figure-4.png", "page": 5, "clip": [0.12, 0.31, 0.84, 0.493], "label": "Figure 4", "sections": ["findings"],
+        "caption": { "en": "Training on ImageNet: plain networks (left) against ResNets (right).", "bn": "ImageNet-এ প্রশিক্ষণ: সাধারণ নেটওয়ার্ক (বাঁয়ে) বনাম ResNet (ডানে)।" },
+        "explanation": {
+          "en": "Thin lines are training error, bold lines are validation error. Without shortcuts the 34-layer network ends above the 18-layer one. With shortcuts the order flips: the 34-layer ResNet ends lowest, so depth finally helps.",
+          "bn": "সরু রেখা প্রশিক্ষণের ভুল, মোটা রেখা যাচাইয়ের ভুল। শর্টকাট ছাড়া ৩৪ স্তরের নেটওয়ার্ক ১৮ স্তরেরটার ওপরে থামে। শর্টকাট দিলে উল্টে যায়: ৩৪ স্তরের ResNet সবচেয়ে নিচে থামে, অর্থাৎ গভীরতা অবশেষে কাজে লাগে।"
+        }
+      }
+    ]
+  },
+  {
+    "key": "bert",
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "pdf": "https://arxiv.org/pdf/1810.04805v2",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 3, "clip": [0.08, 0.072, 0.89, 0.306], "label": "Figure 1", "sections": ["key_idea", "method"],
+        "caption": { "en": "Pre-training once, then fine-tuning the same model for each task." },
+        "explanation": {
+          "en": "Left: BERT learns from unlabelled text by filling in masked words (Mask LM) and guessing whether one sentence follows another (NSP). Right: the same weights are copied into each task, such as question answering, and trained a little more with that task's labels."
+        }
+      },
+      {
+        "file": "figure-2.png", "page": 5, "clip": [0.1, 0.072, 0.89, 0.212], "label": "Figure 2", "sections": ["method", "data"],
+        "caption": { "en": "How a pair of sentences becomes BERT's input." },
+        "explanation": {
+          "en": "Each word piece's vector is the sum of three parts: which token it is, which sentence it belongs to (A or B), and where it sits. [CLS] starts every input and [SEP] closes each sentence."
+        }
+      },
+      {
+        "file": "table-1.png", "page": 6, "clip": [0.06, 0.07, 0.97, 0.19], "label": "Table 1", "sections": ["findings"],
+        "caption": { "en": "Scores on the GLUE language-understanding tasks." },
+        "explanation": {
+          "en": "Each column is one task, with its training-set size beneath the name. BERT-Large has the best score on every task and lifts the average from 75.1 (OpenAI GPT) to 82.1."
+        }
+      }
+    ]
+  },
+  {
+    "key": "vit",
+    "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+    "pdf": "https://arxiv.org/pdf/2010.11929v2",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 3, "clip": [0.22, 0.095, 0.78, 0.315], "label": "Figure 1", "sections": ["key_idea", "method"],
+        "caption": { "en": "The Vision Transformer cuts an image into patches and reads them like words." },
+        "explanation": {
+          "en": "The image is split into fixed-size patches, each flattened and turned into a vector, with a position added. An extra learnable token joins the sequence, a standard Transformer encoder reads it, and that extra token's output decides the class."
+        }
+      },
+      {
+        "file": "table-2.png", "page": 6, "clip": [0.1, 0.095, 0.92, 0.25], "label": "Table 2", "sections": ["findings"],
+        "caption": { "en": "Accuracy on image benchmarks against the best convolutional networks." },
+        "explanation": {
+          "en": "ViT pre-trained on the large JFT-300M dataset matches or beats ResNet-based models on most benchmarks. The last row is the point: it needs far fewer TPU core-days to pre-train."
+        }
+      },
+      {
+        "file": "figure-3.png", "page": 7, "clip": [0.07, 0.095, 0.495, 0.275], "label": "Figure 3", "sections": ["findings", "limitations"],
+        "caption": { "en": "ImageNet accuracy as the pre-training dataset grows." },
+        "explanation": {
+          "en": "On the smallest dataset the convolutional networks (shaded) win. As the data grows the Transformers catch up and then pass them. With little data, ViT's lack of built-in image assumptions costs it."
+        }
+      }
+    ]
+  },
+  {
+    "key": "gpt3",
+    "title": "Language Models are Few-Shot Learners",
+    "pdf": "https://arxiv.org/pdf/2005.14165v4",
+    "figures": [
+      {
+        "file": "figure-2-1.png", "page": 7, "clip": [0.08, 0.085, 0.81, 0.525], "label": "Figure 2.1", "sections": ["key_idea", "method"],
+        "caption": { "en": "Zero-shot, one-shot and few-shot prompting, against fine-tuning." },
+        "explanation": {
+          "en": "On the left the model gets only a task description, then one example, then a few, all inside the prompt; its weights never change. On the right, fine-tuning updates the weights after every example. GPT-3 is tested only the left way."
+        }
+      },
+      {
+        "file": "figure-1-3.png", "page": 5, "clip": [0.1, 0.075, 0.78, 0.35], "label": "Figure 1.3", "sections": ["findings"],
+        "caption": { "en": "Average accuracy over 42 benchmarks as the model grows." },
+        "explanation": {
+          "en": "The horizontal axis is model size, from 0.1 to 175 billion parameters. All three settings improve with size, and the gap between zero-shot and few-shot widens: larger models make better use of examples in the prompt."
+        }
+      },
+      {
+        "file": "table-2-2.png", "page": 9, "clip": [0.1, 0.45, 0.82, 0.59], "label": "Table 2.2", "sections": ["data"],
+        "caption": { "en": "The text GPT-3 was trained on." },
+        "explanation": {
+          "en": "Most tokens come from filtered Common Crawl, but the mix is not proportional to size: the smaller, higher-quality sets such as Wikipedia and WebText2 are sampled more often, so they are seen several times during training."
+        }
+      }
+    ]
+  },
+  {
+    "key": "adam",
+    "title": "Adam: A Method for Stochastic Optimization",
+    "pdf": "https://arxiv.org/pdf/1412.6980v9",
+    "figures": [
+      {
+        "file": "algorithm-1.png", "page": 2, "clip": [0.15, 0.208, 0.82, 0.43], "label": "Algorithm 1", "sections": ["method"],
+        "caption": { "en": "The Adam update, line by line.", "bn": "Adam-এর হালনাগাদ, লাইন ধরে ধরে।" },
+        "explanation": {
+          "en": "At each step: take the gradient, update a running mean of it (m) and of its square (v), correct both for starting at zero, then move each parameter by the mean divided by the square root of v. Parameters with noisy, large gradients take smaller steps.",
+          "bn": "প্রতিটি ধাপে: গ্রেডিয়েন্ট নিন, তার চলমান গড় (m) আর বর্গের চলমান গড় (v) হালনাগাদ করুন, শূন্য থেকে শুরুর জন্য দুটোকেই সংশোধন করুন, তারপর প্রতিটি প্যারামিটারকে m ভাগ v-এর বর্গমূল পরিমাণ সরান। যেসব প্যারামিটারের গ্রেডিয়েন্ট বড় ও অস্থির, তারা ছোট পা ফেলে।"
+        }
+      },
+      {
+        "file": "figure-1.png", "page": 6, "clip": [0.1, 0.12, 0.83, 0.325], "label": "Figure 1", "sections": ["findings"],
+        "caption": { "en": "Training cost of logistic regression on MNIST and IMDB.", "bn": "MNIST আর IMDB-তে লজিস্টিক রিগ্রেশনের প্রশিক্ষণ খরচ।" },
+        "explanation": {
+          "en": "Lower is better. Adam falls as fast as the best other method on both: as fast as SGD with Nesterov momentum on MNIST, and as fast as Adagrad on the sparse IMDB features.",
+          "bn": "যত নিচে তত ভালো। দুটোতেই Adam সেরা অন্য পদ্ধতির সমান দ্রুত নামে: MNIST-এ নেস্টেরভ মোমেন্টামসহ SGD-র মতো, আর বিরল IMDB ফিচারে Adagrad-এর মতো।"
+        }
+      },
+      {
+        "file": "figure-3.png", "page": 7, "clip": [0.1, 0.43, 0.8, 0.63], "label": "Figure 3", "sections": ["findings", "limitations"],
+        "caption": { "en": "Training cost of a convolutional network on CIFAR-10.", "bn": "CIFAR-10-এ একটি কনভলিউশনাল নেটওয়ার্কের প্রশিক্ষণ খরচ।" },
+        "explanation": {
+          "en": "Left: the first three epochs. Right: 45 epochs. Adam and SGD end lowest, while Adagrad stalls. Adam's lead over SGD is small here, a reminder that its advantage depends on the problem.",
+          "bn": "বাঁয়ে প্রথম তিন ইপক, ডানে ৪৫ ইপক। Adam আর SGD সবচেয়ে নিচে থামে, Adagrad আটকে যায়। এখানে SGD-র চেয়ে Adam-এর এগিয়ে থাকা সামান্য, যা মনে করিয়ে দেয় তার সুবিধা সমস্যার ওপর নির্ভর করে।"
+        }
+      }
+    ]
+  },
+  {
+    "key": "word2vec",
+    "title": "Efficient Estimation of Word Representations in Vector Space",
+    "pdf": "https://arxiv.org/pdf/1301.3781v3",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 5, "clip": [0.18, 0.12, 0.82, 0.415], "label": "Figure 1", "sections": ["key_idea", "method"],
+        "caption": { "en": "The two models: CBOW and Skip-gram." },
+        "explanation": {
+          "en": "CBOW sums the vectors of the surrounding words to predict the word in the middle. Skip-gram does the reverse: from the middle word it predicts each word around it. Neither has a hidden layer, which is why they train so fast."
+        }
+      },
+      {
+        "file": "table-1.png", "page": 6, "clip": [0.2, 0.145, 0.8, 0.425], "label": "Table 1", "sections": ["data"],
+        "caption": { "en": "Examples from the word-analogy test set." },
+        "explanation": {
+          "en": "Each row is a type of relationship with two example pairs. A question asks: Athens is to Greece as Oslo is to what? The model answers with the word whose vector is nearest to Greece - Athens + Oslo."
+        }
+      },
+      {
+        "file": "table-3.png", "page": 7, "clip": [0.17, 0.325, 0.83, 0.445], "label": "Table 3", "sections": ["findings"],
+        "caption": { "en": "The four architectures compared on the same data." },
+        "explanation": {
+          "en": "Skip-gram is best on semantic questions (55%) and CBOW on syntactic ones (64%), both well ahead of the older recurrent and feed-forward language models trained the same way."
+        }
+      }
+    ]
+  },
+  {
+    "key": "dropout",
+    "title": "Dropout: A Simple Way to Prevent Neural Networks from Overfitting",
+    "pdf": "https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf",
+    "figures": [
+      {
+        "file": "figure-1.png", "page": 2, "clip": [0.22, 0.105, 0.78, 0.32], "label": "Figure 1", "sections": ["key_idea", "method"],
+        "caption": { "en": "A full network (left) and the same network after dropout (right)." },
+        "explanation": {
+          "en": "During training each unit is switched off at random (the crossed circles), so every step trains a different thinned network. No unit can rely on a particular partner, which stops units from co-adapting."
+        }
+      },
+      {
+        "file": "figure-2.png", "page": 3, "clip": [0.17, 0.1, 0.8, 0.236], "label": "Figure 2", "sections": ["method"],
+        "caption": { "en": "A unit at training time (left) and at test time (right)." },
+        "explanation": {
+          "en": "In training the unit is present with probability p. At test time it is always present, but its outgoing weights are multiplied by p, so the expected input to the next layer stays the same. One network then stands in for the average of all the thinned ones."
+        }
+      },
+      {
+        "file": "table-2.png", "page": 8, "clip": [0.12, 0.555, 0.87, 0.815], "label": "Table 2", "sections": ["findings"],
+        "caption": { "en": "Test error on MNIST for networks with and without dropout." },
+        "explanation": {
+          "en": "Plain networks reach about 1.6% error. Dropout brings this down to about 1.25%, and with max-norm constraints and larger networks to 0.95%. With pre-trained deep Boltzmann machines it reaches 0.79%."
+        }
+      }
+    ]
+  }
+]

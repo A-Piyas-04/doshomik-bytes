@@ -345,6 +345,28 @@ The owner noted that the video rules had never been written down as a design doc
 | **[`docs/video-production.md`](video-production.md) is the video design doc**: history, non-negotiables, format and safe zones, drawing and writing rules, voice engine and moods, mastering, pipeline, QA checklist and a register of all 55 reels | The rules lived in a git-ignored README, §2.14 and Claude's memory. The generator itself is git-ignored, so the repo had no record of how videos are made | §2.14 now links to it. Check the register before choosing a new art style |
 | **Voicebox was trialled and dropped (5 Dec 2026)** | The owner tried it for narration on five extra reels and decided not to use it | Uninstalled; the trial reels, scripts and the 18 GB engine were deleted. Kokoro remains the narration engine |
 
+### 2.20 The Paper Card in 11 parts, normalized (migration `…013`, 12 Dec 2026)
+
+The owner redesigned the paper page's Summary as 11 parts (their 10, plus Figures) and asked for an efficient, normalized schema that is easier to secure later. The app side is in `docs/frontend-implementation-notes.md` §20.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Card text in rows, not columns**: `paper_cards` keeps only the header; `paper_card_entries` holds one row per paragraph or list item, keyed (paper, lang, section, position); `summary_sections` is the lookup of the 11 sections | Three new sections would have meant three more columns on an already 12-column row. A new section is now one lookup row. Every read is a primary-key prefix scan | `PAPER_SUMMARY_SECTIONS` in `packages/shared` must match the lookup; a test checks it. Item limits per section are in the shared list and enforced by `PUT /admin/papers/:id/cards/:lang` |
+| **`evaluation` stays its own section** | The Prototype 2 field maps 1:1, so old admin clients keep working | The app shows it inside part 08 under "How it was measured" |
+| **`takeaway` and `glossary` retired, archived not dropped** | The owner removed them from the page | Their text is in `audit_log` (`paper.card_migration`); the down migration restores it |
+| **Figures belong to the paper**: `paper_figures` + `paper_figure_texts` (per language) + `paper_figure_sections` (which parts it illustrates) | The old jsonb repeated each image per card language and held bare URLs | Figures reach the app under `cards.<lang>.figures` with that language's text, English as fallback. The Prototype 2 `figures` key is still filled (English captions) |
+| **Only figure uploads can be figures**, in the database: composite FK `(media_id, media_purpose)` → `media_assets (id, purpose)` with `media_purpose` pinned to `paper_figure`; `ON DELETE RESTRICT`; one figure per image | A private post photo (served only through signed URLs) must never become a public figure, even through a bug in the API | `cleanUp` in the worker skips images a figure uses. Deleting a figure through the API deletes its image too |
+| **`reuse_basis` on every figure** (`open_licence`, `permission`, `demo_only`) | Turns "only when the paper's licence allows reuse" into data a reviewer can audit | The API never serves `demo_only` when `NODE_ENV=production` and the admin API refuses it there |
+| **Admin `figures` input removed** from `POST/PATCH /admin/papers` | Figures now need an upload and a reuse basis; a URL list can't carry either | Figure routes: `/admin/papers/:id/figures` (list, add, edit, reorder, delete), all audited |
+| **Demo figures cut from the real papers** (`pnpm demo:figures`, `demo/figures/figures.json`): 24 figures from the 8 seed papers, each with a plain explanation, loaded by `db:seed-demo` as `demo_only` | The dummy papers are real papers, so their figures can be real; the owner asked for that | Development only. pdfjs-dist (Apache-2.0) and @napi-rs/canvas (MIT) are devDependencies; AGPL MuPDF was avoided. PDFs are cached in the gitignored `demo/.work/pdf/` |
+
+Deferred, with how to finish:
+
+- **Least-privilege database role on the VPS**: the app role gets no write on `summary_sections` and no DDL; migrations run as a separate owner role. One `GRANT`/`REVOKE` script when the VPS is set up.
+- **Card review for authenticity**: add `reviewed_by` / `reviewed_at` to `paper_cards` (one migration) and show only reviewed AI cards.
+- **Row-level security** on the card tables, if moderation ever needs per-row rules; each table is small and keyed by paper.
+- **Real figures in production**: upload with purpose `paper_figure` and `reuse_basis` `open_licence` (e.g. CC BY papers) or `permission`. The demo set must be replaced, not promoted.
+
 ### 2.5 API shape
 
 | Decision | Why |

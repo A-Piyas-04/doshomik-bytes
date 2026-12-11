@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-12-07T09:51:24.819Z"
+    "readAt": "2026-12-11T20:05:42.063Z"
   },
   "tables": [
     {
@@ -1240,6 +1240,10 @@
       ],
       "uniques": [
         [
+          "id",
+          "purpose"
+        ],
+        [
           "public_id"
         ]
       ],
@@ -1514,6 +1518,80 @@
       "checks": []
     },
     {
+      "name": "paper_card_entries",
+      "columns": [
+        {
+          "name": "paper_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "lang",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "paper_id",
+        "lang",
+        "section",
+        "position"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "paper_card_entries_paper_id_lang_fkey",
+          "columns": [
+            "paper_id",
+            "lang"
+          ],
+          "table": "paper_cards",
+          "refColumns": [
+            "paper_id",
+            "lang"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "paper_card_entries_section_fkey",
+          "columns": [
+            "section"
+          ],
+          "table": "summary_sections",
+          "refColumns": [
+            "key"
+          ],
+          "onDelete": "restrict"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "paper_card_entries_body_check",
+          "expr": "body = btrim(body) AND char_length(body) >= 1 AND char_length(body) <= 5000"
+        },
+        {
+          "name": "paper_card_entries_position_check",
+          "expr": "\"position\" >= 1 AND \"position\" <= 30"
+        }
+      ]
+    },
+    {
       "name": "paper_cards",
       "columns": [
         {
@@ -1529,42 +1607,6 @@
             "en",
             "bn"
           ]
-        },
-        {
-          "name": "question",
-          "type": "text"
-        },
-        {
-          "name": "problem",
-          "type": "text"
-        },
-        {
-          "name": "key_idea",
-          "type": "text"
-        },
-        {
-          "name": "method_steps",
-          "type": "text[]",
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        {
-          "name": "findings",
-          "type": "text"
-        },
-        {
-          "name": "takeaway",
-          "type": "text"
-        },
-        {
-          "name": "limitations",
-          "type": "text"
-        },
-        {
-          "name": "glossary",
-          "type": "jsonb",
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         {
           "name": "source",
@@ -1591,26 +1633,6 @@
           "type": "timestamptz",
           "notNull": true,
           "default": "now()"
-        },
-        {
-          "name": "extra_questions",
-          "type": "text[]",
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        {
-          "name": "data_source",
-          "type": "text"
-        },
-        {
-          "name": "evaluation",
-          "type": "text"
-        },
-        {
-          "name": "figures",
-          "type": "jsonb",
-          "notNull": true,
-          "default": "'[]'::jsonb"
         }
       ],
       "primaryKey": [
@@ -1764,6 +1786,278 @@
           "name": "paper_edges_source_check",
           "expr": "source = ANY (ARRAY['semantic_scholar'::text, 'openalex'::text, 'staff'::text])",
           "column": "source"
+        }
+      ]
+    },
+    {
+      "name": "paper_figure_sections",
+      "columns": [
+        {
+          "name": "figure_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "figure_id",
+        "section"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "paper_figure_sections_figure_id_fkey",
+          "columns": [
+            "figure_id"
+          ],
+          "table": "paper_figures",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "paper_figure_sections_section_fkey",
+          "columns": [
+            "section"
+          ],
+          "table": "summary_sections",
+          "refColumns": [
+            "key"
+          ],
+          "onDelete": "restrict"
+        }
+      ],
+      "indexes": [],
+      "checks": []
+    },
+    {
+      "name": "paper_figure_texts",
+      "columns": [
+        {
+          "name": "figure_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "lang",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "en",
+            "bn"
+          ]
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "explanation",
+          "type": "text"
+        }
+      ],
+      "primaryKey": [
+        "figure_id",
+        "lang"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "paper_figure_texts_figure_id_fkey",
+          "columns": [
+            "figure_id"
+          ],
+          "table": "paper_figures",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "paper_figure_texts_caption_check",
+          "expr": "caption = btrim(caption) AND char_length(caption) >= 1 AND char_length(caption) <= 300"
+        },
+        {
+          "name": "paper_figure_texts_explanation_check",
+          "expr": "explanation = btrim(explanation) AND char_length(explanation) >= 1 AND char_length(explanation) <= 3000"
+        },
+        {
+          "name": "paper_figure_texts_lang_check",
+          "expr": "lang = ANY (ARRAY['en'::text, 'bn'::text])",
+          "column": "lang"
+        }
+      ]
+    },
+    {
+      "name": "paper_figures",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "notNull": true,
+          "default": "identity"
+        },
+        {
+          "name": "public_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "paper_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "media_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "media_purpose",
+          "type": "text",
+          "notNull": true,
+          "default": "'paper_figure'::text"
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "page",
+          "type": "smallint"
+        },
+        {
+          "name": "reuse_basis",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "open_licence",
+            "permission",
+            "demo_only"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "bigint"
+        },
+        {
+          "name": "updated_by",
+          "type": "bigint"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "uniques": [
+        [
+          "media_id"
+        ],
+        [
+          "paper_id",
+          "position"
+        ],
+        [
+          "public_id"
+        ]
+      ],
+      "foreignKeys": [
+        {
+          "name": "paper_figures_created_by_fkey",
+          "columns": [
+            "created_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
+        {
+          "name": "paper_figures_media_fkey",
+          "columns": [
+            "media_id",
+            "media_purpose"
+          ],
+          "table": "media_assets",
+          "refColumns": [
+            "id",
+            "purpose"
+          ],
+          "onDelete": "restrict"
+        },
+        {
+          "name": "paper_figures_paper_id_fkey",
+          "columns": [
+            "paper_id"
+          ],
+          "table": "papers",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "paper_figures_updated_by_fkey",
+          "columns": [
+            "updated_by"
+          ],
+          "table": "users",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "paper_figures_label_check",
+          "expr": "label = btrim(label) AND char_length(label) >= 1 AND char_length(label) <= 40"
+        },
+        {
+          "name": "paper_figures_media_purpose_check",
+          "expr": "media_purpose = 'paper_figure'::text"
+        },
+        {
+          "name": "paper_figures_page_check",
+          "expr": "page > 0"
+        },
+        {
+          "name": "paper_figures_position_check",
+          "expr": "\"position\" >= 1 AND \"position\" <= 20"
+        },
+        {
+          "name": "paper_figures_reuse_basis_check",
+          "expr": "reuse_basis = ANY (ARRAY['open_licence'::text, 'permission'::text, 'demo_only'::text])",
+          "column": "reuse_basis"
         }
       ]
     },
@@ -3706,6 +4000,55 @@
           "name": "sessions_platform_check",
           "expr": "platform = ANY (ARRAY['android'::text, 'ios'::text, 'web'::text])",
           "column": "platform"
+        }
+      ]
+    },
+    {
+      "name": "summary_sections",
+      "columns": [
+        {
+          "name": "key",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "shape",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "text",
+            "list"
+          ]
+        }
+      ],
+      "primaryKey": [
+        "key"
+      ],
+      "uniques": [
+        [
+          "position"
+        ]
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "summary_sections_key_check",
+          "expr": "key ~ '^[a-z_]{2,32}$'::text"
+        },
+        {
+          "name": "summary_sections_position_check",
+          "expr": "\"position\" >= 1 AND \"position\" <= 50"
+        },
+        {
+          "name": "summary_sections_shape_check",
+          "expr": "shape = ANY (ARRAY['text'::text, 'list'::text])",
+          "column": "shape"
         }
       ]
     },

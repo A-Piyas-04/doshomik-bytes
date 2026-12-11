@@ -84,6 +84,21 @@ const IMAGE_VARIANTS = [
   { name: 'full.webp', size: 2048 },
 ];
 
+/**
+ * Writes the thumb, feed and full WebP variants of an image into `workDir`. Also used by the demo
+ * figure seed, so seeded images match uploaded ones.
+ */
+export async function writeImageVariants(file: string, workDir: string): Promise<void> {
+  // rotate() applies the EXIF orientation. sharp writes no metadata unless asked, so GPS and camera data are dropped.
+  for (const variant of IMAGE_VARIANTS) {
+    await sharp(file)
+      .rotate()
+      .resize({ width: variant.size, height: variant.size, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(path.join(workDir, variant.name));
+  }
+}
+
 async function processImage(asset: Asset, file: string, workDir: string): Promise<Processed> {
   let metadata: Metadata;
   try {
@@ -93,14 +108,7 @@ async function processImage(asset: Asset, file: string, workDir: string): Promis
   }
   if (!['jpeg', 'png', 'webp'].includes(metadata.format ?? '')) throw new MediaRejected('Use a JPEG, PNG or WebP image');
 
-  // rotate() applies the EXIF orientation. sharp writes no metadata unless asked, so GPS and camera data are dropped.
-  for (const variant of IMAGE_VARIANTS) {
-    await sharp(file)
-      .rotate()
-      .resize({ width: variant.size, height: variant.size, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(path.join(workDir, variant.name));
-  }
+  await writeImageVariants(file, workDir);
 
   const sideways = (metadata.orientation ?? 1) >= 5; // EXIF 5–8 swap width and height
   const prefix = processedPrefix(asset.purpose, asset.public_id);

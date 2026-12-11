@@ -4,6 +4,8 @@
 // `devActivity` is sample social and reading activity for the dev users; it is never seeded in
 // production.
 
+import type { CardSections } from '../modules/research/cards';
+
 /** The learn areas, in chip order. They are `fields`, shared by Research, Learn and Explore. */
 export const fields = [
   { name: 'ML fundamentals', description: 'Core methods for learning from data: optimisation, generalisation and evaluation.', position: 1 },
@@ -324,8 +326,27 @@ interface CardSeed {
   findings?: string;
   evaluation?: string;
   limitations?: string;
-  takeaway?: string;
-  glossary?: { term: string; definition: string }[];
+  research_gap?: string;
+  contributions?: string[];
+  applications?: string[];
+}
+
+/** A seeded card as the sections it is stored in (migration 013). */
+export function cardSections(card: CardSeed): CardSections {
+  const paragraph = (value?: string) => (value ? [value] : undefined);
+  return {
+    key_idea: paragraph(card.key_idea),
+    problem: paragraph(card.problem),
+    research_gap: paragraph(card.research_gap),
+    questions: [card.question, ...(card.extra_questions ?? [])],
+    contributions: card.contributions,
+    method: card.method_steps,
+    data: paragraph(card.data_source),
+    findings: paragraph(card.findings),
+    evaluation: paragraph(card.evaluation),
+    limitations: paragraph(card.limitations),
+    applications: card.applications,
+  };
 }
 
 interface PaperSeed {
@@ -363,6 +384,19 @@ export const papers: PaperSeed[] = [
       key_idea:
         "Adam keeps running averages of each parameter's gradient and squared gradient, corrects their bias towards zero early in training, and uses their ratio to set a separate step size for every parameter.",
       data_source: 'Logistic regression on MNIST and IMDB, multilayer networks on MNIST, and convolutional networks on CIFAR-10.',
+      research_gap: "Earlier adaptive methods each solved part of the problem: AdaGrad handled sparse gradients but its steps shrank towards zero over time, and RMSProp handled noisy, changing objectives but had no bias correction and no convergence analysis. No single method did both with little tuning.",
+      contributions: [
+        "Adam, an optimiser that sets each parameter's step from running averages of the gradient and its square.",
+        "Bias correction for both averages, which keeps the first steps from being too small.",
+        "A regret bound showing convergence on convex online problems.",
+        "AdaMax, a variant based on the infinity norm.",
+        "Experiments showing that its default settings work on logistic regression, multilayer networks and CNNs.",
+      ],
+      applications: [
+        "The default optimiser for most deep learning models, from image classifiers to language models.",
+        "Training on sparse data such as text features and recommendation signals.",
+        "Quick prototyping, since its default hyperparameters usually work without tuning.",
+      ],
       method_steps: [
         'Compute the gradient of the loss on a mini-batch.',
         'Update a moving average of the gradient (first moment).',
@@ -374,11 +408,6 @@ export const papers: PaperSeed[] = [
       evaluation: 'Training loss curves against other optimisers on the same models and data.',
       limitations:
         'The convergence proof assumes convex problems. Later work showed Adam can fail to converge in some cases and may generalise worse than SGD on some tasks.',
-      takeaway: 'Adaptive per-parameter steps with sensible defaults: the reason most models today train with little learning-rate tuning.',
-      glossary: [
-        { term: 'Moment', definition: 'A running average: the first moment of the gradient, and the second moment of its square.' },
-        { term: 'Bias correction', definition: 'Rescaling the averages early in training, when they start at zero and are too small.' },
-      ],
     },
     bn: {
       question: 'শুধু first-order gradient ব্যবহার করে কি প্রতিটি প্যারামিটারকে আলাদা step size দেওয়া যায়?',
@@ -386,6 +415,22 @@ export const papers: PaperSeed[] = [
       problem: 'সাধারণ SGD সব প্যারামিটারের জন্য একই learning rate ব্যবহার করে, তাই gradient noisy হলে বা কিছু প্যারামিটার কম আপডেট হলে ট্রেনিং ধীর হয়ে যায়।',
       key_idea:
         'Adam প্রতিটি প্যারামিটারের gradient আর gradient-এর বর্গের চলমান গড় রাখে, শুরুর দিকের শূন্য-ঘেঁষা bias ঠিক করে, তারপর এই দুইয়ের অনুপাত দিয়ে প্রতিটি প্যারামিটারের আলাদা step size ঠিক করে।',
+      data_source: "MNIST ও IMDB-তে logistic regression, MNIST-এ multilayer নেটওয়ার্ক, আর CIFAR-10-এ convolutional নেটওয়ার্ক।",
+      findings: "পরীক্ষিত সব মডেলে Adam momentum-সহ SGD, AdaGrad ও RMSProp-এর সমান বা তার চেয়ে দ্রুত converge করেছে, default সেটিং প্রায় না বদলেই।",
+      evaluation: "একই মডেল ও ডেটায় অন্য optimiser-গুলোর সাথে training loss-এর কার্ভ তুলনা।",
+      limitations: "Convergence-এর প্রমাণ শুধু convex সমস্যার জন্য। পরে দেখা গেছে কিছু ক্ষেত্রে Adam converge করে না, আর কিছু কাজে SGD-র চেয়ে কম ভালোভাবে generalise করে।",
+      research_gap: "আগের adaptive পদ্ধতিগুলো সমস্যার একেকটা অংশ সমাধান করত: AdaGrad sparse gradient সামলাত কিন্তু সময়ের সাথে step প্রায় শূন্যে নেমে যেত, আর RMSProp noisy ও বদলাতে থাকা লক্ষ্য সামলাত কিন্তু তাতে bias correction বা convergence বিশ্লেষণ ছিল না।",
+      contributions: [
+        "Adam: gradient আর তার বর্গের চলমান গড় দিয়ে প্রতিটি প্যারামিটারের step ঠিক করা একটি optimiser।",
+        "দুই গড়ের bias correction, যাতে শুরুর step খুব ছোট না হয়।",
+        "Convex online সমস্যায় convergence দেখানো একটি regret bound।",
+        "Infinity norm-ভিত্তিক একটি রূপ, AdaMax।",
+      ],
+      applications: [
+        "ছবি থেকে ভাষা পর্যন্ত বেশিরভাগ ডিপ লার্নিং মডেল ট্রেন করার default optimiser।",
+        "টেক্সট ফিচার বা রেকমেন্ডেশনের মতো sparse ডেটায় মডেল ট্রেন।",
+        "দ্রুত প্রোটোটাইপ, কারণ default hyperparameter সাধারণত না বদলেই কাজ করে।",
+      ],
       method_steps: [
         'একটি mini-batch-এ loss-এর gradient হিসাব করা হয়।',
         'Gradient-এর চলমান গড় (first moment) আপডেট করা হয়।',
@@ -393,7 +438,6 @@ export const papers: PaperSeed[] = [
         'শুরুর দিকের bias দূর করতে দুটি গড়ই সংশোধন করা হয়।',
         'সংশোধিত first moment-কে second moment-এর বর্গমূল দিয়ে ভাগ করে প্রতিটি প্যারামিটার সরানো হয়।',
       ],
-      takeaway: 'প্রতিটি প্যারামিটারের জন্য নিজস্ব step আর ভালো default — তাই আজ বেশিরভাগ মডেল learning rate নিয়ে বেশি না ভেবেই ট্রেন করা যায়।',
     },
     prerequisites: [{ topic: 'Gradient descent', why: 'Adam is a smarter way to take gradient descent steps.', lesson: 'Gradient descent in one minute' }],
   },
@@ -414,6 +458,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'During training, each unit is dropped with some probability, so the network cannot rely on any single unit. At test time all units are used with their weights scaled down, which approximates averaging an exponential number of thinned networks.',
       data_source: 'MNIST, SVHN, CIFAR-10 and CIFAR-100, ImageNet, TIMIT speech, Reuters news text and a gene-splicing dataset.',
+      research_gap: "Averaging the predictions of many different networks reduces overfitting, but training and running many large networks is too expensive. Existing regularisers such as weight decay and early stopping helped less as networks grew.",
+      contributions: [
+        "Dropout: randomly removing units during training so they cannot co-adapt.",
+        "A test-time rule that scales the weights, so one network approximates the average of exponentially many thinned networks.",
+        "Evidence across vision, speech, text and computational biology that dropout improves generalisation.",
+        "An analysis of its effect on learned features and sparsity, and its pairing with max-norm regularisation.",
+      ],
+      applications: [
+        "Regularising fully connected and convolutional networks trained on limited data.",
+        "Still used inside Transformers and large language models during training.",
+        "Monte Carlo dropout: keeping dropout on at test time to estimate a model's uncertainty.",
+      ],
       method_steps: [
         'For each training case, keep each unit with probability p (often 0.5 for hidden units).',
         'Train the thinned network with backpropagation as usual.',
@@ -423,7 +479,6 @@ export const papers: PaperSeed[] = [
       findings: 'Dropout lowered test error on vision, speech, text and biology tasks, and set new best results on several benchmarks of the time.',
       evaluation: 'Test error of the same architectures with and without dropout, and against other regularisers.',
       limitations: 'Training takes two to three times longer, because the gradients become noisier.',
-      takeaway: 'Training many random sub-networks at once is a cheap and strong regulariser.',
     },
     prerequisites: [
       { topic: 'Neural networks', why: 'Dropout switches off units inside a network, so know what a unit is.', lesson: 'But what is a neural network? (3Blue1Brown)' },
@@ -448,6 +503,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'Each block learns only the difference (residual) from its input, and a shortcut connection adds the input back. This made networks with over 100 layers trainable.',
       data_source: 'ImageNet (ILSVRC 2012) classification, CIFAR-10, and COCO for object detection.',
+      research_gap: "Normalised initialisation and batch normalisation had fixed vanishing gradients at the start of training, yet deeper plain networks still trained worse. Nothing let a network at least keep the accuracy of a shallower one as layers were added.",
+      contributions: [
+        "The residual learning framework: blocks learn a residual F(x) and add their input back through a shortcut.",
+        "Evidence that residual networks avoid the degradation problem as depth grows.",
+        "Bottleneck blocks that make 50, 101 and 152-layer networks affordable.",
+        "First place in the ILSVRC and COCO 2015 classification, detection and segmentation tasks.",
+      ],
+      applications: [
+        "The backbone of image classification, object detection and segmentation models.",
+        "A feature extractor for transfer learning, for example in medical imaging.",
+        "Residual connections in every Transformer layer, including large language models.",
+      ],
       method_steps: [
         'Group layers into blocks of two or three convolutions.',
         "Add an identity shortcut that carries each block's input to its output.",
@@ -458,11 +525,6 @@ export const papers: PaperSeed[] = [
         'An ensemble of residual networks reached 3.57% top-5 error on ImageNet and won ILSVRC 2015 classification. Deeper residual networks trained better than plain networks of the same depth.',
       evaluation: 'Top-1 and top-5 error on ImageNet and error on CIFAR-10, compared with plain networks and earlier models.',
       limitations: 'A 1202-layer network on CIFAR-10 did worse than a 110-layer one, likely from overfitting. Why residuals help is shown mostly through experiments.',
-      takeaway: 'Shortcut connections made depth usable. Almost every modern vision and language model has them.',
-      glossary: [
-        { term: 'Residual', definition: 'What a block adds on top of its input: the block learns F(x), and outputs F(x) + x.' },
-        { term: 'Top-5 error', definition: 'How often the right label is not among the model’s five best guesses.' },
-      ],
     },
     bn: {
       question: 'গভীর plain নেটওয়ার্কের ট্রেনিং error কেন অগভীর নেটওয়ার্কের চেয়েও বেশি হয়?',
@@ -471,6 +533,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'প্রতিটি ব্লক তার ইনপুট থেকে শুধু পার্থক্যটুকু (residual) শেখে, আর একটি shortcut connection ইনপুটকে আউটপুটের সাথে আবার যোগ করে দেয়। এতে 100-এর বেশি লেয়ারের নেটওয়ার্কও ট্রেন করা সম্ভব হয়।',
       data_source: 'ImageNet (ILSVRC 2012) ক্লাসিফিকেশন, CIFAR-10, এবং object detection-এর জন্য COCO।',
+      research_gap: "Normalised initialisation আর batch normalisation ট্রেনিংয়ের শুরুতে vanishing gradient-এর সমস্যা মিটিয়েছিল, তবু গভীর plain নেটওয়ার্ক খারাপ ট্রেন হচ্ছিল। লেয়ার বাড়ালেও অগভীর নেটওয়ার্কের নির্ভুলতা অন্তত ধরে রাখার কোনো উপায় ছিল না।",
+      contributions: [
+        "Residual learning: প্রতিটি ব্লক residual F(x) শেখে, আর shortcut দিয়ে ইনপুট আবার যোগ হয়।",
+        "প্রমাণ যে গভীরতা বাড়লেও residual নেটওয়ার্কে degradation সমস্যা হয় না।",
+        "Bottleneck ব্লক, যাতে 50, 101 ও 152 লেয়ারের নেটওয়ার্ক কম খরচে চালানো যায়।",
+        "ILSVRC ও COCO 2015-এর ক্লাসিফিকেশন, detection ও segmentation-এ প্রথম স্থান।",
+      ],
+      applications: [
+        "ছবি ক্লাসিফিকেশন, object detection ও segmentation মডেলের মূল কাঠামো (backbone)।",
+        "Transfer learning-এ feature extractor, যেমন মেডিক্যাল ইমেজিংয়ে।",
+        "প্রতিটি Transformer লেয়ারে residual connection, বড় ভাষা মডেলসহ।",
+      ],
       method_steps: [
         'দুই বা তিনটি convolution লেয়ার নিয়ে একটি ব্লক তৈরি করা হয়।',
         'প্রতিটি ব্লকের ইনপুটকে সরাসরি আউটপুটে নিয়ে যেতে একটি identity shortcut যোগ করা হয়।',
@@ -481,11 +555,6 @@ export const papers: PaperSeed[] = [
         'Residual নেটওয়ার্কের একটি ensemble ImageNet-এ 3.57% top-5 error পেয়ে ILSVRC 2015 ক্লাসিফিকেশন জিতেছে। একই গভীরতায় residual নেটওয়ার্ক plain নেটওয়ার্কের চেয়ে ভালো ট্রেন হয়েছে।',
       evaluation: 'ImageNet-এ top-1 ও top-5 error এবং CIFAR-10-এ error, plain নেটওয়ার্ক ও আগের মডেলগুলোর সাথে তুলনা করে।',
       limitations: 'CIFAR-10-এ 1202 লেয়ারের নেটওয়ার্ক 110 লেয়ারেরটার চেয়ে খারাপ করেছে, সম্ভবত overfitting-এর কারণে। Residual কেন কাজ করে, তা মূলত পরীক্ষা দিয়ে দেখানো হয়েছে।',
-      takeaway: 'শর্টকাট কানেকশন গভীর নেটওয়ার্ককে ট্রেনযোগ্য করেছে। আজকের প্রায় সব ভিশন ও ভাষা মডেলে এটি আছে।',
-      glossary: [
-        { term: 'Residual', definition: 'ব্লক তার ইনপুটের ওপর যা যোগ করে: ব্লক শেখে F(x), আর আউটপুট দেয় F(x) + x।' },
-        { term: 'Top-5 error', definition: 'মডেলের সেরা পাঁচটি অনুমানের মধ্যে সঠিক লেবেল কত বার থাকে না।' },
-      ],
     },
     prerequisites: [
       { topic: 'Convolutional neural networks', why: 'ResNet is built from stacks of convolutions.', lesson: 'Convolutions by hand' },
@@ -511,6 +580,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'Two shallow models, CBOW (predict a word from its neighbours) and Skip-gram (predict the neighbours from a word), learn word vectors much faster than earlier neural language models. The vectors capture relationships such as king − man + woman ≈ queen.',
       data_source: 'A Google News corpus of about 6 billion tokens, and a word-analogy test set built by the authors.',
+      research_gap: "Neural network language models learned useful word vectors, but their hidden layers made training too slow to use more than a few hundred million words. There was no cheap way to learn vectors from the billions of words available.",
+      contributions: [
+        "Two log-linear architectures, CBOW and Skip-gram, without the slow hidden layer.",
+        "Word vectors trained on billions of words in under a day.",
+        "A semantic and syntactic word-analogy test set for measuring vector quality.",
+        "Evidence that simple vector arithmetic captures relationships between words.",
+      ],
+      applications: [
+        "Word features for search, recommendation and text classification.",
+        "Pre-trained embeddings that started many NLP models before Transformers.",
+        "The same idea reused for products, songs and graph nodes (item2vec, node2vec).",
+      ],
       method_steps: [
         'Slide a window over the text.',
         'CBOW: combine the context word vectors and predict the centre word.',
@@ -521,7 +602,6 @@ export const papers: PaperSeed[] = [
       findings: 'The models trained in hours rather than weeks and beat earlier neural models on the analogy test. Skip-gram did best on semantic questions.',
       evaluation: 'Accuracy on semantic and syntactic analogy questions, plus training time.',
       limitations: 'One vector per word, so different meanings of a word are merged. Word order is ignored beyond the window.',
-      takeaway: 'Meaning can be learned from context alone, cheaply, at the scale of the web.',
     },
     prerequisites: [
       { topic: 'Word embeddings', why: 'The paper is a fast way to learn them.', lesson: 'Word vectors and analogies' },
@@ -547,6 +627,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'The Transformer replaces recurrent layers with self-attention, so every position looks at every other position at once. Stacked multi-head attention and feed-forward layers, plus positional encodings, form an encoder and a decoder.',
       data_source: 'WMT 2014 English–German (about 4.5 million sentence pairs) and English–French (about 36 million sentence pairs).',
+      research_gap: "Attention was already used together with recurrent or convolutional networks, but no model relied on attention alone. Recurrent layers still forced step-by-step computation, which limited parallel training on long sequences.",
+      contributions: [
+        "The Transformer, the first sequence-to-sequence model built entirely on attention.",
+        "Scaled dot-product attention and multi-head attention.",
+        "Sinusoidal positional encodings that give the model word order without recurrence.",
+        "New best translation results at a fraction of the training cost.",
+      ],
+      applications: [
+        "The base of large language models such as GPT, BERT and their successors.",
+        "Machine translation, summarisation and question answering.",
+        "Vision, speech and protein models that adapt the same architecture.",
+      ],
       method_steps: [
         'Embed the input tokens and add positional encodings.',
         'In each encoder layer, apply multi-head self-attention and then a feed-forward network, each with a residual connection and layer normalisation.',
@@ -558,12 +650,6 @@ export const papers: PaperSeed[] = [
         '28.4 BLEU on English–German and 41.8 on English–French, beating earlier models at a fraction of the training cost (3.5 days on 8 GPUs for the big model).',
       evaluation: 'BLEU on the WMT 2014 test sets and training cost, with ablations of heads, key size and model size.',
       limitations: 'Self-attention cost grows with the square of the sequence length. Experiments cover translation and English constituency parsing only.',
-      takeaway: 'Attention alone is enough. This design is the base of nearly every large language model today.',
-      glossary: [
-        { term: 'Self-attention', definition: 'Each position in a sequence learns how much to draw on every other position of the same sequence.' },
-        { term: 'Multi-head', definition: 'Several attention operations run side by side, each free to focus on a different kind of relationship.' },
-        { term: 'BLEU', definition: 'A score for how close a machine translation is to human reference translations.' },
-      ],
     },
     bn: {
       question: 'রিকারেন্স বা কনভলিউশন ছাড়া শুধু attention দিয়েই কি একটি সিকোয়েন্স মডেল বানানো যায়?',
@@ -572,6 +658,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'Transformer রিকারেন্ট লেয়ারের বদলে self-attention ব্যবহার করে, ফলে প্রতিটি অবস্থান একসাথে বাকি সব অবস্থানের দিকে তাকাতে পারে। Multi-head attention, feed-forward লেয়ার আর positional encoding মিলে তৈরি হয় encoder ও decoder।',
       data_source: 'WMT 2014 ইংরেজি–জার্মান (প্রায় 45 লাখ বাক্য-জোড়া) এবং ইংরেজি–ফরাসি (প্রায় 3.6 কোটি বাক্য-জোড়া)।',
+      research_gap: "Attention আগে থেকেই RNN বা CNN-এর সাথে ব্যবহার হতো, কিন্তু শুধু attention-নির্ভর কোনো মডেল ছিল না। রিকারেন্ট লেয়ারের কারণে হিসাব একটার পর একটা করতে হতো, তাই লম্বা সিকোয়েন্সে সমান্তরাল ট্রেনিং সীমিত ছিল।",
+      contributions: [
+        "Transformer: সম্পূর্ণ attention দিয়ে তৈরি প্রথম sequence-to-sequence মডেল।",
+        "Scaled dot-product attention ও multi-head attention।",
+        "Sinusoidal positional encoding, যা রিকারেন্স ছাড়াই শব্দের ক্রম জানায়।",
+        "অনেক কম ট্রেনিং খরচে অনুবাদে নতুন সেরা ফলাফল।",
+      ],
+      applications: [
+        "GPT, BERT ও পরের বড় ভাষা মডেলগুলোর ভিত্তি।",
+        "মেশিন অনুবাদ, সারাংশ তৈরি ও প্রশ্নোত্তর।",
+        "একই কাঠামো মানিয়ে নেওয়া ভিশন, স্পিচ ও প্রোটিন মডেল।",
+      ],
       method_steps: [
         'ইনপুট টোকেনগুলোকে embedding-এ রূপান্তর করে তার সাথে positional encoding যোগ করা হয়।',
         'প্রতিটি encoder লেয়ারে multi-head self-attention, তারপর একটি feed-forward নেটওয়ার্ক; প্রতিটির সাথে residual connection ও layer normalisation।',
@@ -582,11 +680,6 @@ export const papers: PaperSeed[] = [
       findings: 'ইংরেজি–জার্মানে 28.4 BLEU আর ইংরেজি–ফরাসিতে 41.8 BLEU: আগের মডেলগুলোর চেয়ে ভালো, আর ট্রেনিং খরচ অনেক কম (বড় মডেল 8টি GPU-তে 3.5 দিন)।',
       evaluation: 'WMT 2014 টেস্ট সেটে BLEU স্কোর ও ট্রেনিং খরচ; head-এর সংখ্যা, key-এর মাপ ও মডেলের আকার বদলে ablation।',
       limitations: 'Self-attention-এর খরচ সিকোয়েন্সের দৈর্ঘ্যের বর্গের হারে বাড়ে। পরীক্ষা শুধু অনুবাদ আর ইংরেজি constituency parsing-এ।',
-      takeaway: 'Attention একাই যথেষ্ট। আজকের প্রায় সব বড় ভাষা মডেলের ভিত্তি এই নকশা।',
-      glossary: [
-        { term: 'Self-attention', definition: 'একটি সিকোয়েন্সের প্রতিটি অবস্থান একই সিকোয়েন্সের বাকি অবস্থানগুলোকে কতটা গুরুত্ব দেবে, তা শেখার পদ্ধতি।' },
-        { term: 'BLEU', definition: 'মেশিন অনুবাদ মানুষের অনুবাদের কতটা কাছাকাছি, তা মাপার একটি স্কোর।' },
-      ],
     },
     prerequisites: [
       { topic: 'Softmax', why: 'Attention weights are a softmax over similarity scores.', lesson: 'Softmax, step by step' },
@@ -614,6 +707,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'BERT pre-trains a Transformer encoder by hiding random words and predicting them from both sides, and by predicting whether two sentences follow each other. One extra output layer then fine-tunes it for each task.',
       data_source: 'BooksCorpus (800M words) and English Wikipedia (2,500M words) for pre-training; GLUE, SQuAD and SWAG for evaluation.',
+      research_gap: "Pre-trained models such as OpenAI GPT read text left to right, and ELMo only joined two one-directional models. No fine-tuned model had deeply bidirectional pre-training, which hurts tasks like question answering that need context from both sides.",
+      contributions: [
+        "Masked language modelling, which lets a Transformer encoder pre-train on context from both sides.",
+        "Next sentence prediction, for tasks about pairs of sentences.",
+        "One pre-trained model fine-tuned for many tasks with a single extra output layer.",
+        "New best results on eleven NLP benchmarks, with ablations of each design choice.",
+      ],
+      applications: [
+        "Search engines ranking results by what a query means.",
+        "Question answering, text classification and named-entity recognition.",
+        "Domain models trained the same way, such as BioBERT and SciBERT.",
+      ],
       method_steps: [
         'Split text into WordPiece tokens and pack sentence pairs with [CLS] and [SEP] markers.',
         'Mask 15% of tokens and train the encoder to predict them.',
@@ -623,7 +728,6 @@ export const papers: PaperSeed[] = [
       findings: 'New best results on eleven NLP tasks, including a GLUE score of 80.5 and SQuAD v1.1 test F1 of 93.2.',
       evaluation: 'Scores on GLUE, SQuAD v1.1 and v2.0, and SWAG, with ablations of the pre-training tasks and model size.',
       limitations: 'Pre-training is expensive. The [MASK] token never appears during fine-tuning. The encoder is not designed to generate text.',
-      takeaway: 'Pre-train once on plain text, then fine-tune cheaply for each task.',
     },
     prerequisites: [
       { topic: 'Transformers', why: 'BERT is the encoder half of a Transformer.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
@@ -651,6 +755,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'Split an image into 16×16 patches, turn each into a vector, and feed the sequence of patch vectors to a standard Transformer encoder with a learnable class token. Pre-trained on enough data, it matches or beats strong CNNs.',
       data_source: 'Pre-training on ImageNet, ImageNet-21k (14M images) and JFT-300M; transfer to ImageNet, CIFAR-10 and CIFAR-100, Oxford Pets, Oxford Flowers and the VTAB suite.',
+      research_gap: "Earlier attention models for images either kept convolutions or used special attention patterns that ran slowly on hardware. Nobody had shown that a standard Transformer, applied almost unchanged to images, could compete at scale.",
+      contributions: [
+        "The Vision Transformer: an image as a sequence of patch embeddings fed to a standard Transformer encoder.",
+        "Evidence that large-scale pre-training makes up for the image-specific assumptions CNNs have built in.",
+        "State-of-the-art transfer results with less pre-training compute than comparable CNNs.",
+        "An analysis of what the model learns, such as attention distance and position embeddings.",
+      ],
+      applications: [
+        "Image classification, and the backbone of modern detection and segmentation models.",
+        "Image encoders in multimodal models such as CLIP.",
+        "Medical and satellite image analysis, starting from large pre-trained models.",
+      ],
       method_steps: [
         'Cut the image into fixed-size patches of 16×16 pixels.',
         'Flatten each patch and project it to an embedding with a linear layer.',
@@ -662,7 +778,6 @@ export const papers: PaperSeed[] = [
         'Pre-trained on JFT-300M, ViT-H/14 reached 88.55% top-1 accuracy on ImageNet, matching or beating the best CNNs with less pre-training compute. Trained on ImageNet alone, ViT trailed comparable ResNets.',
       evaluation: 'Top-1 accuracy after fine-tuning on each benchmark, and pre-training compute in TPUv3-core-days.',
       limitations: 'It needs very large pre-training datasets: with mid-sized data it does worse than CNNs, which have built-in assumptions about images. Only classification was tested.',
-      takeaway: 'Treat an image as a sentence of patches: with enough data, the Transformer works for vision too.',
     },
     prerequisites: [
       { topic: 'Transformers', why: 'ViT uses the Transformer encoder unchanged.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
@@ -688,6 +803,18 @@ export const papers: PaperSeed[] = [
       key_idea:
         'GPT-3 is a 175-billion-parameter decoder-only Transformer trained to predict the next token. Given a task description and a few examples in the prompt, it performs the task without any weight updates: in-context learning.',
       data_source: 'About 300 billion tokens drawn from filtered Common Crawl, WebText2, two book corpora and English Wikipedia.',
+      research_gap: "Pre-trained language models still needed a fine-tuning set for every task. Earlier tests of learning from the prompt alone used smaller models and gave weak results, so it was unclear whether scale would change that.",
+      contributions: [
+        "GPT-3, a 175-billion-parameter language model, and seven smaller models trained the same way.",
+        "A systematic test of zero-, one- and few-shot learning on over two dozen tasks.",
+        "Evidence that in-context learning improves smoothly as models grow.",
+        "A study of training-data contamination, and of the model's biases and social impact.",
+      ],
+      applications: [
+        "Generating, drafting and summarising text from a prompt.",
+        "Prototyping NLP features by writing a few examples instead of collecting a dataset.",
+        "The starting point for chat assistants and code-writing models.",
+      ],
       method_steps: [
         'Train eight model sizes, from 125 million to 175 billion parameters, on the same data.',
         'Use a decoder-only Transformer with alternating dense and sparse attention layers.',
@@ -698,7 +825,6 @@ export const papers: PaperSeed[] = [
         'Few-shot performance rose steadily with model size. GPT-3 was competitive with fine-tuned systems on some tasks, such as TriviaQA, and wrote news articles people struggled to tell from human-written ones, but it lagged on others, such as natural language inference.',
       evaluation: 'Zero-, one- and few-shot results on over two dozen NLP benchmarks, with checks for test data that leaked into the training set.',
       limitations: 'Very expensive to train and run. It still makes factual and reasoning mistakes, can repeat biases in its training data, and some benchmark data overlapped with the training data.',
-      takeaway: 'Scale turned prompting into a way to teach: show a model a few examples and it adapts in context.',
     },
     prerequisites: [
       { topic: 'Transformers', why: 'GPT-3 is a very large Transformer decoder.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },

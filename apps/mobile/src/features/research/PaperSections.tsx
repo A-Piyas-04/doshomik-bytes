@@ -1,22 +1,27 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import type { CardContent, LineagePaper, PaperCard, PaperDetail } from '@/api/types';
 import { useLineage, useRelated, useToggleSave } from '@/api/research';
 import { useComments } from '@/api/social';
 import { useT, type MessageKey } from '@/i18n';
+import type { Lang } from '@/lib/prefs';
 import { go } from '@/shell/nav';
+import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { CaretDown, ChatCircle, Sparkle } from '@/ui/icons';
+import { ChatCircle, Sparkle } from '@/ui/icons';
 import { CommentRow } from '../social/CommentRow';
 import { PaperRow } from './PaperRow';
 import { Tap } from '@/ui/Tap';
 import { RowsSkeleton } from '@/ui/Skeleton';
+import { PartsList } from './summary/PartsList';
+import { SectionSheet } from './summary/SectionSheet';
+import { SummaryBinder } from './summary/SummaryBinder';
 
-/** A labelled block of a Paper Card: mono label, then text. No card, no border. */
+/** A labelled block of text: mono label, then text. No card, no border. */
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <View style={styles.block}>
@@ -32,12 +37,60 @@ function Prose({ text }: { text: string }) {
   return <AppText variant="reading">{text}</AppText>;
 }
 
-/** Summary tab: the Paper Card's sections in reading order. */
-export function SummaryTab({ paper, card }: { paper: PaperDetail; card: CardContent | null }) {
+/** The card's language, when the paper has a card in both. */
+export interface CardLangControl {
+  lang: Lang;
+  both: boolean;
+  onChange: (lang: Lang) => void;
+  /** "This card is in English" when the app language has no card. */
+  note: string | null;
+}
+
+function LangSwitch({ control }: { control: CardLangControl }) {
   const t = useT();
   const colors = useColors();
-  const [abstractOpen, setAbstractOpen] = useState(false);
-  const [openTerm, setOpenTerm] = useState<string | null>(null);
+  return (
+    <View style={[styles.langSwitch, { borderColor: colors.border }]} accessibilityRole="radiogroup" accessibilityLabel={t('paper.cardLang')}>
+      {(['en', 'bn'] as const).map((option) => {
+        const selected = control.lang === option;
+        return (
+          <Tap
+            key={option}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => control.onChange(option)}
+            style={[styles.langOption, selected ? { backgroundColor: colors.elevated } : null]}
+          >
+            <AppText variant="label" weight="semibold" tone={selected ? 'text' : 'textTertiary'}>
+              {option === 'en' ? 'EN' : 'বাং'}
+            </AppText>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
+
+interface SummaryTabProps {
+  paper: PaperDetail;
+  card: CardContent | null;
+  cardLang?: CardLangControl;
+  /** The paper page's scroll, which turns the binder's pages. Without it the parts are listed in full. */
+  scroll?: { y: SharedValue<number>; viewportH: number; contentH: number };
+}
+
+/**
+ * Summary tab: the paper in 11 parts. On the paper page they are the bound paper (SummaryBinder):
+ * tap a page for that part in a sheet, or View all for every part on one page. Without a card,
+ * the TLDR and the abstract.
+ */
+export function SummaryTab({ paper, card, cardLang, scroll }: SummaryTabProps) {
+  const t = useT();
+  const colors = useColors();
+  const area = useArea(paper.field.slug);
+  const [tabY, setTabY] = useState(0);
+  const [binderY, setBinderY] = useState(0);
+  const [openPart, setOpenPart] = useState<number | null>(null);
 
   if (!card) {
     return (
@@ -59,100 +112,44 @@ export function SummaryTab({ paper, card }: { paper: PaperDetail; card: CardCont
     );
   }
 
-  const text = (label: MessageKey, value: string | null) =>
-    value ? (
-      <Block key={label} label={t(label)}>
-        <Prose text={value} />
-      </Block>
-    ) : null;
+  const viewAll = () => go.paperSummary(paper.id, cardLang?.lang);
+  // The zoom viewer is a screen: close the sheet first, or it would stay over the viewer.
+  const openFigure = (url: string) => {
+    setOpenPart(null);
+    go.image(url);
+  };
 
   return (
-    <View style={styles.tab}>
-      {text('paper.problem', card.problem)}
-      {text('paper.keyIdea', card.key_idea)}
-      {card.method_steps.length ? (
-        <Block label={t('paper.method')}>
-          <View style={styles.steps}>
-            {card.method_steps.map((step, index) => (
-              <View key={index} style={styles.stepRow}>
-                <AppText variant="mono" tone="accent" style={styles.stepNumber}>
-                  {String(index + 1).padStart(2, '0')}
-                </AppText>
-                <AppText variant="reading" style={styles.flex}>
-                  {step}
-                </AppText>
-              </View>
-            ))}
+    <View style={styles.tab} onLayout={(event) => setTabY(event.nativeEvent.layout.y)}>
+      <View style={styles.partsHead}>
+        <AppText variant="meta" tone="textTertiary" accessibilityRole="header" style={styles.flex}>
+          {t('part.heading')}
+        </AppText>
+        {cardLang?.both ? <LangSwitch control={cardLang} /> : null}
+        {scroll ? <Button label={t('part.viewAll')} kind="secondary" size="sm" onPress={viewAll} /> : null}
+      </View>
+      {cardLang?.note ? (
+        <AppText variant="caption" tone="textTertiary" style={styles.pad}>
+          {cardLang.note}
+        </AppText>
+      ) : null}
+
+      {scroll ? (
+        <>
+          <View onLayout={(event) => setBinderY(event.nativeEvent.layout.y)}>
+            <SummaryBinder card={card} area={area} scroll={{ ...scroll, originY: tabY + binderY }} onOpen={setOpenPart} />
           </View>
-        </Block>
-      ) : null}
-      {text('paper.data', card.data_source)}
-      {text('paper.findings', card.findings)}
-      {text('paper.evaluation', card.evaluation)}
-      {card.figures.length ? (
-        <Block label={t('paper.figures')}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.figures}>
-            {card.figures.map((figure, index) => (
-              <Tap key={figure.url} onPress={() => go.image(figure.url)} style={styles.figure} accessibilityLabel={figure.caption ?? t('paper.figure', { n: index + 1 })}>
-                <Image source={{ uri: figure.url }} style={[styles.figureImage, { backgroundColor: colors.surface, borderColor: colors.border }]} contentFit="contain" />
-                {figure.caption ? (
-                  <AppText variant="caption" tone="textSecondary" numberOfLines={3}>
-                    {figure.caption}
-                  </AppText>
-                ) : null}
-              </Tap>
-            ))}
-          </ScrollView>
-        </Block>
-      ) : null}
-      {text('paper.limitations', card.limitations)}
-      {card.takeaway ? (
-        <View style={styles.takeaway}>
-          <AppText variant="meta" tone="accent">
-            {t('paper.takeaway')}
-          </AppText>
-          <AppText variant="lead">{card.takeaway}</AppText>
-        </View>
-      ) : null}
-      {card.glossary.length ? (
-        <Block label={t('paper.glossary')}>
-          <View>
-            {card.glossary.map((entry) => {
-              const open = openTerm === entry.term;
-              return (
-                <Tap key={entry.term} onPress={() => setOpenTerm(open ? null : entry.term)} style={[styles.term, { borderBottomColor: colors.divider }]} accessibilityState={{ expanded: open }}>
-                  <View style={styles.termHead}>
-                    <AppText variant="bodyStrong" style={styles.flex}>
-                      {entry.term}
-                    </AppText>
-                    <CaretDown size={16} color={colors.textTertiary} style={open ? styles.flip : undefined} />
-                  </View>
-                  {open ? (
-                    <AppText variant="body" tone="textSecondary">
-                      {entry.definition}
-                    </AppText>
-                  ) : null}
-                </Tap>
-              );
-            })}
+          <View style={styles.readAll}>
+            <Button label={t('part.readAll')} kind="secondary" block onPress={viewAll} />
           </View>
-        </Block>
-      ) : null}
-      {paper.abstract ? (
-        <Tap onPress={() => setAbstractOpen((o) => !o)} style={styles.abstractToggle} accessibilityState={{ expanded: abstractOpen }}>
-          <AppText variant="meta" tone="textTertiary" style={styles.flex}>
-            {t('paper.abstract')}
-          </AppText>
-          <CaretDown size={16} color={colors.textTertiary} style={abstractOpen ? styles.flip : undefined} />
-        </Tap>
-      ) : null}
-      {abstractOpen && paper.abstract ? (
-        <View style={styles.pad}>
-          <AppText variant="reading" tone="textSecondary">
-            {paper.abstract}
-          </AppText>
+          <SectionSheet card={card} index={openPart} ink={area.ink} onChange={setOpenPart} onClose={() => setOpenPart(null)} onOpenFigure={openFigure} />
+        </>
+      ) : (
+        <View style={styles.list}>
+          <PartsList card={card} area={area} onOpenFigure={go.image} />
         </View>
-      ) : null}
+      )}
+
       {card.source === 'ai' ? (
         <View style={styles.aiNote}>
           <Sparkle size={14} color={colors.textTertiary} />
@@ -247,18 +244,12 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: layout.screenPadding },
   emptyTab: { paddingVertical: space.xxl },
   block: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, gap: space.sm, maxWidth: layout.maxTextWidth + layout.screenPadding * 2 },
-  steps: { gap: space.md },
-  stepRow: { flexDirection: 'row', gap: space.md },
-  stepNumber: { width: 22, paddingTop: 3 },
   flex: { flex: 1 },
-  figures: { gap: space.md, paddingRight: layout.screenPadding },
-  figure: { width: 240, gap: space.sm },
-  figureImage: { width: 240, height: 170, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth },
-  takeaway: { paddingHorizontal: layout.screenPadding, paddingTop: space.x3, gap: space.sm },
-  term: { paddingVertical: space.md, gap: space.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  termHead: { flexDirection: 'row', alignItems: 'center' },
-  flip: { transform: [{ rotate: '180deg' }] },
-  abstractToggle: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm, minHeight: 44 },
+  partsHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingTop: space.xl, minHeight: 36 },
+  langSwitch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.sm, padding: 2 },
+  langOption: { paddingHorizontal: space.md, height: 28, justifyContent: 'center', borderRadius: radius.xs },
+  readAll: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm },
+  list: { paddingTop: space.lg },
   aiNote: { flexDirection: 'row', gap: space.sm, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl },
   groupLabel: { paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
   // Raised cards, 12 dp apart like every list of sheets.

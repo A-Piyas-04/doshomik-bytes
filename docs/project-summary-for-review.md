@@ -57,17 +57,20 @@ The goal is to get a learner **ready to read a real paper**, not to replace read
 
 1. **Papers are their own database entity**, not a kind of post.
 2. **We never host PDFs.** The paper page links out to the original (abstract page, PDF, code). Figures are added only when the paper's licence allows reuse.
-3. **Summaries are structured, not narrative.** The team writes labelled sections:
-   - Problem
-   - Key idea
-   - Method (numbered steps)
-   - Data
-   - Findings
-   - Evaluation
-   - Figures
-   - Limitations
-   - Takeaway
-   - Glossary
+3. **Summaries are structured, not narrative.** The team writes the paper in 11 parts (12 Dec 2026):
+   1. Key Idea
+   2. Problem Statement
+   3. Research Gap
+   4. Research Questions / Objectives
+   5. Novelty & Contributions
+   6. Methodology (numbered steps)
+   7. Dataset & Data Sources
+   8. Key Findings & Results (with how they were measured)
+   9. Figures (cut from the paper, each with a plain explanation)
+   10. Limitations
+   11. Practical Applications
+
+   Each part is rows in a normalized schema (`paper_card_entries`, `paper_figures`), not a column.
 4. **Papers connect to learning through topics.** When a lesson is added for a topic, it automatically appears under every paper that lists that topic as a prerequisite.
 5. **The collection is curated, not crawled.** Staff import papers by arXiv ID or DOI, and the worker fills in the metadata. Staff edits always win over automatic data.
 6. **The app never calls scholarly APIs directly.** Only the background worker does.
@@ -88,13 +91,12 @@ The goal is to get a learner **ready to read a real paper**, not to replace read
 
 **Paper screen:**
 - A header with the title (serif), authors, venue/year and metrics (citations, a "New" tag, Trending), plus links to the abstract page, PDF and code.
-- "The question" the paper answers, in English and Bangla when both versions exist.
 - **"Before you read" readiness meter** (for example "2 of 5 ready"), which opens **Learn first**: each prerequisite concept with:
   - why it matters;
   - one link (a lesson, note, quiz or reel, with its length);
   - an "I already know this" button.
 - Three tabs:
-  - **Summary:** the structured sections, collapsed original abstract, and an "AI note" slot.
+  - **Summary:** "the bound paper": the 11 parts as ring-bound pages that turn in 3D with the scroll. Tapping a page opens that part in a sheet (✕, Previous / Next); **View all** shows every part on one numbered page. An English / Bangla switch when both cards exist, and an "AI note" slot.
   - **Connections:** "Builds on" and "Built on by", each citation labelled by intent (supporting, background, contrasting), plus similar papers.
   - **Discussion:** threaded comments.
 - **Bottom bar:** "Open paper" plus a 3-step reading tracker, **Explored → Studied → Reproduced**, with dates and a private 400-character note.

@@ -373,3 +373,69 @@ describe('migration 012', () => {
     await migrate('up');
   });
 });
+
+describe('migration 013', () => {
+  const WIDE = `SELECT paper_id, lang, source, question, extra_questions, problem, key_idea, data_source, method_steps, findings,
+                       evaluation, figures, takeaway, limitations, glossary FROM paper_cards ORDER BY paper_id, lang`;
+
+  it('moves card text into section rows, archives what retired, and rolls back intact', { timeout: 60_000 }, async () => {
+    await downToBefore(13);
+    await client.query(`
+      UPDATE paper_cards SET takeaway = 'Remember this', glossary = '[{"term":"Bias","definition":"Offset"}]', problem = '  Hard  ',
+                             method_steps = '{"a","","b"}'
+      WHERE paper_id = 1 AND lang = 'en';
+    `);
+    const before = await rows(WIDE);
+    await migrate('up', 1);
+
+    expect(await rows(`SELECT key, position, shape FROM summary_sections ORDER BY position`)).toHaveLength(11);
+    expect(await rows(`SELECT section, position, body FROM paper_card_entries WHERE paper_id = 1 AND lang = 'en' ORDER BY section, position`)).toEqual([
+      { section: 'data', position: 1, body: 'ImageNet' },
+      { section: 'evaluation', position: 1, body: 'Top-1 error' },
+      { section: 'findings', position: 1, body: 'Good results' },
+      { section: 'key_idea', position: 1, body: 'New idea' },
+      { section: 'limitations', position: 1, body: 'Small data' },
+      { section: 'method', position: 1, body: 'a' },
+      { section: 'method', position: 2, body: 'b' }, // blanks skipped, positions stay dense
+      { section: 'problem', position: 1, body: 'Hard' },
+      { section: 'questions', position: 1, body: 'First question' },
+      { section: 'questions', position: 2, body: 'Second question' },
+    ]);
+    expect(await rows(`SELECT body FROM paper_card_entries WHERE paper_id = 2 AND lang = 'en' AND section = 'questions' ORDER BY position`)).toEqual([
+      { body: 'Edited question' }, { body: 'Q2' }, { body: 'Q3' },
+    ]);
+    expect(await rows(`SELECT entity_id, changes FROM audit_log WHERE action = 'paper.card_migration' ORDER BY entity_id`)).toEqual([
+      {
+        entity_id: '1',
+        changes: {
+          lang: 'en', takeaway: 'Remember this', glossary: [{ term: 'Bias', definition: 'Offset' }],
+          figures: [{ url: 'https://e.com/f.png', caption: 'Figure 1' }],
+        },
+      },
+    ]);
+    expect(await rows(`SELECT column_name FROM information_schema.columns WHERE table_name = 'paper_cards' ORDER BY column_name`)).toEqual(
+      ['created_at', 'lang', 'paper_id', 'source', 'updated_at', 'updated_by'].map((column_name) => ({ column_name })),
+    );
+
+    // Search reads the section rows.
+    const search = async (q: string) =>
+      (await rows<{ id: string }>(`SELECT id FROM papers WHERE search_vector @@ (websearch_to_tsquery('english', '${q}') || websearch_to_tsquery('bangla', '${q}')) ORDER BY id`)).map((r) => r.id);
+    expect(await search('Second')).toEqual(['1']);
+    expect(await search('ধারণা')).toEqual(['2']);
+
+    // The database refuses unknown sections, untrimmed text and gaps in the card key.
+    await expect(client.query(`INSERT INTO paper_card_entries VALUES (1, 'en', 'takeaway', 1, 'x')`)).rejects.toThrow(/summary_sections|foreign key/);
+    await expect(client.query(`INSERT INTO paper_card_entries VALUES (1, 'en', 'research_gap', 1, ' x')`)).rejects.toThrow(/check/);
+    await expect(client.query(`INSERT INTO paper_card_entries VALUES (4, 'en', 'research_gap', 1, 'x')`)).rejects.toThrow(/foreign key/);
+
+    // Down restores the wide card exactly (the problem text comes back trimmed, blanks in lists dropped).
+    await migrate('down', 1);
+    const expected = before.map((card) =>
+      card.paper_id === '1' && card.lang === 'en' ? { ...card, problem: 'Hard', method_steps: ['a', 'b'] } : card,
+    );
+    expect(await rows(WIDE)).toEqual(expected);
+    expect(await rows(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'paper.card_migration'`)).toEqual([{ n: 0 }]);
+    expect(await rows(`SELECT to_regclass('paper_card_entries') AS t`)).toEqual([{ t: null }]);
+    await migrate('up');
+  });
+});

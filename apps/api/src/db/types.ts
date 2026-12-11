@@ -194,23 +194,19 @@ export interface OutboxEvents {
   processed_at: Timestamp | null;
 }
 
+export interface PaperCardEntries {
+  body: string;
+  lang: string;
+  paper_id: number;
+  position: number;
+  section: string;
+}
+
 export interface PaperCards {
   created_at: Generated<Timestamp>;
-  data_source: string | null;
-  evaluation: string | null;
-  extra_questions: Generated<string[]>;
-  figures: Generated<Json>;
-  findings: string | null;
-  glossary: Generated<Json>;
-  key_idea: string | null;
   lang: string;
-  limitations: string | null;
-  method_steps: Generated<string[]>;
   paper_id: number;
-  problem: string | null;
-  question: string | null;
   source: Generated<string>;
-  takeaway: string | null;
   updated_at: Generated<Timestamp>;
   updated_by: number | null;
 }
@@ -224,6 +220,34 @@ export interface PaperEdges {
   s2_intents: Generated<string[]>;
   source: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface PaperFigures {
+  created_at: Generated<Timestamp>;
+  created_by: number | null;
+  id: Generated<number>;
+  label: string;
+  media_id: number;
+  media_purpose: Generated<string>;
+  page: number | null;
+  paper_id: number;
+  position: number;
+  public_id: Generated<string>;
+  reuse_basis: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: number | null;
+}
+
+export interface PaperFigureSections {
+  figure_id: number;
+  section: string;
+}
+
+export interface PaperFigureTexts {
+  caption: string;
+  explanation: string | null;
+  figure_id: number;
+  lang: string;
 }
 
 export interface PaperMetadata {
@@ -437,6 +461,12 @@ export interface Sessions {
   user_id: number;
 }
 
+export interface SummarySections {
+  key: string;
+  position: number;
+  shape: string;
+}
+
 export interface Titles {
   created_at: Generated<Timestamp>;
   description: string | null;
@@ -579,8 +609,12 @@ export interface DB {
   media_assets: MediaAssets;
   notifications: Notifications;
   outbox_events: OutboxEvents;
+  paper_card_entries: PaperCardEntries;
   paper_cards: PaperCards;
   paper_edges: PaperEdges;
+  paper_figure_sections: PaperFigureSections;
+  paper_figure_texts: PaperFigureTexts;
+  paper_figures: PaperFigures;
   paper_metadata: PaperMetadata;
   paper_metrics: PaperMetrics;
   paper_prerequisites: PaperPrerequisites;
@@ -600,6 +634,7 @@ export interface DB {
   roadmap_steps: RoadmapSteps;
   saved_posts: SavedPosts;
   sessions: Sessions;
+  summary_sections: SummarySections;
   titles: Titles;
   topics: Topics;
   trail_items: TrailItems;

@@ -21,6 +21,7 @@
     "demo:generate": "tsx demo/generate.mts",
     "demo:boards": "tsx demo/boards/build.mts",
     "demo:paper": "tsx demo/boards/paper.mts",
+    "demo:figures": "tsx demo/figures/extract.mts",
     "db:seed-demo": "tsx --env-file-if-exists=.env src/scripts/seed-demo.ts"
   },
   "dependencies": {
@@ -43,12 +44,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^22.20.5",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
     "kysely-codegen": "^0.20.0",
     "node-pg-migrate": "^9.0.0",
+    "pdfjs-dist": "^6.5.438",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

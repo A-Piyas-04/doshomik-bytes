@@ -64,7 +64,7 @@ Rules that keep v1 small (from the Prototype v1 doc):
 2. **Bilingual is structural, not an afterthought.** Every user-facing string goes through i18n from the first commit. No hardcoded English in JSX, ever. Bangla and English content coexist in the same feed, in the same list, sometimes in the same post.
 3. **`papers` is a first-class database entity**, not a kind of post. Papers are tied to Learn and Practice through `topics` (`paper_prerequisites` → `topics` ← `learn_items`), so adding a video for a topic makes it appear in every paper that lists that topic.
 4. **We never host research PDFs.** The paper page links out to the original (`paper_url`). Admins add figures only when the paper's licence allows reuse.
-5. **Paper pages are structured summaries, not narrative ones.** They show the labelled sections (research questions, main idea, data source, method steps, results, figures, limitations, evaluation) written by the team, plus Learn first. The point is to get the user ready to read the paper, not to replace reading it.
+5. **Paper pages are structured summaries, not narrative ones.** They show the paper in 11 parts written by the team (key idea, problem statement, research gap, research questions / objectives, novelty & contributions, methodology, dataset & data sources, key findings & results, figures, limitations, practical applications; since 12 Dec 2026), plus Learn first. The point is to get the user ready to read the paper, not to replace reading it.
 6. **Server-side rules match the database.** Reels over 90 seconds, self-follows, comments attached to nothing and other invalid rows are rejected by the API and by the schema's `CHECK`s.
 
 ### 1.6 Explicitly out of scope for v1
@@ -242,7 +242,7 @@ A topic picker (chips or a list) plus a `Random` option. One question per screen
 Field filter chips across the top (ML, DL, CV, LLM…), a search field, and a `Starting roadmap` entry card. Paper cards show title, authors, year, field and the user's tracker status if saved.
 
 **Paper screen**
-A single scrolling page. The header has the title, authors, year and field, an `Open original` link-out (`paper_url`), and a Save control that moves Saved → Reading → Completed. Below it, a prominent `Learn first` button. Then the summary sections, as labelled blocks in this order: Research questions (a list) · Main idea · Data source · Method (numbered steps) · Results · Figures (image + caption, pinch-zoomable) · Limitations · Evaluation. Discussion comes last, with replies.
+A single scrolling page. The header has the title, authors, year and field, an `Open original` link-out (`paper_url`), and a Save control that moves Saved → Reading → Completed. Below it, a prominent `Learn first` button. Then the summary in 11 parts, in this order: Key Idea · Problem Statement · Research Gap · Research Questions / Objectives · Novelty & Contributions · Methodology (numbered steps) · Dataset & Data Sources · Key Findings & Results · Figures (image, caption and explanation, pinch-zoomable) · Limitations · Practical Applications. Since 12 Dec 2026 the built app shows them as "the bound paper" (frontend notes §20). Discussion comes last, with replies.
 
 **Learn first**
 The paper's prerequisite topics in order. A topic with learn items shows those items (video, figure or text) so the user can open them. A topic without any shows the topic name and its short summary. A line at the top such as "We have videos for 3 of 5 topics" sets expectations.

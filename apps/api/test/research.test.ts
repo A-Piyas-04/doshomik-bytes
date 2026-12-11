@@ -1,10 +1,13 @@
+import { PAPER_SUMMARY_SECTIONS } from '@doshomik/shared';
 import pino from 'pino';
+import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db';
+import { listFigures } from '../src/modules/research/cards';
 import { providers } from '../src/providers';
 import type { OpenAlexWork, S2Paper, S2Reference, ScholarlySources } from '../src/providers/scholarly';
 import { rankPapers, syncDuePapers, syncTrending } from '../src/worker/papers';
-import { call, createUser, useTestApp, type TestUser } from './helpers';
+import { call, createUser, runWorker, upload, useTestApp, type TestUser } from './helpers';
 
 const ctx = useTestApp();
 const silent = pino({ level: 'silent' });
@@ -108,7 +111,7 @@ describe('A1 collection and ingestion', () => {
 describe('A2 search', () => {
   it('matches authors, and a Bangla query through the Bangla card', async () => {
     const { admin, attention } = await seedCollection();
-    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/bn`, { question: 'মনোযোগ দিয়েই কি অনুবাদ সম্ভব?' });
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/bn`, { sections: { questions: ['মনোযোগ দিয়েই কি অনুবাদ সম্ভব?'] } });
     const user = await createUser(ctx.app, 'ali');
 
     expect((await ok(user, 'GET', '/v1/papers?q=Vaswani')).items.map((p: { id: string }) => p.id)).toEqual([attention.id]);
@@ -273,7 +276,6 @@ describe('papers split into companion tables (migration 006)', () => {
   it('creates the companion rows with a paper and stores the summary on the English card', async () => {
     const admin = await createUser(ctx.app, 'boss', { role: 'admin' });
     await ok(admin, 'POST', '/v1/admin/fields', { name: 'Transformers' });
-    const figure = { url: 'https://cdn.example.com/fig1.png', caption: 'The Transformer' };
     const paper = await ok(admin, 'POST', '/v1/admin/papers', {
       field: 'transformers',
       title: 'Attention Is All You Need',
@@ -284,7 +286,6 @@ describe('papers split into companion tables (migration 006)', () => {
       data_source: 'WMT 2014',
       method_steps: ['Embed', 'Attend'],
       results: 'State-of-the-art BLEU.',
-      figures: [figure],
       limitations: 'Quadratic in length.',
       evaluation: 'BLEU on WMT.',
     });
@@ -294,7 +295,7 @@ describe('papers split into companion tables (migration 006)', () => {
       research_questions: ['Can attention replace recurrence?', 'Does it train faster?'],
       main_idea: 'Self-attention only.',
       results: 'State-of-the-art BLEU.',
-      figures: [figure],
+      figures: [],
       synced_at: null,
       trend_rank: null,
     });
@@ -304,18 +305,21 @@ describe('papers split into companion tables (migration 006)', () => {
     expect(rows.metrics).toEqual({ paper_id: rows.id, citation_count: null, hf_upvotes: null, hf_trending_at: null, trend_rank: null });
     expect(rows.sync).toEqual({ paper_id: rows.id, synced_at: null, sync_error: null });
 
+    // The summary fields are sections of the English card, one row per item (migration 013).
     const [card] = (await ok(admin, 'GET', `/v1/admin/papers/${paper.id}/cards`)).items;
     expect(card).toMatchObject({
       lang: 'en',
-      question: 'Can attention replace recurrence?',
-      extra_questions: ['Does it train faster?'],
-      key_idea: 'Self-attention only.',
-      data_source: 'WMT 2014',
-      method_steps: ['Embed', 'Attend'],
-      findings: 'State-of-the-art BLEU.',
-      figures: [figure],
-      evaluation: 'BLEU on WMT.',
+      source: 'staff',
       updated_by: 'boss',
+      sections: {
+        questions: ['Can attention replace recurrence?', 'Does it train faster?'],
+        key_idea: ['Self-attention only.'],
+        data: ['WMT 2014'],
+        method: ['Embed', 'Attend'],
+        findings: ['State-of-the-art BLEU.'],
+        limitations: ['Quadratic in length.'],
+        evaluation: ['BLEU on WMT.'],
+      },
     });
 
     // PATCH changes only what it sends, on the card.
@@ -325,18 +329,27 @@ describe('papers split into companion tables (migration 006)', () => {
     await ok(admin, 'PUT', `/v1/admin/papers/${paper.id}/status`, { status: 'published' });
     const user = await createUser(ctx.app, 'ali');
     const live = await ok(user, 'GET', `/v1/papers/${paper.id}`);
-    expect(live).toMatchObject({ main_idea: 'Attention, nothing else.', research_questions: ['One question'], evaluation: 'BLEU on WMT.', figures: [figure] });
-    expect(live.cards.en).toMatchObject({ key_idea: 'Attention, nothing else.', extra_questions: [], data_source: 'WMT 2014' });
+    expect(live).toMatchObject({ main_idea: 'Attention, nothing else.', research_questions: ['One question'], evaluation: 'BLEU on WMT.', figures: [] });
+    expect(live.cards.en).toMatchObject({ source: 'staff', sections: { key_idea: ['Attention, nothing else.'], questions: ['One question'], data: ['WMT 2014'] }, figures: [] });
 
-    // A card PUT from a client that doesn't know the four moved fields leaves them as they are.
-    await ok(admin, 'PUT', `/v1/admin/papers/${paper.id}/cards/en`, { question: 'One question', key_idea: 'Rewritten', takeaway: 'Read it' });
-    expect((await ok(admin, 'GET', `/v1/admin/papers/${paper.id}/cards`)).items[0]).toMatchObject({
-      key_idea: 'Rewritten',
-      takeaway: 'Read it',
-      data_source: 'WMT 2014',
-      evaluation: 'BLEU on WMT.',
-      figures: [figure],
+    // A card PUT replaces only the sections it sends; an empty list clears one.
+    await ok(admin, 'PUT', `/v1/admin/papers/${paper.id}/cards/en`, {
+      sections: { key_idea: ['Rewritten'], research_gap: ['Nobody had tried attention alone.'], contributions: ['The Transformer', ' ', 'Multi-head attention'], limitations: [] },
     });
+    const rewritten = (await ok(admin, 'GET', `/v1/admin/papers/${paper.id}/cards`)).items[0];
+    expect(rewritten.sections).toMatchObject({
+      key_idea: ['Rewritten'],
+      research_gap: ['Nobody had tried attention alone.'],
+      contributions: ['The Transformer', 'Multi-head attention'], // blank items are dropped
+      data: ['WMT 2014'],
+      evaluation: ['BLEU on WMT.'],
+    });
+    expect(rewritten.sections.limitations).toBeUndefined();
+
+    // The old flat card body is refused rather than silently ignored, and so are unknown sections and too many items.
+    expect((await call(ctx.app, admin, 'PUT', `/v1/admin/papers/${paper.id}/cards/en`, { key_idea: 'Old shape' })).status).toBe(400);
+    expect((await call(ctx.app, admin, 'PUT', `/v1/admin/papers/${paper.id}/cards/en`, { sections: { takeaway: ['x'] } })).status).toBe(400);
+    expect((await call(ctx.app, admin, 'PUT', `/v1/admin/papers/${paper.id}/cards/en`, { sections: { key_idea: ['a', 'b', 'c'] } })).status).toBe(400);
 
     // A paper without summary fields gets no card; deleting a paper removes its companions.
     const bare = await ok(admin, 'POST', '/v1/admin/papers', { field: 'transformers', title: 'Bare', paper_url: 'https://example.com/bare' });
@@ -405,7 +418,7 @@ describe('papers split into companion tables (migration 006)', () => {
       main_idea: 'Multi-head self-attention',
       research_questions: ['Is recurrence needed?', 'Does parallelism help?'],
     });
-    await ok(admin, 'PUT', `/v1/admin/papers/${bert.id}/cards/bn`, { question: 'প্রশ্ন', key_idea: 'দ্বিমুখী প্রশিক্ষণ' });
+    await ok(admin, 'PUT', `/v1/admin/papers/${bert.id}/cards/bn`, { sections: { questions: ['প্রশ্ন'], key_idea: ['দ্বিমুখী প্রশিক্ষণ'] } });
     expect(await ids('multi-head')).toEqual([attention.id]);
     expect(await ids('parallelism')).toEqual([attention.id]); // an extra question
     expect(await ids('দ্বিমুখী')).toEqual([bert.id]); // the Bangla key idea
@@ -414,5 +427,121 @@ describe('papers split into companion tables (migration 006)', () => {
     await ok(admin, 'DELETE', `/v1/admin/papers/${attention.id}/cards/en`);
     expect(await ids('multi-head')).toEqual([]);
     expect(await ids('Vaswani')).toEqual([attention.id]); // authors stay on papers
+  });
+});
+
+describe('the paper in 11 parts: sections and figures (migration 013)', () => {
+  const image = () => sharp({ create: { width: 80, height: 60, channels: 3, background: '#0b7a8c' } }).png().toBuffer();
+  const figureUpload = async (user: TestUser, purpose = 'paper_figure') =>
+    upload(ctx.app, user, { kind: 'image', purpose, mimeType: 'image/png', bytes: await image() });
+  const figureBody = (media: string, label: string, extra: object = {}) => ({
+    media,
+    label,
+    page: 3,
+    reuse_basis: 'open_licence',
+    sections: ['method'],
+    texts: { en: { caption: `${label} caption`, explanation: `What ${label} shows.` } },
+    ...extra,
+  });
+
+  it('keeps the section lookup in step with the shared list', async () => {
+    const rows = await db.selectFrom('summary_sections').select(['key', 'shape']).orderBy('position').execute();
+    expect(rows).toEqual(PAPER_SUMMARY_SECTIONS.map(({ key, shape }) => ({ key, shape })));
+  });
+
+  it('writes sections per language and replaces only the sections sent', async () => {
+    const { admin, attention } = await seedCollection();
+    const user = await createUser(ctx.app, 'ali');
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/en`, {
+      sections: { key_idea: ['Attention only.'], questions: ['  Q1 ', 'Q2', ''], applications: ['Translation', 'Search'] },
+    });
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/en`, { sections: { applications: [], research_gap: ['RNNs are slow.'] } });
+
+    const paper = await ok(user, 'GET', `/v1/papers/${attention.id}`);
+    expect(paper.cards.en.sections).toEqual({ key_idea: ['Attention only.'], questions: ['Q1', 'Q2'], research_gap: ['RNNs are slow.'] });
+    expect(paper.cards.en.figures).toEqual([]);
+    expect(paper.research_questions).toEqual(['Q1', 'Q2']);
+
+    const tooMany = await call(ctx.app, admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/en`, { sections: { data: ['a', 'b', 'c', 'd'] } });
+    expect(tooMany.status).toBe(400);
+  });
+
+  it('adds, edits, reorders and deletes figures, and shows them on the paper', async () => {
+    const { admin, attention } = await seedCollection();
+    const user = await createUser(ctx.app, 'ali');
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/en`, { sections: { key_idea: ['Attention only.'] } });
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/bn`, { sections: { key_idea: ['শুধু মনোযোগ।'] } });
+    const [one, two, three] = [await figureUpload(admin), await figureUpload(admin), await figureUpload(admin)];
+    await runWorker();
+
+    const first = await ok(admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(one!, 'Figure 1'));
+    expect(first).toMatchObject({ label: 'Figure 1', position: 1, page: 3, sections: ['method'], media: { id: one } });
+    const second = await ok(admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, {
+      ...figureBody(two!, 'Table 2', { sections: ['findings', 'key_idea'] }),
+      texts: { en: { caption: 'BLEU scores' }, bn: { caption: 'বিএলইউ স্কোর', explanation: 'ফলাফল।' } },
+    });
+    expect(second.sections).toEqual(['key_idea', 'findings']); // in part order
+    const third = await ok(admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(three!, 'Figure 3'));
+    expect(third.position).toBe(3);
+
+    // The same image twice is refused.
+    expect((await call(ctx.app, admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(one!, 'Again'))).status).toBe(409);
+
+    await ok(admin, 'PATCH', `/v1/admin/papers/${attention.id}/figures/${first.id}`, { label: 'Figure 1a', texts: { bn: { caption: 'চিত্র ১' } } });
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/figures/order`, { ids: [third.id, first.id, second.id] });
+    expect((await call(ctx.app, admin, 'PUT', `/v1/admin/papers/${attention.id}/figures/order`, { ids: [third.id, first.id] })).status).toBe(400);
+
+    const paper = await ok(user, 'GET', `/v1/papers/${attention.id}`);
+    expect(paper.cards.en.figures.map((f: { label: string }) => f.label)).toEqual(['Figure 3', 'Figure 1a', 'Table 2']);
+    expect(paper.cards.bn.figures.map((f: { caption: string }) => f.caption)).toEqual(['Figure 3 caption', 'চিত্র ১', 'বিএলইউ স্কোর']); // English when no Bangla
+    expect(paper.cards.en.figures[0].url).toMatch(/^http/);
+    expect(paper.figures).toEqual(paper.cards.en.figures.map((f: { url: string; caption: string }) => ({ url: f.url, caption: f.caption })));
+
+    await call(ctx.app, admin, 'DELETE', `/v1/admin/papers/${attention.id}/figures/${first.id}`);
+    const left = (await ok(admin, 'GET', `/v1/admin/papers/${attention.id}/figures`)).items;
+    expect(left.map((f: { id: string; position: number }) => [f.id, f.position])).toEqual([[third.id, 1], [second.id, 2]]);
+    expect(await db.selectFrom('media_assets').select('id').where('public_id', '=', one!).executeTakeFirst()).toBeUndefined();
+
+    // A figure of another paper is not found under this one.
+    expect((await call(ctx.app, admin, 'DELETE', `/v1/admin/papers/${attention.id}/figures/${first.id}`)).status).toBe(404);
+  });
+
+  it('accepts only finished figure uploads, at the API and in the database', async () => {
+    const { admin, attention } = await seedCollection();
+    const post = await figureUpload(admin, 'post');
+    const pending = await figureUpload(admin);
+    const add = (media: string) => call(ctx.app, admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(media, 'Figure 1'));
+
+    expect((await add(post)).body.error.code).toBe('UNKNOWN_REFERENCE');
+    expect((await add(pending)).body.error.code).toBe('MEDIA_NOT_READY');
+    expect((await add('00000000-0000-4000-8000-000000000000')).status).toBe(400);
+
+    // The composite foreign key refuses a post photo even when the API is bypassed.
+    const [paperRow, postRow] = await Promise.all([
+      db.selectFrom('papers').select('id').where('public_id', '=', attention.id).executeTakeFirstOrThrow(),
+      db.selectFrom('media_assets').select('id').where('public_id', '=', post).executeTakeFirstOrThrow(),
+    ]);
+    await expect(
+      db.insertInto('paper_figures').values({ paper_id: paperRow.id, media_id: postRow.id, position: 1, label: 'X', reuse_basis: 'permission' }).execute(),
+    ).rejects.toThrow(/paper_figures/);
+    await expect(
+      db
+        .insertInto('paper_figures')
+        .values({ paper_id: paperRow.id, media_id: postRow.id, media_purpose: 'post', position: 1, label: 'X', reuse_basis: 'permission' })
+        .execute(),
+    ).rejects.toThrow(/media_purpose|check/i);
+  });
+
+  it('leaves demo_only figures out when demo figures are not allowed', async () => {
+    const { admin, attention } = await seedCollection();
+    const [open, demo] = [await figureUpload(admin), await figureUpload(admin)];
+    await runWorker();
+    await ok(admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(open, 'Figure 1'));
+    await ok(admin, 'POST', `/v1/admin/papers/${attention.id}/figures`, figureBody(demo, 'Figure 2', { reuse_basis: 'demo_only' }));
+
+    const labels = async (includeDemo: boolean) =>
+      ((await listFigures([attention.id], { includeDemo })).get(attention.id) ?? []).map((f) => f.label);
+    expect(await labels(true)).toEqual(['Figure 1', 'Figure 2']);
+    expect(await labels(false)).toEqual(['Figure 1']);
   });
 });

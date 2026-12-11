@@ -1,4 +1,16 @@
-import { CONTENT_LANGS, PAPER_CARD_SOURCES, PAPER_EDGE_INTENTS, PREREQUISITE_SOURCES } from '@doshomik/shared';
+import {
+  CONTENT_LANGS,
+  PAPER_CARD_SOURCES,
+  PAPER_EDGE_INTENTS,
+  PAPER_FIGURE_REUSE_BASES,
+  PAPER_FIGURES_MAX,
+  PAPER_SUMMARY_ENTRY_MAX_LENGTH,
+  PAPER_SUMMARY_SECTION_KEYS,
+  PAPER_SUMMARY_SECTIONS,
+  PREREQUISITE_SOURCES,
+  type ContentLang,
+  type PaperSummarySection,
+} from '@doshomik/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -7,7 +19,11 @@ import { refreshPaperSearch } from '../../db/search';
 import { audit } from '../../lib/audit';
 import { badRequest, conflict, found } from '../../lib/errors';
 import { fetchPage } from '../../lib/pagination';
-import { httpUrl, idParams, optionalText, publicId, slug, slugify, slugParams, text, updateOf } from '../../lib/validation';
+import { env } from '../../config/env';
+import { storage } from '../../lib/storage';
+import { httpUrl, idParams, optionalText, publicId, slug, slugify, slugParams, text, uniqueIds, updateOf } from '../../lib/validation';
+import { processedPrefix } from '../../worker/media';
+import { figureMediaId, listCardsForStaff, listFigures, withLegacyFigures, writeCardSections, type CardSections } from '../research/cards';
 import { createPaperCompanions, summaryFromEnglishCard } from '../research/research.service';
 import { adminListQuery, contentId, idsInOrder, lifecycleRoutes, slugToId, syncSearch } from './content';
 
@@ -30,15 +46,10 @@ const doi = z
   .transform((value) => value.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').toLowerCase())
   .pipe(z.string().regex(/^10\.\d{4,9}\/\S+$/, 'A DOI such as 10.18653/v1/n19-1423'));
 
-const Figure = z.object({
-  url: httpUrl, // an upload with purpose "paper_figure", only when the paper's licence allows reuse
-  caption: z.string().trim().max(500).optional(),
-});
-
 /**
  * A paper as staff edit it. The Prototype 2 summary fields (research_questions … evaluation) are
- * kept for the admin panel but stored on the English Paper Card (migration 006); doi and arxiv_id
- * go to paper_metadata.
+ * kept for the admin panel but stored as sections of the English Paper Card (migrations 006 and
+ * 013); doi and arxiv_id go to paper_metadata. Figures have their own routes (/papers/:id/figures).
  */
 const PaperFields = z.object({
   field: slug,
@@ -51,7 +62,6 @@ const PaperFields = z.object({
   data_source: optionalText(2000),
   method_steps: z.array(text(2000)).max(30).optional(),
   results: optionalText(5000),
-  figures: z.array(Figure).max(20).optional(),
   limitations: optionalText(5000),
   evaluation: optionalText(5000),
   // Scholarly metadata (A1, A10). The ingestion worker fills the empty ones from OpenAlex and Semantic Scholar.
@@ -68,44 +78,54 @@ const ImportBody = z
   .object({ field: slug, arxiv_id: arxivId.optional(), doi: doi.optional() })
   .refine((body) => Boolean(body.arxiv_id) !== Boolean(body.doi), 'Give either arxiv_id or doi');
 
-/**
- * A full card. The four fields added by migration 006 (extra_questions, data_source, evaluation,
- * figures) hold content moved from papers, so a PUT that leaves them out keeps them as they are:
- * a client written before 006 can't wipe them. Send null or [] to clear one.
- */
-const CardBody = z.object({
-  question: optionalText(1000),
-  extra_questions: z.array(text(1000)).max(19).optional(), // further research questions, in order
-  problem: optionalText(3000),
-  key_idea: optionalText(3000),
-  data_source: optionalText(2000),
-  method_steps: z.array(text(2000)).max(30).default([]),
-  findings: optionalText(5000),
-  evaluation: optionalText(5000),
-  figures: z.array(Figure).max(20).optional(),
-  takeaway: optionalText(2000),
-  limitations: optionalText(5000),
-  glossary: z.array(z.object({ term: text(100), definition: text(500) })).max(50).default([]),
-  source: z.enum(PAPER_CARD_SOURCES).default('staff'),
-});
+/** One section's paragraphs or items, in order. An empty array clears the section. */
+const sectionItemsBody = z.array(z.string().trim().max(PAPER_SUMMARY_ENTRY_MAX_LENGTH)).max(30);
 
-const CARD_COLUMNS = [
-  'lang',
-  'question',
-  'extra_questions',
-  'problem',
-  'key_idea',
-  'data_source',
-  'method_steps',
-  'findings',
-  'evaluation',
-  'figures',
-  'takeaway',
-  'limitations',
-  'glossary',
-  'source',
-  'updated_at',
-] as const;
+/**
+ * A card write (migration 013): its source and any of its sections. Each section sent replaces
+ * that section; sections left out stay as they are. Item counts are capped per section. Strict, so
+ * a client still sending the old flat card gets a 400 instead of a silent no-op.
+ */
+const CardBody = z
+  .strictObject({
+    source: z.enum(PAPER_CARD_SOURCES).optional(),
+    sections: z.partialRecord(z.enum(PAPER_SUMMARY_SECTION_KEYS), sectionItemsBody).default({}),
+  })
+  .superRefine((body, ctx) => {
+    for (const section of PAPER_SUMMARY_SECTIONS) {
+      const items = body.sections[section.key];
+      if (items && items.filter(Boolean).length > section.maxItems) {
+        ctx.addIssue({ code: 'custom', path: ['sections', section.key], message: `At most ${section.maxItems}` });
+      }
+    }
+  });
+
+const FigureText = z.object({ caption: text(300), explanation: optionalText(3000) });
+
+/**
+ * A figure from the paper: one 'paper_figure' upload, the label it has in the paper, why we may show
+ * it, the sections it also illustrates and its text per language (English required).
+ */
+const FigureBody = z.object({
+  media: publicId,
+  label: text(40),
+  page: z.number().int().min(1).max(5000).nullish(),
+  reuse_basis: z.enum(PAPER_FIGURE_REUSE_BASES),
+  sections: z
+    .array(z.enum(PAPER_SUMMARY_SECTION_KEYS))
+    .max(4)
+    .refine((keys) => new Set(keys).size === keys.length, 'Each section can appear once')
+    .default([]),
+  texts: z.object({ en: FigureText, bn: FigureText.optional() }),
+});
+/** A figure update: any field but the image. `texts.bn: null` removes the Bangla text. */
+const FigureUpdate = updateOf(
+  FigureBody.omit({ media: true, texts: true, sections: true }).extend({
+    sections: FigureBody.shape.sections.unwrap(),
+    texts: z.object({ en: FigureText.optional(), bn: FigureText.nullish() }),
+  }),
+);
+const figureParams = idParams.extend({ figureId: publicId });
 
 /** A prerequisite with its label, why it matters, and a typed link to our own content (A13). */
 const PrerequisiteItem = z.object({
@@ -142,7 +162,6 @@ const selectPapers = () =>
     .leftJoin('paper_metadata as pmd', 'pmd.paper_id', 'p.id')
     .leftJoin('paper_metrics as pm', 'pm.paper_id', 'p.id')
     .leftJoin('paper_sync as ps', 'ps.paper_id', 'p.id')
-    .leftJoin('paper_cards as en', (join) => join.onRef('en.paper_id', '=', 'p.id').on('en.lang', '=', 'en'))
     .leftJoin('users as editor', 'editor.id', 'p.updated_by')
     .select([
       'p.public_id as id',
@@ -179,33 +198,87 @@ type PaperBody = Partial<z.infer<typeof PaperFields>>;
 
 /**
  * Splits a paper body by where each field is stored: the papers row, paper_metadata (doi,
- * arxiv_id) and the English Paper Card (the Prototype 2 summary). Fields left out stay undefined,
- * which Kysely skips, so a PATCH changes only what was sent.
+ * arxiv_id) and the English Paper Card's sections (the Prototype 2 summary). Fields left out stay
+ * undefined, so a PATCH changes only what was sent.
  */
 function splitPaperBody(body: PaperBody) {
-  const { field, doi, arxiv_id, research_questions, main_idea, data_source, method_steps, results, figures, limitations, evaluation, ...paper } = body;
-  const card = {
-    question: research_questions === undefined ? undefined : (research_questions[0] ?? null),
-    extra_questions: research_questions?.slice(1),
-    key_idea: main_idea,
-    data_source,
-    method_steps,
-    findings: results,
-    figures: figures === undefined ? undefined : JSON.stringify(figures), // jsonb: send JSON text
-    limitations,
-    evaluation,
+  const { field, doi, arxiv_id, research_questions, main_idea, data_source, method_steps, results, limitations, evaluation, ...paper } = body;
+  const paragraph = (value: string | null | undefined) => (value === undefined ? undefined : value === null ? [] : [value]);
+  const sections: CardSections = {
+    questions: research_questions,
+    key_idea: paragraph(main_idea),
+    data: paragraph(data_source),
+    method: method_steps,
+    findings: paragraph(results),
+    limitations: paragraph(limitations),
+    evaluation: paragraph(evaluation),
   };
-  return { field, paper, ids: { doi, arxiv_id }, card };
+  return { field, paper, ids: { doi, arxiv_id }, sections };
 }
 
 /** Writes summary fields from a paper body to the English card, creating it if needed. */
-async function writeSummaryToCard(trx: Db, paperId: number, card: ReturnType<typeof splitPaperBody>['card'], userId: number) {
-  if (Object.values(card).every((value) => value === undefined)) return;
-  await trx
-    .insertInto('paper_cards')
-    .values({ paper_id: paperId, lang: 'en', ...card, updated_by: userId })
-    .onConflict((oc) => oc.columns(['paper_id', 'lang']).doUpdateSet({ ...card, updated_by: userId, updated_at: sql`now()` }))
-    .execute();
+async function writeSummaryToCard(trx: Db, paperId: number, sections: CardSections, userId: number) {
+  const sent = Object.fromEntries(Object.entries(sections).filter(([, items]) => items !== undefined)) as CardSections;
+  if (Object.keys(sent).length === 0) return;
+  await writeCardSections(trx, paperId, 'en', { sections: sent }, userId);
+}
+
+/** A paper with the Prototype 2 `figures` key, as every staff paper response has it. */
+async function onePaper(paperPublicId: string) {
+  const [paper] = await withLegacyFigures([await selectPapers().where('p.public_id', '=', paperPublicId).executeTakeFirstOrThrow()]);
+  return paper!;
+}
+
+/** A paper's figures as staff see them: every reuse basis, the text in each language. */
+async function staffFigures(paperPublicId: string) {
+  const figures = (await listFigures([paperPublicId], { includeDemo: true })).get(paperPublicId) ?? [];
+  return figures.map(({ paper_id: _, media, ...figure }) => ({
+    ...figure,
+    media: media ? { id: media.id, url: media.url, thumbnail_url: media.thumbnail_url, full_url: media.full_url, width: media.width, height: media.height } : null,
+  }));
+}
+
+/** Refuses figures kept for development only once the API runs in production. */
+function checkReuseBasis(basis: string | undefined) {
+  if (basis === 'demo_only' && env.NODE_ENV === 'production') throw badRequest('demo_only figures are for development only', 'DEMO_ONLY');
+}
+
+type FigureTextInput = { caption: string; explanation?: string | null } | null | undefined;
+
+/** Writes a figure's sections and texts, replacing what was sent. A null text removes that language. */
+async function writeFigureDetails(trx: Db, figureId: number, details: { sections?: PaperSummarySection[]; texts?: Partial<Record<ContentLang, FigureTextInput>> }) {
+  if (details.sections) {
+    await trx.deleteFrom('paper_figure_sections').where('figure_id', '=', figureId).execute();
+    if (details.sections.length) {
+      await trx.insertInto('paper_figure_sections').values(details.sections.map((section) => ({ figure_id: figureId, section }))).execute();
+    }
+  }
+  for (const [lang, text] of Object.entries(details.texts ?? {}) as [ContentLang, FigureTextInput][]) {
+    if (text === undefined) continue;
+    if (text === null) {
+      await trx.deleteFrom('paper_figure_texts').where('figure_id', '=', figureId).where('lang', '=', lang).execute();
+      continue;
+    }
+    const values = { caption: text.caption, explanation: text.explanation ?? null };
+    await trx
+      .insertInto('paper_figure_texts')
+      .values({ figure_id: figureId, lang, ...values })
+      .onConflict((oc) => oc.columns(['figure_id', 'lang']).doUpdateSet(values))
+      .execute();
+  }
+}
+
+/** A figure of this paper by public id; 404 when it belongs to another paper or none. */
+async function figureOf(trx: Db, paperId: number, figurePublicId: string) {
+  return found(
+    await trx
+      .selectFrom('paper_figures')
+      .select(['id', 'media_id', 'position'])
+      .where('public_id', '=', figurePublicId)
+      .where('paper_id', '=', paperId)
+      .executeTakeFirst(),
+    'Figure',
+  );
 }
 
 type LinkKind = 'learn_item' | 'quiz' | 'reel';
@@ -289,12 +362,14 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
   // ----- Papers (drafts until published) -----
   app.get('/papers', { schema: { querystring: adminListQuery } }, async (request) => {
     const { status, ...page } = request.query;
-    return fetchPage(selectPapers().$if(status !== undefined, (qb) => qb.where('p.status', '=', status!)), 'p', page);
+    const result = await fetchPage(selectPapers().$if(status !== undefined, (qb) => qb.where('p.status', '=', status!)), 'p', page);
+    return { ...result, items: await withLegacyFigures(result.items) };
   });
 
   /** A paper in any status, with its Learn first topics: the team's preview before publishing. */
   app.get('/papers/:id', { schema: { params: idParams } }, async (request) => {
-    const paper = found(await selectPapers().where('p.public_id', '=', request.params.id).executeTakeFirst(), 'Paper');
+    const row = found(await selectPapers().where('p.public_id', '=', request.params.id).executeTakeFirst(), 'Paper');
+    const [paper] = await withLegacyFigures([row]);
     const prerequisites = await db
       .selectFrom('paper_prerequisites as pp')
       .innerJoin('papers as p', 'p.id', 'pp.paper_id')
@@ -308,7 +383,7 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.post('/papers', { schema: { body: PaperFields } }, async (request, reply) => {
     const paperPublicId = await db.transaction().execute(async (trx) => {
-      const { paper, ids, card } = splitPaperBody(request.body);
+      const { paper, ids, sections } = splitPaperBody(request.body);
       const row = await trx
         .insertInto('papers')
         .values({
@@ -322,19 +397,19 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
         .returning(['id', 'public_id'])
         .executeTakeFirstOrThrow();
       await createPaperCompanions(trx, row.id, ids);
-      await writeSummaryToCard(trx, row.id, card, request.auth.userId);
+      await writeSummaryToCard(trx, row.id, sections, request.auth.userId);
       await refreshPaperSearch(trx, row.id);
       await syncSearch(trx, 'papers', row.id);
       await audit(trx, request, { action: 'paper.create', entityType: 'paper', entityId: row.id, changes: request.body });
       return row.public_id;
     });
-    return reply.status(201).send(await selectPapers().where('p.public_id', '=', paperPublicId).executeTakeFirstOrThrow());
+    return reply.status(201).send(await onePaper(paperPublicId));
   });
 
   app.patch('/papers/:id', { schema: { params: idParams, body: updateOf(PaperFields) } }, async (request) => {
     await db.transaction().execute(async (trx) => {
       const id = await contentId(trx, 'papers', request.params.id);
-      const { field, paper, ids, card } = splitPaperBody(request.body);
+      const { field, paper, ids, sections } = splitPaperBody(request.body);
       await trx
         .updateTable('papers')
         .set({ ...paper, field_id: await slugToId(trx, 'fields', field), updated_by: request.auth.userId, updated_at: new Date() })
@@ -343,12 +418,12 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
       if (ids.doi !== undefined || ids.arxiv_id !== undefined) {
         await trx.updateTable('paper_metadata').set(ids).where('paper_id', '=', id).execute();
       }
-      await writeSummaryToCard(trx, id, card, request.auth.userId);
+      await writeSummaryToCard(trx, id, sections, request.auth.userId);
       await refreshPaperSearch(trx, id);
       await syncSearch(trx, 'papers', id);
       await audit(trx, request, { action: 'paper.update', entityType: 'paper', entityId: id, changes: request.body });
     });
-    return selectPapers().where('p.public_id', '=', request.params.id).executeTakeFirstOrThrow();
+    return onePaper(request.params.id);
   });
 
   /**
@@ -430,7 +505,7 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(trx, request, { action: 'paper.import', entityType: 'paper', entityId: row.id, changes: request.body });
       return row.public_id;
     });
-    return reply.status(201).send(await selectPapers().where('p.public_id', '=', paperPublicId).executeTakeFirstOrThrow());
+    return reply.status(201).send(await onePaper(paperPublicId));
   });
 
   /** Queues the paper for the worker's next ingestion round (metadata, citations, references). */
@@ -459,41 +534,28 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
 
   // ----- Paper Cards in English and Bangla (A2) -----
   app.get('/papers/:id/cards', { schema: { params: idParams } }, async (request) => {
-    const items = await db
-      .selectFrom('paper_cards as c')
-      .innerJoin('papers as p', 'p.id', 'c.paper_id')
-      .leftJoin('users as editor', 'editor.id', 'c.updated_by')
-      .select([...CARD_COLUMNS.map((column) => `c.${column}` as const), 'editor.username as updated_by'])
-      .where('p.public_id', '=', request.params.id)
-      .orderBy('c.lang')
-      .execute();
-    return { items };
+    const paperId = await contentId(db, 'papers', request.params.id);
+    return { items: await listCardsForStaff(paperId) };
   });
 
+  /** Writes a card's sections: each section sent replaces that section, the others stay. */
   app.put(
     '/papers/:id/cards/:lang',
     { schema: { params: idParams.extend({ lang: z.enum(CONTENT_LANGS) }), body: CardBody } },
     async (request) =>
       db.transaction().execute(async (trx) => {
         const paperId = await contentId(trx, 'papers', request.params.id);
-        const { glossary, figures, ...card } = request.body;
-        // Undefined values (fields not sent) are skipped by Kysely in both the insert and the update.
-        const values = {
-          ...card,
-          glossary: JSON.stringify(glossary),
-          figures: figures === undefined ? undefined : JSON.stringify(figures),
-          updated_by: request.auth.userId,
-        };
-        const row = await trx
-          .insertInto('paper_cards')
-          .values({ paper_id: paperId, lang: request.params.lang, ...values })
-          .onConflict((oc) => oc.columns(['paper_id', 'lang']).doUpdateSet({ ...values, updated_at: sql`now()` }))
-          .returning(CARD_COLUMNS)
-          .executeTakeFirstOrThrow();
+        await writeCardSections(trx, paperId, request.params.lang, request.body, request.auth.userId);
         await refreshPaperSearch(trx, paperId);
         await syncSearch(trx, 'papers', paperId);
-        await audit(trx, request, { action: 'paper.card', entityType: 'paper', entityId: paperId, changes: { lang: request.params.lang } });
-        return row;
+        await audit(trx, request, {
+          action: 'paper.card',
+          entityType: 'paper',
+          entityId: paperId,
+          changes: { lang: request.params.lang, source: request.body.source, sections: Object.keys(request.body.sections) },
+        });
+        const cards = await listCardsForStaff(paperId, trx);
+        return cards.find((card) => card.lang === request.params.lang)!;
       }),
   );
 
@@ -505,6 +567,109 @@ export const adminResearchRoutes: FastifyPluginAsyncZod = async (app) => {
       await syncSearch(trx, 'papers', paperId);
       await audit(trx, request, { action: 'paper.card_delete', entityType: 'paper', entityId: paperId, changes: { lang: request.params.lang } });
     });
+    return reply.status(204).send();
+  });
+
+  // ----- Figures from the paper (migration 013) -----
+  app.get('/papers/:id/figures', { schema: { params: idParams } }, async (request) => {
+    await contentId(db, 'papers', request.params.id);
+    return { items: await staffFigures(request.params.id) };
+  });
+
+  /** Adds a figure at the end. The image is a finished upload with purpose "paper_figure". */
+  app.post('/papers/:id/figures', { schema: { params: idParams, body: FigureBody } }, async (request, reply) => {
+    checkReuseBasis(request.body.reuse_basis);
+    await db.transaction().execute(async (trx) => {
+      const paperId = await contentId(trx, 'papers', request.params.id);
+      const mediaId = await figureMediaId(trx, request.body.media);
+      const inUse = await trx.selectFrom('paper_figures').select('id').where('media_id', '=', mediaId).executeTakeFirst();
+      if (inUse) throw conflict('This image is already a figure', 'ALREADY_EXISTS');
+      const { max } = await trx
+        .selectFrom('paper_figures')
+        .select((eb) => eb.fn.max('position').as('max'))
+        .where('paper_id', '=', paperId)
+        .executeTakeFirstOrThrow();
+      const last = max ?? 0;
+      if (last >= PAPER_FIGURES_MAX) throw badRequest(`A paper has at most ${PAPER_FIGURES_MAX} figures`, 'TOO_MANY_FIGURES');
+      const figure = await trx
+        .insertInto('paper_figures')
+        .values({
+          paper_id: paperId,
+          media_id: mediaId,
+          position: last + 1,
+          label: request.body.label,
+          page: request.body.page ?? null,
+          reuse_basis: request.body.reuse_basis,
+          created_by: request.auth.userId,
+          updated_by: request.auth.userId,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await writeFigureDetails(trx, figure.id, request.body);
+      await audit(trx, request, { action: 'paper.figure_add', entityType: 'paper', entityId: paperId, changes: request.body });
+    });
+    const figures = await staffFigures(request.params.id);
+    return reply.status(201).send(figures.find((figure) => figure.media?.id === request.body.media));
+  });
+
+  app.patch('/papers/:id/figures/:figureId', { schema: { params: figureParams, body: FigureUpdate } }, async (request) => {
+    checkReuseBasis(request.body.reuse_basis);
+    await db.transaction().execute(async (trx) => {
+      const paperId = await contentId(trx, 'papers', request.params.id);
+      const figure = await figureOf(trx, paperId, request.params.figureId);
+      const { sections, texts, ...columns } = request.body;
+      await trx
+        .updateTable('paper_figures')
+        .set({ ...columns, updated_by: request.auth.userId, updated_at: sql`now()` })
+        .where('id', '=', figure.id)
+        .execute();
+      await writeFigureDetails(trx, figure.id, { sections, texts });
+      await audit(trx, request, { action: 'paper.figure_update', entityType: 'paper', entityId: paperId, changes: request.body });
+    });
+    return (await staffFigures(request.params.id)).find((figure) => figure.id === request.params.figureId);
+  });
+
+  /** Puts the paper's figures in this order: every figure of the paper, each once. */
+  app.put('/papers/:id/figures/order', { schema: { params: idParams, body: z.object({ ids: uniqueIds(PAPER_FIGURES_MAX) }) } }, async (request, reply) => {
+    await db.transaction().execute(async (trx) => {
+      const paperId = await contentId(trx, 'papers', request.params.id);
+      const current = await trx.selectFrom('paper_figures').select(['id', 'public_id']).where('paper_id', '=', paperId).execute();
+      const byPublicId = new Map(current.map((row) => [row.public_id, row.id]));
+      if (request.body.ids.length !== current.length || request.body.ids.some((id) => !byPublicId.has(id))) {
+        throw badRequest('Give every figure of this paper exactly once', 'INVALID_ORDER');
+      }
+      // Positions swap places mid-way, so the uniqueness check waits for the end of the transaction.
+      await sql`SET CONSTRAINTS paper_figures_paper_position_key DEFERRED`.execute(trx);
+      for (const [index, figurePublicId] of request.body.ids.entries()) {
+        await trx
+          .updateTable('paper_figures')
+          .set({ position: index + 1, updated_by: request.auth.userId, updated_at: sql`now()` })
+          .where('id', '=', byPublicId.get(figurePublicId)!)
+          .execute();
+      }
+      await audit(trx, request, { action: 'paper.figure_order', entityType: 'paper', entityId: paperId, changes: request.body });
+    });
+    return reply.status(204).send();
+  });
+
+  /** Removes a figure and its image, and closes the gap in the order. */
+  app.delete('/papers/:id/figures/:figureId', { schema: { params: figureParams } }, async (request, reply) => {
+    const media = await db.transaction().execute(async (trx) => {
+      const paperId = await contentId(trx, 'papers', request.params.id);
+      const figure = await figureOf(trx, paperId, request.params.figureId);
+      await trx.deleteFrom('paper_figures').where('id', '=', figure.id).execute();
+      await sql`SET CONSTRAINTS paper_figures_paper_position_key DEFERRED`.execute(trx);
+      await trx
+        .updateTable('paper_figures')
+        .set((eb) => ({ position: eb('position', '-', 1) }))
+        .where('paper_id', '=', paperId)
+        .where('position', '>', figure.position)
+        .execute();
+      const asset = await trx.deleteFrom('media_assets').where('id', '=', figure.media_id).returning(['public_id', 'purpose']).executeTakeFirstOrThrow();
+      await audit(trx, request, { action: 'paper.figure_delete', entityType: 'paper', entityId: paperId, changes: { figure: request.params.figureId } });
+      return asset;
+    });
+    await storage.deleteProcessed(processedPrefix(media.purpose, media.public_id));
     return reply.status(204).send();
   });
 

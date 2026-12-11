@@ -6,6 +6,10 @@ export function KeyboardRoot({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function KeyboardView({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle>; offset?: number }) {
-  return <View style={[{ flex: 1 }, style]}>{children}</View>;
+export function KeyboardView({ children, style, pointerEvents }: { children: ReactNode; style?: StyleProp<ViewStyle>; offset?: number; pointerEvents?: 'box-none' }) {
+  return (
+    <View pointerEvents={pointerEvents} style={[{ flex: 1 }, style]}>
+      {children}
+    </View>
+  );
 }

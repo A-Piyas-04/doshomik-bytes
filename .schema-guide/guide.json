@@ -99,6 +99,11 @@
         "paper_metrics",
         "paper_sync",
         "paper_cards",
+        "paper_card_entries",
+        "summary_sections",
+        "paper_figures",
+        "paper_figure_texts",
+        "paper_figure_sections",
         "paper_edges",
         "paper_prerequisites",
         "paper_saves",
@@ -4043,24 +4048,17 @@
       ]
     },
     "paper_cards": {
-      "purpose": "One row per paper and language: its Paper Card.",
+      "purpose": "One row per paper and language: the header of its Paper Card.",
       "columns": {
-        "question": "Searched, in both languages",
-        "extra_questions": "Further research questions, in order. Searched",
-        "key_idea": "Searched, in both languages",
-        "data_source": "The data or benchmarks the paper uses",
-        "method_steps": "In order",
-        "evaluation": "How the results were measured",
-        "figures": "`[{url, caption}]`. Images are uploads with purpose `paper_figure`",
-        "glossary": "`[{term, definition}]`",
         "source": "staff · ai"
       },
       "notes": [
-        "The only home of a paper's structured explanation. The Prototype 2 summary fields of the paper APIs (`research_questions`, `main_idea`, `results`…) read and write the English card.",
-        "Migration 006 moved the old summary columns of [[papers]] here. Where a card and the old summary disagreed, the losing text is in [[audit_log]] (action `paper.summary_migration`)."
+        "The card's text is in [[paper_card_entries]], one row per paragraph or list item, and the paper's figures are in [[paper_figures]] (migration 013).",
+        "Migration 013 moved the old wide columns into [[paper_card_entries]]. The retired `takeaway` and `glossary`, and the old jsonb `figures` (bare URLs with no recorded right to reuse), are kept in [[audit_log]] (action `paper.card_migration`); the down migration restores them.",
+        "The Prototype 2 summary fields of the paper APIs (`research_questions`, `main_idea`, `results`…) read and write the English card's sections."
       ],
       "examples": {
-        "intro": "A Paper Card: one paper explained in one language, in fixed parts, so a reader can take the paper in without reading it. One row per paper and language, English or Bangla, and a paper may have one, both or neither. Since migration 006 this is the only home of a paper's explanation; the ingestion worker never writes here, only staff and the AI tools do.",
+        "intro": "A Paper Card: one paper explained in one language. One row per paper and language, English or Bangla, and a paper may have one, both or neither. Since migration 013 this row is only the card's header; its text is in [[paper_card_entries]]. The ingestion worker never writes here, only staff and the AI tools do.",
         "groups": [
           {
             "name": "Which paper, and which language",
@@ -4072,49 +4070,6 @@
                   "en": "English",
                   "bn": "Bangla"
                 }
-              }
-            }
-          },
-          {
-            "name": "What the paper asks",
-            "text": "`question`, `extra_questions` and the key idea are the searched part of the card: they go into the paper's search document in their own language, so a Bangla query can find an English-titled paper through its Bangla card.",
-            "columns": {
-              "question": "The paper's main research question, one sentence, at most 1000 characters. NULL on a card that is only half written.",
-              "extra_questions": "Any further research questions, in order, at most 19 of them. `{}` when there are none.",
-              "problem": "The problem the paper is about, before its answer. At most 3000 characters."
-            }
-          },
-          {
-            "name": "What it does and how",
-            "columns": {
-              "key_idea": "The paper's main idea in plain words, at most 3000 characters. Searched.",
-              "data_source": "The data or benchmarks the paper works on.",
-              "method_steps": "What the paper does, one step per entry, in reading order, at most 30 steps. `{}` when the steps have not been written.",
-              "evaluation": "How the results were measured."
-            }
-          },
-          {
-            "name": "What came out of it",
-            "columns": {
-              "findings": "What the paper found.",
-              "takeaway": "What a reader should take away, at most 2000 characters.",
-              "limitations": "What the paper does not settle.",
-              "figures": {
-                "means": "The card's figures, `[{url, caption}]`, in order, at most 20. Each `url` is one of our own uploads with purpose `paper_figure`, so a figure is only added where the paper's licence allows reuse; `caption` is optional. `[]` when the card has none.",
-                "examples": [
-                  "[{\"url\": \"https://example.com/media/paper-figure-1.png\", \"caption\": \"Routing quality against training set size\"}]"
-                ]
-              }
-            }
-          },
-          {
-            "name": "Help with the words",
-            "columns": {
-              "glossary": {
-                "means": "The terms this card uses that a newcomer would have to look up, `[{term, definition}]`, at most 50 of them. `[]` when the card needs none.",
-                "examples": [
-                  "[{\"term\": \"expert\", \"definition\": \"One of several small networks a router can send an input to.\"}]"
-                ]
               }
             }
           },
@@ -4143,130 +4098,6 @@
                 }
               }
             ]
-          }
-        ],
-        "records": [
-          {
-            "name": "A finished English card",
-            "text": "Every part written, with figures and a glossary. The paper screen and the Prototype 2 summary fields of the paper APIs both read this row.",
-            "values": {
-              "paper_id": 4101,
-              "lang": "en",
-              "question": "Can routing to a few experts keep quality up when training data is scarce?",
-              "problem": "Large models need more text than a low-resource language has.",
-              "key_idea": "Send each input to a small number of experts instead of the whole network, so the data that exists is spent where it helps.",
-              "method_steps": [
-                "Train a dense baseline on the same data.",
-                "Add a router that picks two experts per input.",
-                "Compare quality at four training set sizes."
-              ],
-              "findings": "The routed model matched the dense baseline with about a third of the training text.",
-              "takeaway": "Routing is worth trying before collecting more data.",
-              "limitations": "Only one language family was tested, and nothing was measured on noisy text.",
-              "glossary": [
-                {
-                  "term": "expert",
-                  "definition": "One of several small networks a router can send an input to."
-                },
-                {
-                  "term": "router",
-                  "definition": "The part that decides which experts see an input."
-                }
-              ],
-              "source": "staff",
-              "updated_by": 12,
-              "created_at": "2026-02-10T12:40:00Z",
-              "updated_at": "2026-02-19T14:40:00Z",
-              "extra_questions": [
-                "Does the gain hold as the number of experts grows?"
-              ],
-              "data_source": "Three public text collections, 5M to 400M words.",
-              "evaluation": "Perplexity on a held-out split, and accuracy on a small translation set.",
-              "figures": [
-                {
-                  "url": "https://example.com/media/paper-figure-1.png",
-                  "caption": "Routing quality against training set size"
-                }
-              ]
-            }
-          },
-          {
-            "name": "A Bangla card, still being written",
-            "text": "The same paper in Bangla. Only the question and the key idea exist so far, which is enough for the card to be searched in Bangla; the array and JSON columns hold their empty defaults rather than NULL.",
-            "values": {
-              "paper_id": 4101,
-              "lang": "bn",
-              "question": "কম তথ্য থাকলেও কয়েকটি এক্সপার্টে রাউটিং করে মান ধরে রাখা যায় কি?",
-              "problem": null,
-              "key_idea": "পুরো নেটওয়ার্কের বদলে অল্প কয়েকটি ছোট অংশে ইনপুট পাঠানো হয়।",
-              "method_steps": [],
-              "findings": null,
-              "takeaway": null,
-              "limitations": null,
-              "glossary": [],
-              "source": "staff",
-              "updated_by": 18,
-              "created_at": "2026-02-18T09:05:00Z",
-              "updated_at": "2026-02-18T09:05:00Z",
-              "extra_questions": [],
-              "data_source": null,
-              "evaluation": null,
-              "figures": []
-            }
-          },
-          {
-            "name": "An AI draft nobody has edited",
-            "text": "Written by one of the research tools and kept as it came. `updated_by` is NULL because no staff member has saved it since.",
-            "values": {
-              "paper_id": 4103,
-              "lang": "en",
-              "question": "What should a reproducibility checklist for tabular benchmarks contain?",
-              "problem": null,
-              "key_idea": "Most failures to reproduce come from unreported preprocessing, not from the model.",
-              "method_steps": [
-                "Collect 60 published tabular results.",
-                "Try to reproduce each from the paper alone."
-              ],
-              "findings": "Under half could be reproduced without asking the authors for details.",
-              "takeaway": null,
-              "limitations": null,
-              "glossary": [],
-              "source": "ai",
-              "updated_by": null,
-              "created_at": "2025-04-02T08:30:00Z",
-              "updated_at": "2025-04-02T08:30:00Z",
-              "extra_questions": [],
-              "data_source": null,
-              "evaluation": null,
-              "figures": []
-            }
-          }
-        ],
-        "scenarios": [
-          {
-            "title": "An older client saves a card",
-            "text": "The four columns migration 006 added, `extra_questions`, `data_source`, `evaluation` and `figures`, hold content that used to live on [[papers]]. A full save that leaves them out keeps them exactly as they are, so a client written before the split cannot wipe them. Clearing one means sending it empty on purpose.",
-            "values": {
-              "data_source": "Three public text collections, 5M to 400M words.",
-              "figures": [
-                {
-                  "url": "https://example.com/media/paper-figure-1.png",
-                  "caption": "Routing quality against training set size"
-                }
-              ]
-            }
-          },
-          {
-            "title": "A card is deleted",
-            "text": "Deleting the Bangla card leaves the paper and its English card alone, and the paper's search document is rebuilt in the same transaction, so the Bangla words stop matching at once. Deleting the paper instead takes both cards with it.",
-            "steps": [
-              "two cards",
-              "bn card deleted",
-              "search document rebuilt"
-            ],
-            "values": {
-              "lang": "bn"
-            }
           }
         ]
       }
@@ -6135,6 +5966,61 @@
           }
         ]
       }
+    },
+    "summary_sections": {
+      "purpose": "Reference data: the sections a Paper Card is written in, in order.",
+      "columns": {
+        "key": "`key_idea`, `problem`, `research_gap`, `questions`, `contributions`, `method`, `data`, `findings`, `evaluation`, `limitations`, `applications`",
+        "shape": "`text` (paragraphs) or `list` (numbered items)"
+      },
+      "notes": [
+        "Written only by migrations; the test suite checks it matches `PAPER_SUMMARY_SECTIONS` in `packages/shared`. Adding a section is one row here, never a new column.",
+        "The app shows them as 11 parts: `findings` and `evaluation` together as part 08, and the paper's figures as part 09."
+      ]
+    },
+    "paper_card_entries": {
+      "purpose": "The text of a Paper Card: one row per paragraph or list item of one section.",
+      "columns": {
+        "section": "A [[summary_sections]] key",
+        "position": "1–30 within the section",
+        "body": "Trimmed, 1–5000 characters"
+      },
+      "notes": [
+        "Primary key (paper, language, section, position), so a paper page reads its card with one key-prefix scan. Deleted with its card.",
+        "The search document reads `questions` and `key_idea` in each language. The first `questions` item is the paper's headline question in lists."
+      ]
+    },
+    "paper_figures": {
+      "purpose": "A figure from the paper, stored once for the paper (not per card language).",
+      "columns": {
+        "media_id": "The image: a [[media_assets]] row whose purpose is `paper_figure`, enforced by the composite foreign key `(media_id, media_purpose)`",
+        "position": "1–20, unique per paper and deferrable, so staff can reorder in one transaction",
+        "label": "As the paper names it: `Figure 2`, `Table 1`",
+        "reuse_basis": "`open_licence` · `permission` · `demo_only`. `demo_only` figures are never served or accepted in production"
+      },
+      "notes": [
+        "Only figure uploads can be figures: a private post photo cannot be attached, because the foreign key includes the purpose. Deleting the image while a figure uses it is refused.",
+        "Its text per language is in [[paper_figure_texts]], and the card sections it also illustrates in [[paper_figure_sections]]."
+      ]
+    },
+    "paper_figure_texts": {
+      "purpose": "A figure's caption and plain explanation, per language.",
+      "columns": {
+        "caption": "1–300 characters",
+        "explanation": "What the figure shows, up to 3000 characters"
+      },
+      "notes": [
+        "A card in a language with no text for a figure shows the English text."
+      ]
+    },
+    "paper_figure_sections": {
+      "purpose": "Which card sections a figure also illustrates (many-to-many).",
+      "columns": {
+        "section": "A [[summary_sections]] key"
+      },
+      "notes": [
+        "The app shows a figure inside each part it is tagged with, and every figure in part 09."
+      ]
     }
   },
   "badges": {
@@ -6256,8 +6142,8 @@
   ],
   "highlight": {
     "label": "new",
-    "short": "added in migration 005 to 009",
-    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, or by XP, levels and aliases in `…008`.",
+    "short": "added in migration 005 to 013",
+    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, by XP, levels and aliases in `…008`, or by the Paper Card in 11 parts in `…013`.",
     "tables": [
       "paper_cards",
       "paper_edges",
@@ -6277,7 +6163,12 @@
       "levels",
       "titles",
       "user_titles",
-      "quiz_attempts"
+      "quiz_attempts",
+      "summary_sections",
+      "paper_card_entries",
+      "paper_figures",
+      "paper_figure_texts",
+      "paper_figure_sections"
     ],
     "columns": [
       "fields.position",
@@ -6292,10 +6183,6 @@
       "papers.search_vector",
       "blocks.is_active",
       "blocks.updated_at",
-      "paper_cards.extra_questions",
-      "paper_cards.data_source",
-      "paper_cards.evaluation",
-      "paper_cards.figures",
       "paper_prerequisites.label",
       "paper_prerequisites.why",
       "paper_prerequisites.learn_item_id",
@@ -6487,6 +6374,8 @@
         "paper_metrics",
         "paper_sync",
         "paper_cards",
+        "paper_card_entries",
+        "paper_figures",
         "paper_edges"
       ]
     },

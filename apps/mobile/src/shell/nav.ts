@@ -23,6 +23,8 @@ const sessionParams = ({ ids, ...rest }: PracticeSessionParams): Record<string, 
 export const go = {
   paper: (id: string) => router.push({ pathname: '/paper/[id]', params: { id } }),
   learnFirst: (id: string) => router.push({ pathname: '/paper/[id]/learn-first', params: { id } }),
+  /** Every part of the paper's card on one page, in a card language when one was picked. */
+  paperSummary: (id: string, lang?: 'en' | 'bn') => router.push({ pathname: '/paper/[id]/summary', params: lang ? { id, lang } : { id } }),
   roadmaps: (field?: string) => router.push({ pathname: '/roadmaps', params: field ? { field } : {} }),
   trails: () => router.push('/trails'),
   trail: (id: string) => router.push({ pathname: '/trail/[id]', params: { id } }),

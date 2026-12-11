@@ -108,6 +108,7 @@ export async function cleanUp(log: Logger): Promise<void> {
     .where('m.updated_at', '<', days(1))
     .where(({ not, exists, selectFrom }) => not(exists(selectFrom('posts').select('id').whereRef('posts.media_id', '=', 'm.id'))))
     .where(({ not, exists, selectFrom }) => not(exists(selectFrom('learn_items').select('id').whereRef('learn_items.media_id', '=', 'm.id'))))
+    .where(({ not, exists, selectFrom }) => not(exists(selectFrom('paper_figures').select('id').whereRef('paper_figures.media_id', '=', 'm.id'))))
     .returning(['id', 'public_id', 'purpose', 'raw_key'])
     .execute();
   await deleteMediaFiles(abandoned);

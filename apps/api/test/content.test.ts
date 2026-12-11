@@ -28,7 +28,6 @@ async function seedResearch(admin: TestUser) {
     title: 'Attention Is All You Need',
     paper_url: 'https://arxiv.org/abs/1706.03762',
     main_idea: 'Self-attention replaces recurrence.',
-    figures: [{ url: 'https://cdn.example.com/fig1.png', caption: 'The Transformer' }],
   });
   await ok(admin, 'PUT', `/v1/admin/papers/${paper.id}/prerequisites`, { topics: ['softmax', 'attention-mechanism'] });
   return { paper, item };

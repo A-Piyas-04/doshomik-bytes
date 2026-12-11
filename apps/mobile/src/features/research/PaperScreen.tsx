@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { ApiError } from '@/api/client';
 import { useLearnFirst, useMarkRead, usePaper, useToggleSave } from '@/api/research';
 import { useComments } from '@/api/social';
@@ -36,10 +37,10 @@ type Tab = 'summary' | 'connections' | 'discussion';
 /**
  * The paper: one scrolling page in layers. First what it is (meta, title, authors) on a block
  * washed in the paper's area colour, which carries on from the header and ends on a 4 dp ledge of
- * the same colour, deeper (owner, 5 Dec 2026: blocks read as raised, no shadow). Then the question
- * it asks, then the one prominent secondary action, "Before you read", as a raised card. Below,
- * three in-page tabs keep the rest out of the way: Summary, Connections, Discussion; the reading
- * itself stays calm on the white page. The bar at the bottom holds the primary action (open the
+ * the same colour, deeper (owner, 5 Dec 2026: blocks read as raised, no shadow). Then the one
+ * prominent secondary action, "Before you read", as a raised card. Below, three in-page tabs keep
+ * the rest out of the way: Summary (the paper in 11 parts, as the bound paper, which turns with
+ * this page's scroll), Connections, Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
  * paper) and the reading tracker, both raised.
  */
 export function PaperScreen({ id }: { id: string }) {
@@ -57,11 +58,14 @@ export function PaperScreen({ id }: { id: string }) {
   const markRead = useMarkRead(id);
   const [tab, setTab] = useState<Tab>('summary');
   const [cardLang, setCardLang] = useState<Lang | null>(null);
-  const [showAllQuestions, setShowAllQuestions] = useState(false);
   const [showAllAuthors, setShowAllAuthors] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
   const [trailOpen, setTrailOpen] = useState(false);
   const [titleInHeader, setTitleInHeader] = useState(false);
+  const [viewportH, setViewportH] = useState(0);
+  const [contentH, setContentH] = useState(0);
+  const scrollY = useSharedValue(0);
+  const titleShown = useSharedValue(false);
 
   const data = paper.data;
   const picked = useMemo(() => (data ? pickCard(data, cardLang ?? lang) : null), [data, cardLang, lang]);
@@ -75,10 +79,15 @@ export function PaperScreen({ id }: { id: string }) {
     ];
   }, [discussion.items.length, discussion.hasNextPage, t]);
 
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const past = event.nativeEvent.contentOffset.y > 120;
-    if (past !== titleInHeader) setTitleInHeader(past);
-  };
+  // On the UI thread: the binder's pages turn with scrollY; the header title flips only when it crosses.
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+    const past = event.contentOffset.y > 120;
+    if (past !== titleShown.value) {
+      titleShown.value = past;
+      runOnJS(setTitleInHeader)(past);
+    }
+  });
 
   if (paper.isPending) return <PaperSkeleton />;
   if (paper.isError || !data) {
@@ -93,7 +102,6 @@ export function PaperScreen({ id }: { id: string }) {
 
   const card = picked?.card ?? null;
   const both = !!data.cards.en && !!data.cards.bn;
-  const extra = card?.extra_questions ?? [];
   const step = data.my_reading?.step ?? data.my_step;
 
   const openMenu = () =>
@@ -140,7 +148,14 @@ export function PaperScreen({ id }: { id: string }) {
           </>
         }
       />
-      <ScrollView stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={64} contentContainerStyle={{ paddingBottom: space.x4 }}>
+      <Animated.ScrollView
+        stickyHeaderIndices={[1]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onLayout={(event) => setViewportH(event.nativeEvent.layout.height)}
+        onContentSizeChange={(_, height) => setContentH(height)}
+        contentContainerStyle={{ paddingBottom: space.x4 }}
+      >
         <View>
         <View style={[styles.hero, { backgroundColor: heroBg, borderBottomColor: heroEdge }]}>
           <View style={styles.metaLine}>
@@ -188,58 +203,6 @@ export function PaperScreen({ id }: { id: string }) {
         </View>
         <View style={styles.below}>
 
-          {/* The question: what the paper sets out to answer. */}
-          {card?.question ? (
-            <View style={styles.question}>
-              <View style={styles.questionHead}>
-                <AppText variant="meta" tone="accent" style={styles.flex}>
-                  {t('paper.question')}
-                </AppText>
-                {both ? (
-                  <View style={[styles.langSwitch, { borderColor: colors.border }]} accessibilityRole="radiogroup" accessibilityLabel={t('paper.cardLang')}>
-                    {(['en', 'bn'] as const).map((option) => {
-                      const selected = picked?.lang === option;
-                      return (
-                        <Tap
-                          key={option}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected }}
-                          onPress={() => setCardLang(option)}
-                          style={[styles.langOption, selected ? { backgroundColor: colors.elevated } : null]}
-                        >
-                          <AppText variant="label" weight="semibold" tone={selected ? 'text' : 'textTertiary'}>
-                            {option === 'en' ? 'EN' : 'বাং'}
-                          </AppText>
-                        </Tap>
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </View>
-              <AppText variant="lead">{card.question}</AppText>
-              {extra.length ? (
-                showAllQuestions ? (
-                  extra.map((q) => (
-                    <AppText key={q} variant="body" tone="textSecondary">
-                      {q}
-                    </AppText>
-                  ))
-                ) : (
-                  <Tap onPress={() => setShowAllQuestions(true)} hitSlop={8} style={styles.more}>
-                    <AppText variant="label" tone="textTertiary">
-                      {extra.length === 1 ? t('paper.moreQuestion') : t('paper.moreQuestions', { n: extra.length })}
-                    </AppText>
-                  </Tap>
-                )
-              ) : null}
-              {!both && picked && picked.lang !== lang ? (
-                <AppText variant="caption" tone="textTertiary">
-                  {picked.lang === 'en' ? t('paper.onlyEnglish') : t('paper.onlyBangla')}
-                </AppText>
-              ) : null}
-            </View>
-          ) : null}
-
           {/* The one prominent secondary action: get ready to read. */}
           {lf && lf.total > 0 ? (
             <View style={styles.readyWrap}>
@@ -264,10 +227,26 @@ export function PaperScreen({ id }: { id: string }) {
           <SegmentedTabs options={tabs} value={tab} onChange={setTab} />
         </View>
 
-        {tab === 'summary' ? <SummaryTab paper={data} card={card} /> : null}
+        {tab === 'summary' ? (
+          <SummaryTab
+            paper={data}
+            card={card}
+            cardLang={
+              picked
+                ? {
+                    lang: picked.lang,
+                    both,
+                    onChange: setCardLang,
+                    note: !both && picked.lang !== lang ? t(picked.lang === 'en' ? 'paper.onlyEnglish' : 'paper.onlyBangla') : null,
+                  }
+                : undefined
+            }
+            scroll={viewportH ? { y: scrollY, viewportH, contentH } : undefined}
+          />
+        ) : null}
         {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
         {tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>
         <Button label={t('paper.openPaper')} trailingIcon={ArrowUpRight} onPress={() => void openExternal(data.links.open_url)} style={styles.flex} accessibilityHint={t('common.opensOutside')} />
@@ -327,11 +306,6 @@ const styles = StyleSheet.create({
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 36, paddingRight: space.sm },
-  question: { gap: space.sm, paddingTop: space.xl },
-  questionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 28 },
-  langSwitch: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.sm, padding: 2 },
-  langOption: { paddingHorizontal: space.md, height: 28, justifyContent: 'center', borderRadius: radius.xs },
-  more: { alignSelf: 'flex-start' },
   // The space above sits on a wrapper: a pressed RaisedTap owns its own top margin.
   readyWrap: { marginTop: space.lg },
   ready: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },

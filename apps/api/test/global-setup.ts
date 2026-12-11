@@ -4,10 +4,12 @@ import { TEST_ENV } from './env';
 
 /**
  * Tables whose rows the migrations seed and the app needs (the level ladder, aliases and XP rules,
- * migration 008), in insert order. Each test empties every table, so these are copied to the
+ * migration 008; the summary sections, migration 013), in insert order. Each test empties every table, so these are copied to the
  * `test_fixtures` schema once and put back before each test (helpers.ts).
  */
-export const FIXTURE_TABLES = ['titles', 'levels', 'xp_rules'] as const;
+export const FIXTURE_TABLES = ['titles', 'levels', 'xp_rules', 'summary_sections'] as const;
+/** Fixture tables keyed by something other than an identity column, so no sequence to reset. */
+export const FIXTURES_WITHOUT_ID: readonly string[] = ['levels', 'summary_sections'];
 
 /** Creates the test database if needed, wipes it, runs every migration and keeps the seeded rows aside. */
 export default async function setup() {

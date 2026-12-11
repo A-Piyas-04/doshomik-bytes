@@ -2,6 +2,7 @@ import {
   PAPER_NEW_DAYS,
   PAPER_STATUSES,
   PAPER_TRENDING_DAYS,
+  type ContentLang,
   type PaperStatus,
   type PrerequisiteLinkKind,
   type ReadingStep,
@@ -14,6 +15,7 @@ import { canSeeContentOf, isPublished, isVisiblePost } from '../../db/visibility
 import { found, notFound } from '../../lib/errors';
 import { fetchPage, fetchRankedPage, type PageQuery } from '../../lib/pagination';
 import { MEDIA_COLUMNS, mediaView } from '../media/media.service';
+import { cardsJson, figureIn, headlineQuestion, legacyFigures, listFigures, sectionItems, sectionText } from './cards';
 import { visibleUserId } from '../users/users.service';
 
 /** The default Research order. Must match paper_metrics_trend_idx: unranked papers come last. */
@@ -31,22 +33,20 @@ export async function createPaperCompanions(trx: Db, paperId: number, ids: { doi
 }
 
 /**
- * The Prototype 2 summary fields, read from the English Paper Card (left-joined as `en`), which is
- * their only home since migration 006. research_questions is the card question followed by its
- * extra questions.
+ * The Prototype 2 summary fields, read from the English Paper Card's sections (migration 013).
+ * research_questions is the 'questions' list; main_idea, data_source, results, limitations and
+ * evaluation are their sections' paragraphs. `figures` is added after the query, with
+ * `withLegacyFigures` (image URLs come from storage).
  */
 export const summaryFromEnglishCard = () =>
   [
-    sql<string[]>`CASE WHEN en.question IS NULL THEN coalesce(en.extra_questions, '{}') ELSE en.question || en.extra_questions END`.as(
-      'research_questions',
-    ),
-    sql<string | null>`en.key_idea`.as('main_idea'),
-    sql<string | null>`en.data_source`.as('data_source'),
-    sql<string[]>`coalesce(en.method_steps, '{}')`.as('method_steps'),
-    sql<string | null>`en.findings`.as('results'),
-    sql<unknown>`coalesce(en.figures, '[]'::jsonb)`.as('figures'),
-    sql<string | null>`en.limitations`.as('limitations'),
-    sql<string | null>`en.evaluation`.as('evaluation'),
+    sectionItems('p.id', 'en', 'questions').as('research_questions'),
+    sectionText('p.id', 'en', 'key_idea').as('main_idea'),
+    sectionText('p.id', 'en', 'data').as('data_source'),
+    sectionItems('p.id', 'en', 'method').as('method_steps'),
+    sectionText('p.id', 'en', 'findings').as('results'),
+    sectionText('p.id', 'en', 'limitations').as('limitations'),
+    sectionText('p.id', 'en', 'evaluation').as('evaluation'),
   ] as const;
 
 /**
@@ -70,9 +70,9 @@ export function selectPaperCards(viewerId: number) {
       'p.created_at',
       sql<{ slug: string; name: string }>`json_build_object('slug', f.slug, 'name', f.name)`.as('field'),
       sql<string>`${env.PUBLIC_URL} || '/papers/' || p.public_id`.as('share_url'),
-      sql<{ en: string | null; bn: string | null }>`json_build_object(
-        'en', (SELECT c.question FROM paper_cards c WHERE c.paper_id = p.id AND c.lang = 'en'),
-        'bn', (SELECT c.question FROM paper_cards c WHERE c.paper_id = p.id AND c.lang = 'bn'))`.as('question'),
+      sql<{ en: string | null; bn: string | null }>`json_build_object('en', ${headlineQuestion('p.id', 'en')}, 'bn', ${headlineQuestion('p.id', 'bn')})`.as(
+        'question',
+      ),
       'pmd.tldr',
       'pm.citation_count',
       'pm.hf_upvotes',
@@ -121,41 +121,39 @@ export function listPapers(
   return fetchRankedPage(query, { rank: trendRank, id: 'pm.paper_id' }, page);
 }
 
-type CardJson = Record<'en' | 'bn', unknown>;
-
 /**
  * The paper screen: the Prototype 2 structured summary (same keys as before, now read from the
- * English card), the Paper Card in each language it exists in, scholarly metadata, the links to
- * open the original (A10; we never host a PDF) and the viewer's own reading pass with their
- * private note.
+ * English card), the Paper Card in each language it exists in, each with its sections and the
+ * paper's figures in that language, scholarly metadata, the links to open the original (A10; we
+ * never host a PDF) and the viewer's own reading pass with their private note. Two queries.
  */
 export async function getPaper(viewerId: number, paperPublicId: string) {
-  const paper = await selectPaperCards(viewerId)
-    .leftJoin('paper_cards as en', (join) => join.onRef('en.paper_id', '=', 'p.id').on('en.lang', '=', 'en'))
-    .select([
-      'p.paper_url',
-      ...summaryFromEnglishCard(),
-      'p.published_at',
-      'p.abstract',
-      'pmd.doi',
-      'pmd.arxiv_id',
-      sql<string | null>`to_char(p.published_on, 'YYYY-MM-DD')`.as('published_on'),
-      sql<{ open_url: string; pdf_url: string | null; code_url: string | null }>`json_build_object(
-        'open_url', p.paper_url, 'pdf_url', p.pdf_url, 'code_url', p.code_url)`.as('links'),
-      sql<Partial<CardJson>>`coalesce((
-        SELECT json_object_agg(c.lang, json_build_object(
-          'question', c.question, 'extra_questions', c.extra_questions, 'problem', c.problem, 'key_idea', c.key_idea,
-          'data_source', c.data_source, 'method_steps', c.method_steps, 'findings', c.findings, 'evaluation', c.evaluation,
-          'figures', c.figures, 'takeaway', c.takeaway, 'limitations', c.limitations, 'glossary', c.glossary,
-          'source', c.source, 'updated_at', c.updated_at))
-        FROM paper_cards c WHERE c.paper_id = p.id), '{}'::json)`.as('cards'),
-      sql<unknown>`(SELECT json_build_object('step', rp.step, 'note', rp.note, 'explored_at', rp.explored_at,
-          'studied_at', rp.studied_at, 'reproduced_at', rp.reproduced_at, 'updated_at', rp.updated_at)
-        FROM reading_passes rp WHERE rp.user_id = ${viewerId} AND rp.paper_id = p.id)`.as('my_reading'),
-    ])
-    .where('p.public_id', '=', paperPublicId)
-    .executeTakeFirst();
-  return found(paper, 'Paper');
+  const paper = found(
+    await selectPaperCards(viewerId)
+      .select([
+        'p.paper_url',
+        ...summaryFromEnglishCard(),
+        'p.published_at',
+        'p.abstract',
+        'pmd.doi',
+        'pmd.arxiv_id',
+        sql<string | null>`to_char(p.published_on, 'YYYY-MM-DD')`.as('published_on'),
+        sql<{ open_url: string; pdf_url: string | null; code_url: string | null }>`json_build_object(
+          'open_url', p.paper_url, 'pdf_url', p.pdf_url, 'code_url', p.code_url)`.as('links'),
+        cardsJson('p.id').as('cards'),
+        sql<unknown>`(SELECT json_build_object('step', rp.step, 'note', rp.note, 'explored_at', rp.explored_at,
+            'studied_at', rp.studied_at, 'reproduced_at', rp.reproduced_at, 'updated_at', rp.updated_at)
+          FROM reading_passes rp WHERE rp.user_id = ${viewerId} AND rp.paper_id = p.id)`.as('my_reading'),
+      ])
+      .where('p.public_id', '=', paperPublicId)
+      .executeTakeFirst(),
+    'Paper',
+  );
+  const figures = (await listFigures([paper.id])).get(paper.id) ?? [];
+  const cards = Object.fromEntries(
+    Object.entries(paper.cards).map(([lang, card]) => [lang, { ...card, figures: figures.map((figure) => figureIn(figure, lang as ContentLang)) }]),
+  );
+  return { ...paper, figures: legacyFigures(figures), cards };
 }
 
 // ---------- A13: Learn before reading ----------

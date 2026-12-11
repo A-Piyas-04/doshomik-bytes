@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "readAt": "2026-11-29T17:15:43.381Z",
+  "readAt": "2026-12-11T20:05:34.200Z",
   "source": {
     "app": "apps/api/src/app.ts",
     "worker": "apps/api/src/worker.ts"
   },
   "check": {
-    "routesRuntime": 186,
-    "routesStatic": 185,
+    "routesRuntime": 193,
+    "routesStatic": 192,
     "onlyRuntime": [
       "GET /media/public/*"
     ],
@@ -30,8 +30,12 @@
     "media_assets",
     "notifications",
     "outbox_events",
+    "paper_card_entries",
     "paper_cards",
     "paper_edges",
+    "paper_figure_sections",
+    "paper_figure_texts",
+    "paper_figures",
     "paper_metadata",
     "paper_metrics",
     "paper_prerequisites",
@@ -51,6 +55,7 @@
     "roadmap_steps",
     "saved_posts",
     "sessions",
+    "summary_sections",
     "titles",
     "topics",
     "trail_items",
@@ -255,7 +260,7 @@
     {
       "name": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 7,
+      "line": 8,
       "prefix": "/v1",
       "guards": [
         "authenticate"
@@ -265,7 +270,7 @@
     {
       "name": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 14,
+      "line": 33,
       "prefix": "/v1",
       "guards": [
         "authenticate"
@@ -356,7 +361,7 @@
     {
       "name": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 45,
+      "line": 48,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -367,7 +372,7 @@
     {
       "name": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 49,
+      "line": 81,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -378,7 +383,7 @@
     {
       "name": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 227,
+      "line": 300,
       "prefix": "/v1/admin",
       "guards": [
         "authenticate",
@@ -737,7 +742,7 @@
       "guards": [],
       "plugin": "buildApp",
       "file": "apps/api/src/app.ts",
-      "line": 76,
+      "line": 102,
       "section": null,
       "doc": null,
       "success": [
@@ -4850,7 +4855,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 8,
+      "line": 9,
       "section": null,
       "doc": null,
       "success": [
@@ -4903,7 +4908,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 12,
+      "line": 13,
       "section": null,
       "doc": null,
       "success": [
@@ -4971,7 +4976,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 14,
+      "line": 15,
       "section": null,
       "doc": null,
       "success": [
@@ -5051,7 +5056,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 19,
+      "line": 20,
       "section": null,
       "doc": null,
       "success": [
@@ -5124,7 +5129,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 23,
+      "line": 24,
       "section": null,
       "doc": null,
       "success": [
@@ -5202,9 +5207,9 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 28,
+      "line": 30,
       "section": null,
-      "doc": null,
+      "doc": "The course with its steps, and its exam (null when it has none), so the course page needs one call.",
       "success": [
         200
       ],
@@ -5226,7 +5231,8 @@
         }
       },
       "handlerCalls": [
-        "apps/api/src/modules/learn/learn.service.ts#getCourse"
+        "apps/api/src/modules/learn/learn.service.ts#getCourse",
+        "apps/api/src/modules/practice/practice.service.ts#getCourseExam"
       ],
       "facts": {
         "tables": {
@@ -5246,6 +5252,18 @@
             "read"
           ],
           "media_assets": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
+            "read"
+          ],
+          "quiz_questions": [
+            "read"
+          ],
+          "quizzes": [
             "read"
           ],
           "topics": [
@@ -5281,7 +5299,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 32,
+      "line": 35,
       "section": null,
       "doc": null,
       "success": [
@@ -5419,7 +5437,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 39,
+      "line": 42,
       "section": null,
       "doc": "A free outside course (external_url, no steps): \"I finished this\". Pays XP once.",
       "success": [
@@ -5517,7 +5535,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 43,
+      "line": 46,
       "section": null,
       "doc": null,
       "success": [
@@ -5584,7 +5602,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 48,
+      "line": 51,
       "section": null,
       "doc": null,
       "success": [
@@ -5657,7 +5675,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 53,
+      "line": 56,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5719,7 +5737,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 58,
+      "line": 61,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5775,7 +5793,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 63,
+      "line": 66,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5868,7 +5886,7 @@
       ],
       "plugin": "learnRoutes",
       "file": "apps/api/src/modules/learn/learn.routes.ts",
-      "line": 67,
+      "line": 70,
       "section": "Learn before reading (A13)",
       "doc": null,
       "success": [
@@ -5924,7 +5942,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 15,
+      "line": 34,
       "section": null,
       "doc": null,
       "success": [
@@ -5946,6 +5964,22 @@
               "maxLength": 80,
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             },
+            "course": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "mistakes",
+                "recent"
+              ]
+            },
+            "ids": {
+              "type": "string",
+              "maxLength": 2000
+            },
             "limit": {
               "default": 10,
               "type": "integer",
@@ -5960,7 +5994,25 @@
       ],
       "facts": {
         "tables": {
+          "course_items": [
+            "read"
+          ],
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
           "fields": [
+            "read"
+          ],
+          "learn_item_completions": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ],
+          "question_attempts": [
             "read"
           ],
           "questions": [
@@ -5982,6 +6034,139 @@
     },
     {
       "id": "r75",
+      "method": "GET",
+      "url": "/v1/practice/topics",
+      "module": "practice",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "practiceRoutes",
+      "file": "apps/api/src/modules/practice/practice.routes.ts",
+      "line": 39,
+      "section": null,
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/practice/practice.service.ts#listPracticeTopics"
+      ],
+      "facts": {
+        "tables": {
+          "fields": [
+            "read"
+          ],
+          "question_attempts": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r76",
+      "method": "GET",
+      "url": "/v1/me/practice/modes",
+      "module": "practice",
+      "access": "user",
+      "guards": [
+        "authenticate"
+      ],
+      "plugin": "practiceRoutes",
+      "file": "apps/api/src/modules/practice/practice.routes.ts",
+      "line": 43,
+      "section": null,
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "querystring": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/practice/practice.service.ts#getModes"
+      ],
+      "facts": {
+        "tables": {
+          "course_items": [
+            "read"
+          ],
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
+          "fields": [
+            "read"
+          ],
+          "learn_item_completions": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ],
+          "question_attempts": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r77",
       "method": "POST",
       "url": "/v1/practice/questions/:id/answer",
       "module": "practice",
@@ -5991,7 +6176,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 19,
+      "line": 47,
       "section": null,
       "doc": null,
       "success": [
@@ -6110,6 +6295,11 @@
             "status": 409,
             "code": "QUIZ_ATTEMPT_FINISHED",
             "message": "This quiz run is already finished"
+          },
+          {
+            "status": 409,
+            "code": "QUIZ_TIME_UP",
+            "message": "Time is up for this run"
           }
         ],
         "notifications": [],
@@ -6119,7 +6309,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r76",
+      "id": "r78",
       "method": "GET",
       "url": "/v1/me/practice/history",
       "module": "practice",
@@ -6129,7 +6319,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 31,
+      "line": 59,
       "section": null,
       "doc": null,
       "success": [
@@ -6150,6 +6340,13 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "right",
+                "wrong"
+              ]
             }
           }
         }
@@ -6189,7 +6386,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r77",
+      "id": "r79",
       "method": "GET",
       "url": "/v1/me/practice/stats",
       "module": "practice",
@@ -6199,7 +6396,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 35,
+      "line": 68,
       "section": null,
       "doc": null,
       "success": [
@@ -6233,7 +6430,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r78",
+      "id": "r80",
       "method": "GET",
       "url": "/v1/quizzes",
       "module": "practice",
@@ -6243,9 +6440,9 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 37,
+      "line": 71,
       "section": null,
-      "doc": null,
+      "doc": "Concept quizzes and course exams. kind: one of the two; course: that course's exam.",
       "success": [
         200
       ],
@@ -6265,6 +6462,13 @@
               "minimum": 1,
               "maximum": 50
             },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "concept",
+                "course"
+              ]
+            },
             "topic": {
               "type": "string",
               "maxLength": 80,
@@ -6274,6 +6478,11 @@
               "type": "string",
               "maxLength": 80,
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "course": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         }
@@ -6283,10 +6492,19 @@
       ],
       "facts": {
         "tables": {
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
           "fields": [
             "read"
           ],
           "questions": [
+            "read"
+          ],
+          "quiz_attempts": [
             "read"
           ],
           "quiz_questions": [
@@ -6316,7 +6534,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r79",
+      "id": "r81",
       "method": "GET",
       "url": "/v1/quizzes/:id",
       "module": "practice",
@@ -6326,7 +6544,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 42,
+      "line": 84,
       "section": null,
       "doc": null,
       "success": [
@@ -6354,6 +6572,12 @@
       ],
       "facts": {
         "tables": {
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
           "fields": [
             "read"
           ],
@@ -6390,7 +6614,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r80",
+      "id": "r82",
       "method": "POST",
       "url": "/v1/quizzes/:id/attempts",
       "module": "practice",
@@ -6400,7 +6624,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 45,
+      "line": 87,
       "section": "Quiz runs, scored on the server",
       "doc": null,
       "success": [
@@ -6432,6 +6656,12 @@
       ],
       "facts": {
         "tables": {
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
           "fields": [
             "read"
           ],
@@ -6439,7 +6669,8 @@
             "read"
           ],
           "quiz_attempts": [
-            "insert"
+            "insert",
+            "read"
           ],
           "quiz_questions": [
             "read"
@@ -6473,7 +6704,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r81",
+      "id": "r83",
       "method": "POST",
       "url": "/v1/quiz-attempts/:id/finish",
       "module": "practice",
@@ -6483,7 +6714,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 49,
+      "line": 91,
       "section": "Quiz runs, scored on the server",
       "doc": null,
       "success": [
@@ -6576,7 +6807,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r82",
+      "id": "r84",
       "method": "GET",
       "url": "/v1/me/quiz-attempts",
       "module": "practice",
@@ -6586,7 +6817,7 @@
       ],
       "plugin": "practiceRoutes",
       "file": "apps/api/src/modules/practice/practice.routes.ts",
-      "line": 53,
+      "line": 95,
       "section": "Quiz runs, scored on the server",
       "doc": null,
       "success": [
@@ -6645,7 +6876,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r83",
+      "id": "r85",
       "method": "GET",
       "url": "/v1/me/xp",
       "module": "xp",
@@ -6692,7 +6923,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r84",
+      "id": "r86",
       "method": "GET",
       "url": "/v1/me/xp/events",
       "module": "xp",
@@ -6768,7 +6999,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r85",
+      "id": "r87",
       "method": "GET",
       "url": "/v1/me/titles",
       "module": "xp",
@@ -6818,7 +7049,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r86",
+      "id": "r88",
       "method": "PUT",
       "url": "/v1/me/title",
       "module": "xp",
@@ -6898,7 +7129,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r87",
+      "id": "r89",
       "method": "GET",
       "url": "/v1/levels",
       "module": "xp",
@@ -6939,7 +7170,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r88",
+      "id": "r90",
       "method": "GET",
       "url": "/v1/xp/rules",
       "module": "xp",
@@ -6977,7 +7208,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r89",
+      "id": "r91",
       "method": "GET",
       "url": "/v1/fields",
       "module": "research",
@@ -7015,7 +7246,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r90",
+      "id": "r92",
       "method": "GET",
       "url": "/v1/fields/:slug/roadmap",
       "module": "research",
@@ -7056,7 +7287,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -7098,7 +7329,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r91",
+      "id": "r93",
       "method": "GET",
       "url": "/v1/papers",
       "module": "research",
@@ -7162,7 +7393,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -7204,7 +7435,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r92",
+      "id": "r94",
       "method": "GET",
       "url": "/v1/papers/:id",
       "module": "research",
@@ -7245,7 +7476,22 @@
           "fields": [
             "read"
           ],
+          "media_assets": [
+            "read"
+          ],
+          "paper_card_entries": [
+            "read"
+          ],
           "paper_cards": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -7263,6 +7509,9 @@
           "reading_passes": [
             "read"
           ],
+          "summary_sections": [
+            "read"
+          ],
           "user_papers": [
             "read"
           ]
@@ -7278,13 +7527,15 @@
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r93",
+      "id": "r95",
       "method": "GET",
       "url": "/v1/papers/:id/learn-first",
       "module": "research",
@@ -7387,7 +7638,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r94",
+      "id": "r96",
       "method": "GET",
       "url": "/v1/papers/:id/related",
       "module": "research",
@@ -7440,7 +7691,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -7482,7 +7733,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r95",
+      "id": "r97",
       "method": "GET",
       "url": "/v1/papers/:id/lineage",
       "module": "research",
@@ -7535,7 +7786,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_edges": [
@@ -7577,7 +7828,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r96",
+      "id": "r98",
       "method": "PUT",
       "url": "/v1/papers/:id/save",
       "module": "research",
@@ -7639,7 +7890,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r97",
+      "id": "r99",
       "method": "DELETE",
       "url": "/v1/papers/:id/save",
       "module": "research",
@@ -7695,7 +7946,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r98",
+      "id": "r100",
       "method": "PUT",
       "url": "/v1/papers/:id/reading",
       "module": "research",
@@ -7771,7 +8022,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r99",
+      "id": "r101",
       "method": "POST",
       "url": "/v1/papers/:id/mark-read",
       "module": "research",
@@ -7833,7 +8084,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r100",
+      "id": "r102",
       "method": "PUT",
       "url": "/v1/papers/:id/note",
       "module": "research",
@@ -7916,7 +8167,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r101",
+      "id": "r103",
       "method": "GET",
       "url": "/v1/me/papers/up-next",
       "module": "research",
@@ -7942,7 +8193,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -7975,7 +8226,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r102",
+      "id": "r104",
       "method": "GET",
       "url": "/v1/me/papers",
       "module": "research",
@@ -8026,7 +8277,7 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -8065,7 +8316,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r103",
+      "id": "r105",
       "method": "GET",
       "url": "/v1/me/reading/stats",
       "module": "research",
@@ -8103,7 +8354,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r104",
+      "id": "r106",
       "method": "GET",
       "url": "/v1/users/:id/reading",
       "module": "research",
@@ -8171,7 +8422,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r105",
+      "id": "r107",
       "method": "GET",
       "url": "/v1/me/research-outputs",
       "module": "research",
@@ -8232,7 +8483,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r106",
+      "id": "r108",
       "method": "GET",
       "url": "/v1/research-outputs/:id",
       "module": "research",
@@ -8291,7 +8542,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r107",
+      "id": "r109",
       "method": "DELETE",
       "url": "/v1/research-outputs/:id",
       "module": "research",
@@ -8350,7 +8601,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r108",
+      "id": "r110",
       "method": "PUT",
       "url": "/v1/papers/:id/status",
       "module": "research",
@@ -8429,7 +8680,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r109",
+      "id": "r111",
       "method": "DELETE",
       "url": "/v1/papers/:id/status",
       "module": "research",
@@ -8485,7 +8736,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r110",
+      "id": "r112",
       "method": "GET",
       "url": "/v1/users/:id/papers",
       "module": "research",
@@ -8532,7 +8783,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -8574,7 +8825,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r111",
+      "id": "r113",
       "method": "GET",
       "url": "/v1/trails",
       "module": "trails",
@@ -8665,7 +8916,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r112",
+      "id": "r114",
       "method": "GET",
       "url": "/v1/users/:id/trails",
       "module": "trails",
@@ -8763,7 +9014,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r113",
+      "id": "r115",
       "method": "GET",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -8810,7 +9061,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -8858,7 +9109,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r114",
+      "id": "r116",
       "method": "POST",
       "url": "/v1/trails",
       "module": "trails",
@@ -8972,7 +9223,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -9038,7 +9289,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r115",
+      "id": "r117",
       "method": "PATCH",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -9130,7 +9381,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -9194,7 +9445,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r116",
+      "id": "r118",
       "method": "PUT",
       "url": "/v1/trails/:id/items",
       "module": "trails",
@@ -9282,7 +9533,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -9353,7 +9604,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r117",
+      "id": "r119",
       "method": "PUT",
       "url": "/v1/trails/:id/status",
       "module": "trails",
@@ -9416,7 +9667,7 @@
           "follows": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -9480,7 +9731,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r118",
+      "id": "r120",
       "method": "DELETE",
       "url": "/v1/trails/:id",
       "module": "trails",
@@ -9545,7 +9796,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r119",
+      "id": "r121",
       "method": "GET",
       "url": "/v1/notifications",
       "module": "notifications",
@@ -9627,7 +9878,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r120",
+      "id": "r122",
       "method": "GET",
       "url": "/v1/notifications/unread-count",
       "module": "notifications",
@@ -9671,7 +9922,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r121",
+      "id": "r123",
       "method": "POST",
       "url": "/v1/notifications/:id/read",
       "module": "notifications",
@@ -9730,7 +9981,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r122",
+      "id": "r124",
       "method": "GET",
       "url": "/v1/search",
       "module": "search",
@@ -9803,7 +10054,7 @@
           "media_assets": [
             "read"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
             "read"
           ],
           "paper_metadata": [
@@ -9851,7 +10102,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r123",
+      "id": "r125",
       "method": "GET",
       "url": "/v1/search/suggest",
       "module": "search",
@@ -9895,6 +10146,9 @@
           "courses": [
             "read"
           ],
+          "fields": [
+            "read"
+          ],
           "papers": [
             "read"
           ],
@@ -9916,7 +10170,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r124",
+      "id": "r126",
       "method": "POST",
       "url": "/v1/reports",
       "module": "reports",
@@ -10065,7 +10319,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r125",
+      "id": "r127",
       "method": "GET",
       "url": "/v1/admin/reports",
       "module": "admin.moderation",
@@ -10149,7 +10403,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r126",
+      "id": "r128",
       "method": "POST",
       "url": "/v1/admin/reports/:id/resolve",
       "module": "admin.moderation",
@@ -10275,7 +10529,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r127",
+      "id": "r129",
       "method": "POST",
       "url": "/v1/admin/topics",
       "module": "admin.learn",
@@ -10286,7 +10540,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 47,
+      "line": 50,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -10386,7 +10640,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r128",
+      "id": "r130",
       "method": "PATCH",
       "url": "/v1/admin/topics/:slug",
       "module": "admin.learn",
@@ -10397,7 +10651,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 69,
+      "line": 72,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -10507,7 +10761,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r129",
+      "id": "r131",
       "method": "DELETE",
       "url": "/v1/admin/topics/:slug",
       "module": "admin.learn",
@@ -10518,7 +10772,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 88,
+      "line": 91,
       "section": "Topics (always live; no drafts)",
       "doc": null,
       "success": [
@@ -10577,7 +10831,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r130",
+      "id": "r132",
       "method": "GET",
       "url": "/v1/admin/learn-items",
       "module": "admin.learn",
@@ -10588,7 +10842,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 119,
+      "line": 122,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -10657,7 +10911,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r131",
+      "id": "r133",
       "method": "GET",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -10668,7 +10922,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 125,
+      "line": 131,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -10693,7 +10947,7 @@
       },
       "handlerCalls": [
         "apps/api/src/modules/admin/learn.routes.ts#toItem",
-        "apps/api/src/modules/admin/learn.routes.ts#selectItems"
+        "apps/api/src/modules/admin/learn.routes.ts#selectItem"
       ],
       "facts": {
         "tables": {
@@ -10729,7 +10983,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r132",
+      "id": "r134",
       "method": "POST",
       "url": "/v1/admin/learn-items",
       "module": "admin.learn",
@@ -10740,7 +10994,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 134,
+      "line": 143,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -10774,7 +11028,10 @@
               "enum": [
                 "video",
                 "image",
-                "text"
+                "text",
+                "interactive",
+                "diagram",
+                "board"
               ]
             },
             "media_id": {
@@ -10823,6 +11080,17 @@
                   "type": "null"
                 }
               ]
+            },
+            "html": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -10836,7 +11104,7 @@
         "apps/api/src/modules/admin/content.ts#contentMediaId",
         "apps/api/src/modules/admin/content.ts#syncSearch",
         "apps/api/src/modules/admin/learn.routes.ts#toItem",
-        "apps/api/src/modules/admin/learn.routes.ts#selectItems"
+        "apps/api/src/modules/admin/learn.routes.ts#selectItem"
       ],
       "facts": {
         "tables": {
@@ -10895,7 +11163,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r133",
+      "id": "r135",
       "method": "PATCH",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -10906,7 +11174,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 155,
+      "line": 164,
       "section": "Learn items (drafts until published)",
       "doc": null,
       "success": [
@@ -10954,7 +11222,10 @@
               "enum": [
                 "video",
                 "image",
-                "text"
+                "text",
+                "interactive",
+                "diagram",
+                "board"
               ]
             },
             "media_id": {
@@ -11003,6 +11274,17 @@
                   "type": "null"
                 }
               ]
+            },
+            "html": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
@@ -11013,7 +11295,7 @@
         "apps/api/src/modules/admin/content.ts#contentMediaId",
         "apps/api/src/modules/admin/content.ts#syncSearch",
         "apps/api/src/modules/admin/learn.routes.ts#toItem",
-        "apps/api/src/modules/admin/learn.routes.ts#selectItems"
+        "apps/api/src/modules/admin/learn.routes.ts#selectItem"
       ],
       "facts": {
         "tables": {
@@ -11077,7 +11359,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r134",
+      "id": "r136",
       "method": "PUT",
       "url": "/v1/admin/learn-items/:id/status",
       "module": "admin.learn",
@@ -11166,7 +11448,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r135",
+      "id": "r137",
       "method": "DELETE",
       "url": "/v1/admin/learn-items/:id",
       "module": "admin.learn",
@@ -11238,7 +11520,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r136",
+      "id": "r138",
       "method": "GET",
       "url": "/v1/admin/courses",
       "module": "admin.learn",
@@ -11249,7 +11531,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 197,
+      "line": 206,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -11315,7 +11597,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r137",
+      "id": "r139",
       "method": "GET",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -11326,7 +11608,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 203,
+      "line": 212,
       "section": "Courses (drafts until published)",
       "doc": "A course with all its items, drafts included, so the team can preview before publishing.",
       "success": [
@@ -11384,7 +11666,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r138",
+      "id": "r140",
       "method": "POST",
       "url": "/v1/admin/courses",
       "module": "admin.learn",
@@ -11395,7 +11677,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 216,
+      "line": 225,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -11512,7 +11794,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r139",
+      "id": "r141",
       "method": "PATCH",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -11523,7 +11805,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 236,
+      "line": 245,
       "section": "Courses (drafts until published)",
       "doc": null,
       "success": [
@@ -11657,7 +11939,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r140",
+      "id": "r142",
       "method": "PUT",
       "url": "/v1/admin/courses/:id/items",
       "module": "admin.learn",
@@ -11668,7 +11950,7 @@
       ],
       "plugin": "adminLearnRoutes",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
-      "line": 257,
+      "line": 266,
       "section": "Courses (drafts until published)",
       "doc": "Replaces the course's steps with `item_ids`, in that order.",
       "success": [
@@ -11758,7 +12040,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r141",
+      "id": "r143",
       "method": "PUT",
       "url": "/v1/admin/courses/:id/status",
       "module": "admin.learn",
@@ -11847,7 +12129,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r142",
+      "id": "r144",
       "method": "DELETE",
       "url": "/v1/admin/courses/:id",
       "module": "admin.learn",
@@ -11919,7 +12201,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r143",
+      "id": "r145",
       "method": "GET",
       "url": "/v1/admin/questions",
       "module": "admin.practice",
@@ -11930,7 +12212,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 51,
+      "line": 83,
       "section": "Questions",
       "doc": null,
       "success": [
@@ -11981,7 +12263,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r144",
+      "id": "r146",
       "method": "POST",
       "url": "/v1/admin/questions",
       "module": "admin.practice",
@@ -11992,7 +12274,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 63,
+      "line": 95,
       "section": "Questions",
       "doc": null,
       "success": [
@@ -12098,7 +12380,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r145",
+      "id": "r147",
       "method": "PATCH",
       "url": "/v1/admin/questions/:id",
       "module": "admin.practice",
@@ -12109,7 +12391,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 78,
+      "line": 110,
       "section": "Questions",
       "doc": "The update is merged with the stored question and checked as a whole.",
       "success": [
@@ -12229,7 +12511,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r146",
+      "id": "r148",
       "method": "PUT",
       "url": "/v1/admin/questions/:id/status",
       "module": "admin.practice",
@@ -12316,7 +12598,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r147",
+      "id": "r149",
       "method": "DELETE",
       "url": "/v1/admin/questions/:id",
       "module": "admin.practice",
@@ -12386,7 +12668,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r148",
+      "id": "r150",
       "method": "GET",
       "url": "/v1/admin/quizzes",
       "module": "admin.practice",
@@ -12397,7 +12679,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 99,
+      "line": 131,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12436,6 +12718,9 @@
       ],
       "facts": {
         "tables": {
+          "courses": [
+            "read"
+          ],
           "fields": [
             "read"
           ],
@@ -12463,7 +12748,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r149",
+      "id": "r151",
       "method": "GET",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -12474,7 +12759,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 104,
+      "line": 136,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12503,6 +12788,9 @@
       ],
       "facts": {
         "tables": {
+          "courses": [
+            "read"
+          ],
           "fields": [
             "read"
           ],
@@ -12536,7 +12824,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r150",
+      "id": "r152",
       "method": "POST",
       "url": "/v1/admin/quizzes",
       "module": "admin.practice",
@@ -12547,7 +12835,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 115,
+      "line": 147,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12575,6 +12863,35 @@
                   "type": "null"
                 }
               ]
+            },
+            "course": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pass_percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "time_limit_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 60,
+                  "maximum": 10800
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -12583,13 +12900,18 @@
         }
       },
       "handlerCalls": [
+        "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
         "apps/api/src/modules/admin/content.ts#slugToId",
+        "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
         "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes"
       ],
       "facts": {
         "tables": {
           "audit_log": [
             "insert"
+          ],
+          "courses": [
+            "read"
           ],
           "fields": [
             "read"
@@ -12610,8 +12932,23 @@
         "errors": [
           {
             "status": 400,
+            "code": "EXAM_WITH_TOPIC",
+            "message": "A course exam has no topic: give either topic or course"
+          },
+          {
+            "status": 400,
+            "code": "EXTERNAL_COURSE",
+            "message": "An outside course has no exam"
+          },
+          {
+            "status": 400,
             "code": "UNKNOWN_REFERENCE",
             "message": "Unknown topic: …"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown course: …"
           }
         ],
         "notifications": [],
@@ -12621,7 +12958,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r151",
+      "id": "r153",
       "method": "PATCH",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -12632,7 +12969,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 128,
+      "line": 169,
       "section": "Quizzes",
       "doc": null,
       "success": [
@@ -12674,6 +13011,35 @@
                   "type": "null"
                 }
               ]
+            },
+            "course": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pass_percent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "time_limit_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 60,
+                  "maximum": 10800
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
@@ -12681,12 +13047,17 @@
       "handlerCalls": [
         "apps/api/src/modules/admin/content.ts#contentId",
         "apps/api/src/modules/admin/content.ts#slugToId",
+        "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
+        "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
         "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes"
       ],
       "facts": {
         "tables": {
           "audit_log": [
             "insert"
+          ],
+          "courses": [
+            "read"
           ],
           "fields": [
             "read"
@@ -12707,8 +13078,23 @@
         "errors": [
           {
             "status": 400,
+            "code": "EXAM_WITH_TOPIC",
+            "message": "A course exam has no topic: give either topic or course"
+          },
+          {
+            "status": 400,
+            "code": "EXTERNAL_COURSE",
+            "message": "An outside course has no exam"
+          },
+          {
+            "status": 400,
             "code": "UNKNOWN_REFERENCE",
             "message": "Unknown topic: …"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown course: …"
           },
           {
             "status": 404,
@@ -12723,7 +13109,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r152",
+      "id": "r154",
       "method": "PUT",
       "url": "/v1/admin/quizzes/:id/questions",
       "module": "admin.practice",
@@ -12734,7 +13120,7 @@
       ],
       "plugin": "adminPracticeRoutes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
-      "line": 142,
+      "line": 191,
       "section": "Quizzes",
       "doc": "Replaces the quiz's questions with `question_ids`, in that order.",
       "success": [
@@ -12819,7 +13205,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r153",
+      "id": "r155",
       "method": "PUT",
       "url": "/v1/admin/quizzes/:id/status",
       "module": "admin.practice",
@@ -12906,7 +13292,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r154",
+      "id": "r156",
       "method": "DELETE",
       "url": "/v1/admin/quizzes/:id",
       "module": "admin.practice",
@@ -12976,7 +13362,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r155",
+      "id": "r157",
       "method": "POST",
       "url": "/v1/admin/fields",
       "module": "admin.research",
@@ -12987,7 +13373,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 229,
+      "line": 302,
       "section": "Fields (always live)",
       "doc": null,
       "success": [
@@ -13062,7 +13448,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r156",
+      "id": "r158",
       "method": "PATCH",
       "url": "/v1/admin/fields/:slug",
       "module": "admin.research",
@@ -13073,7 +13459,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 245,
+      "line": 318,
       "section": "Fields (always live)",
       "doc": null,
       "success": [
@@ -13157,7 +13543,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r157",
+      "id": "r159",
       "method": "DELETE",
       "url": "/v1/admin/fields/:slug",
       "module": "admin.research",
@@ -13168,7 +13554,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 257,
+      "line": 330,
       "section": "Fields (always live)",
       "doc": null,
       "success": [
@@ -13220,7 +13606,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r158",
+      "id": "r160",
       "method": "PUT",
       "url": "/v1/admin/fields/:slug/roadmap",
       "module": "admin.research",
@@ -13231,7 +13617,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 266,
+      "line": 339,
       "section": "Fields (always live)",
       "doc": "Replaces the field's starting roadmap with `steps`, in reading order. Papers may come from other fields.",
       "success": [
@@ -13335,7 +13721,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r159",
+      "id": "r161",
       "method": "GET",
       "url": "/v1/admin/papers",
       "module": "admin.research",
@@ -13346,7 +13732,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 290,
+      "line": 363,
       "section": "Papers (drafts until published)",
       "doc": null,
       "success": [
@@ -13381,14 +13767,27 @@
       },
       "handlerCalls": [
         "apps/api/src/lib/pagination.ts#fetchPage",
-        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+        "apps/api/src/modules/admin/research.routes.ts#selectPapers",
+        "apps/api/src/modules/research/cards.ts#withLegacyFigures"
       ],
       "facts": {
         "tables": {
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "media_assets": [
+            "read"
+          ],
+          "paper_card_entries": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -13401,6 +13800,9 @@
             "read"
           ],
           "papers": [
+            "read"
+          ],
+          "summary_sections": [
             "read"
           ],
           "users": [
@@ -13418,13 +13820,15 @@
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r160",
+      "id": "r162",
       "method": "GET",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -13435,7 +13839,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 296,
+      "line": 370,
       "section": "Papers (drafts until published)",
       "doc": "A paper in any status, with its Learn first topics: the team's preview before publishing.",
       "success": [
@@ -13459,14 +13863,27 @@
         }
       },
       "handlerCalls": [
-        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+        "apps/api/src/modules/admin/research.routes.ts#selectPapers",
+        "apps/api/src/modules/research/cards.ts#withLegacyFigures"
       ],
       "facts": {
         "tables": {
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "media_assets": [
+            "read"
+          ],
+          "paper_card_entries": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -13482,6 +13899,9 @@
             "read"
           ],
           "papers": [
+            "read"
+          ],
+          "summary_sections": [
             "read"
           ],
           "topics": [
@@ -13502,13 +13922,15 @@
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r161",
+      "id": "r163",
       "method": "POST",
       "url": "/v1/admin/papers",
       "module": "admin.research",
@@ -13519,7 +13941,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 309,
+      "line": 384,
       "section": "Papers (drafts until published)",
       "doc": null,
       "success": [
@@ -13619,27 +14041,6 @@
                   "type": "null"
                 }
               ]
-            },
-            "figures": {
-              "maxItems": 20,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "url": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "format": "uri"
-                  },
-                  "caption": {
-                    "type": "string",
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "url"
-                ]
-              }
             },
             "limitations": {
               "anyOf": [
@@ -13753,7 +14154,7 @@
         "apps/api/src/modules/admin/research.routes.ts#writeSummaryToCard",
         "apps/api/src/db/search.ts#refreshPaperSearch",
         "apps/api/src/modules/admin/content.ts#syncSearch",
-        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+        "apps/api/src/modules/admin/research.routes.ts#onePaper"
       ],
       "facts": {
         "tables": {
@@ -13763,11 +14164,27 @@
           "fields": [
             "read"
           ],
+          "media_assets": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
+            "delete",
             "insert",
+            "read"
+          ],
+          "paper_cards": [
+            "insert"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -13786,6 +14203,9 @@
             "insert",
             "read"
           ],
+          "summary_sections": [
+            "read"
+          ],
           "users": [
             "read"
           ]
@@ -13802,18 +14222,30 @@
         "errors": [
           {
             "status": 400,
+            "code": "TOO_MANY_ITEMS",
+            "message": "… holds at most … items"
+          },
+          {
+            "status": 400,
             "code": "UNKNOWN_REFERENCE",
             "message": "Unknown field: …"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_SECTION",
+            "message": "Unknown section: …"
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r162",
+      "id": "r164",
       "method": "PATCH",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -13824,7 +14256,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 334,
+      "line": 409,
       "section": "Papers (drafts until published)",
       "doc": null,
       "success": [
@@ -13939,27 +14371,6 @@
                 }
               ]
             },
-            "figures": {
-              "maxItems": 20,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "url": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "format": "uri"
-                  },
-                  "caption": {
-                    "type": "string",
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "url"
-                ]
-              }
-            },
             "limitations": {
               "anyOf": [
                 {
@@ -14067,7 +14478,7 @@
         "apps/api/src/modules/admin/research.routes.ts#writeSummaryToCard",
         "apps/api/src/db/search.ts#refreshPaperSearch",
         "apps/api/src/modules/admin/content.ts#syncSearch",
-        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+        "apps/api/src/modules/admin/research.routes.ts#onePaper"
       ],
       "facts": {
         "tables": {
@@ -14077,11 +14488,27 @@
           "fields": [
             "read"
           ],
+          "media_assets": [
+            "read"
+          ],
           "outbox_events": [
             "insert"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
+            "delete",
             "insert",
+            "read"
+          ],
+          "paper_cards": [
+            "insert"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -14097,6 +14524,9 @@
           "papers": [
             "read",
             "update"
+          ],
+          "summary_sections": [
+            "read"
           ],
           "users": [
             "read"
@@ -14114,8 +14544,18 @@
         "errors": [
           {
             "status": 400,
+            "code": "TOO_MANY_ITEMS",
+            "message": "… holds at most … items"
+          },
+          {
+            "status": 400,
             "code": "UNKNOWN_REFERENCE",
             "message": "Unknown field: …"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_SECTION",
+            "message": "Unknown section: …"
           },
           {
             "status": 404,
@@ -14124,13 +14564,15 @@
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r163",
+      "id": "r165",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/prerequisites",
       "module": "admin.research",
@@ -14141,7 +14583,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 359,
+      "line": 434,
       "section": "Papers (drafts until published)",
       "doc": "Replaces the paper's Learn first list, in order. Either `topics` (slugs, the Prototype 2 form) or `items` with a label, why it matters, a link to a learn item, quiz or reel, and whether AI suggested it (the app then shows a footnote).",
       "success": [
@@ -14324,7 +14766,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r164",
+      "id": "r166",
       "method": "POST",
       "url": "/v1/admin/papers/import",
       "module": "admin.research",
@@ -14335,7 +14777,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 408,
+      "line": 483,
       "section": "Papers (drafts until published)",
       "doc": "Adds a paper from its arXiv id or DOI as a draft with an empty title. The worker fills the metadata on its next round (about a minute); the team then writes the cards and publishes.",
       "success": [
@@ -14369,7 +14811,7 @@
         "apps/api/src/modules/admin/content.ts#slugToId",
         "apps/api/src/modules/research/research.service.ts#createPaperCompanions",
         "apps/api/src/db/search.ts#refreshPaperSearch",
-        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+        "apps/api/src/modules/admin/research.routes.ts#onePaper"
       ],
       "facts": {
         "tables": {
@@ -14379,7 +14821,19 @@
           "fields": [
             "read"
           ],
-          "paper_cards": [
+          "media_assets": [
+            "read"
+          ],
+          "paper_card_entries": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
             "read"
           ],
           "paper_metadata": [
@@ -14396,6 +14850,9 @@
           ],
           "papers": [
             "insert",
+            "read"
+          ],
+          "summary_sections": [
             "read"
           ],
           "users": [
@@ -14420,13 +14877,15 @@
           }
         ],
         "notifications": [],
-        "providers": []
+        "providers": [
+          "storage"
+        ]
       },
       "staticOnly": false,
       "runtimeOnly": false
     },
     {
-      "id": "r165",
+      "id": "r167",
       "method": "POST",
       "url": "/v1/admin/papers/:id/sync",
       "module": "admin.research",
@@ -14437,7 +14896,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 437,
+      "line": 512,
       "section": "Papers (drafts until published)",
       "doc": "Queues the paper for the worker's next ingestion round (metadata, citations, references).",
       "success": [
@@ -14502,7 +14961,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r166",
+      "id": "r168",
       "method": "GET",
       "url": "/v1/admin/papers/:id/cards",
       "module": "admin.research",
@@ -14513,7 +14972,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 461,
+      "line": 536,
       "section": "Paper Cards in English and Bangla (A2)",
       "doc": null,
       "success": [
@@ -14536,7 +14995,10 @@
           ]
         }
       },
-      "handlerCalls": [],
+      "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/research/cards.ts#listCardsForStaff"
+      ],
       "facts": {
         "tables": {
           "paper_cards": [
@@ -14552,7 +15014,13 @@
         "events": [],
         "searchSync": [],
         "audits": [],
-        "errors": [],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          }
+        ],
         "notifications": [],
         "providers": []
       },
@@ -14560,7 +15028,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r167",
+      "id": "r169",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/cards/:lang",
       "module": "admin.research",
@@ -14571,9 +15039,9 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 473,
+      "line": 542,
       "section": "Paper Cards in English and Bangla (A2)",
-      "doc": null,
+      "doc": "Writes a card's sections: each section sent replaces that section, the others stay.",
       "success": [
         200
       ],
@@ -14605,173 +15073,51 @@
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
-            "question": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 1000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "extra_questions": {
-              "maxItems": 19,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 1000
-              }
-            },
-            "problem": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 3000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "key_idea": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 3000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "data_source": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "method_steps": {
-              "default": [],
-              "maxItems": 30,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "findings": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 5000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "evaluation": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 5000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "figures": {
-              "maxItems": 20,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "url": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "format": "uri"
-                  },
-                  "caption": {
-                    "type": "string",
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "url"
-                ]
-              }
-            },
-            "takeaway": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "limitations": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 5000
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "glossary": {
-              "default": [],
-              "maxItems": 50,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "term": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
-                  },
-                  "definition": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "term",
-                  "definition"
-                ]
-              }
-            },
             "source": {
-              "default": "staff",
               "type": "string",
               "enum": [
                 "staff",
                 "ai"
               ]
+            },
+            "sections": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "enum": [
+                  "key_idea",
+                  "problem",
+                  "research_gap",
+                  "questions",
+                  "contributions",
+                  "method",
+                  "data",
+                  "findings",
+                  "evaluation",
+                  "limitations",
+                  "applications"
+                ]
+              },
+              "additionalProperties": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 3000
+                }
+              }
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "handlerCalls": [
         "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/research/cards.ts#writeCardSections",
         "apps/api/src/db/search.ts#refreshPaperSearch",
-        "apps/api/src/modules/admin/content.ts#syncSearch"
+        "apps/api/src/modules/admin/content.ts#syncSearch",
+        "apps/api/src/modules/research/cards.ts#listCardsForStaff"
       ],
       "facts": {
         "tables": {
@@ -14781,10 +15127,18 @@
           "outbox_events": [
             "insert"
           ],
-          "paper_cards": [
+          "paper_card_entries": [
+            "delete",
             "insert"
           ],
+          "paper_cards": [
+            "insert",
+            "read"
+          ],
           "papers": [
+            "read"
+          ],
+          "users": [
             "read"
           ]
         },
@@ -14799,6 +15153,16 @@
         ],
         "errors": [
           {
+            "status": 400,
+            "code": "TOO_MANY_ITEMS",
+            "message": "… holds at most … items"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_SECTION",
+            "message": "Unknown section: …"
+          },
+          {
             "status": 404,
             "code": "NOT_FOUND",
             "message": "Paper not found"
@@ -14811,7 +15175,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r168",
+      "id": "r170",
       "method": "DELETE",
       "url": "/v1/admin/papers/:id/cards/:lang",
       "module": "admin.research",
@@ -14822,7 +15186,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 500,
+      "line": 562,
       "section": "Paper Cards in English and Bangla (A2)",
       "doc": null,
       "success": [
@@ -14896,7 +15260,718 @@
       "runtimeOnly": false
     },
     {
-      "id": "r169",
+      "id": "r171",
+      "method": "GET",
+      "url": "/v1/admin/papers/:id/figures",
+      "module": "admin.research",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminResearchRoutes",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "line": 574,
+      "section": "Figures from the paper (migration 013)",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/admin/research.routes.ts#staffFigures"
+      ],
+      "facts": {
+        "tables": {
+          "media_assets": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
+            "read"
+          ],
+          "papers": [
+            "read"
+          ],
+          "summary_sections": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          }
+        ],
+        "notifications": [],
+        "providers": [
+          "storage"
+        ]
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r172",
+      "method": "POST",
+      "url": "/v1/admin/papers/:id/figures",
+      "module": "admin.research",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminResearchRoutes",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "line": 580,
+      "section": "Figures from the paper (migration 013)",
+      "doc": "Adds a figure at the end. The image is a finished upload with purpose \"paper_figure\".",
+      "success": [
+        201
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "media": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reuse_basis": {
+              "type": "string",
+              "enum": [
+                "open_licence",
+                "permission",
+                "demo_only"
+              ]
+            },
+            "sections": {
+              "default": [],
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "key_idea",
+                  "problem",
+                  "research_gap",
+                  "questions",
+                  "contributions",
+                  "method",
+                  "data",
+                  "findings",
+                  "evaluation",
+                  "limitations",
+                  "applications"
+                ]
+              }
+            },
+            "texts": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "object",
+                  "properties": {
+                    "caption": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "explanation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "caption"
+                  ]
+                },
+                "bn": {
+                  "type": "object",
+                  "properties": {
+                    "caption": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "explanation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "caption"
+                  ]
+                }
+              },
+              "required": [
+                "en"
+              ]
+            }
+          },
+          "required": [
+            "media",
+            "label",
+            "reuse_basis",
+            "texts"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/research.routes.ts#checkReuseBasis",
+        "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/research/cards.ts#figureMediaId",
+        "apps/api/src/modules/admin/research.routes.ts#writeFigureDetails",
+        "apps/api/src/modules/admin/research.routes.ts#staffFigures"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "media_assets": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "delete",
+            "insert",
+            "read"
+          ],
+          "paper_figure_texts": [
+            "delete",
+            "insert",
+            "read"
+          ],
+          "paper_figures": [
+            "insert",
+            "read"
+          ],
+          "papers": [
+            "read"
+          ],
+          "summary_sections": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "paper.figure_add"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "DEMO_ONLY",
+            "message": "demo_only figures are for development only"
+          },
+          {
+            "status": 400,
+            "code": "MEDIA_NOT_READY",
+            "message": "Wait until the image has finished processing"
+          },
+          {
+            "status": 400,
+            "code": "TOO_MANY_FIGURES",
+            "message": "A paper has at most … figures"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "media must be an upload with purpose \"paper_figure\""
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          },
+          {
+            "status": 409,
+            "code": "ALREADY_EXISTS",
+            "message": "This image is already a figure"
+          }
+        ],
+        "notifications": [],
+        "providers": [
+          "storage"
+        ]
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r173",
+      "method": "PATCH",
+      "url": "/v1/admin/papers/:id/figures/:figureId",
+      "module": "admin.research",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminResearchRoutes",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "line": 615,
+      "section": "Figures from the paper (migration 013)",
+      "doc": null,
+      "success": [
+        200
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "figureId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id",
+            "figureId"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reuse_basis": {
+              "type": "string",
+              "enum": [
+                "open_licence",
+                "permission",
+                "demo_only"
+              ]
+            },
+            "sections": {
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "key_idea",
+                  "problem",
+                  "research_gap",
+                  "questions",
+                  "contributions",
+                  "method",
+                  "data",
+                  "findings",
+                  "evaluation",
+                  "limitations",
+                  "applications"
+                ]
+              }
+            },
+            "texts": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "object",
+                  "properties": {
+                    "caption": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "explanation": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "caption"
+                  ]
+                },
+                "bn": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "caption": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "explanation": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 3000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "caption"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/research.routes.ts#checkReuseBasis",
+        "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/admin/research.routes.ts#figureOf",
+        "apps/api/src/modules/admin/research.routes.ts#writeFigureDetails",
+        "apps/api/src/modules/admin/research.routes.ts#staffFigures"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "media_assets": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "delete",
+            "insert",
+            "read"
+          ],
+          "paper_figure_texts": [
+            "delete",
+            "insert",
+            "read"
+          ],
+          "paper_figures": [
+            "read",
+            "update"
+          ],
+          "papers": [
+            "read"
+          ],
+          "summary_sections": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "paper.figure_update"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "DEMO_ONLY",
+            "message": "demo_only figures are for development only"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Figure not found"
+          }
+        ],
+        "notifications": [],
+        "providers": [
+          "storage"
+        ]
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r174",
+      "method": "PUT",
+      "url": "/v1/admin/papers/:id/figures/order",
+      "module": "admin.research",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminResearchRoutes",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "line": 633,
+      "section": "Figures from the paper (migration 013)",
+      "doc": "Puts the paper's figures in this order: every figure of the paper, each once.",
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "ids": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          "required": [
+            "ids"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#contentId"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "paper_figures": [
+            "read",
+            "update"
+          ],
+          "papers": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "paper.figure_order"
+        ],
+        "errors": [
+          {
+            "status": 400,
+            "code": "INVALID_ORDER",
+            "message": "Give every figure of this paper exactly once"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r175",
+      "method": "DELETE",
+      "url": "/v1/admin/papers/:id/figures/:figureId",
+      "module": "admin.research",
+      "access": "admin",
+      "guards": [
+        "authenticate",
+        "requireRole(admin)"
+      ],
+      "plugin": "adminResearchRoutes",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "line": 656,
+      "section": "Figures from the paper (migration 013)",
+      "doc": "Removes a figure and its image, and closes the gap in the order.",
+      "success": [
+        204
+      ],
+      "rateLimit": null,
+      "schema": {
+        "params": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "figureId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "id",
+            "figureId"
+          ]
+        }
+      },
+      "handlerCalls": [
+        "apps/api/src/modules/admin/content.ts#contentId",
+        "apps/api/src/modules/admin/research.routes.ts#figureOf",
+        "apps/api/src/worker/media.ts#processedPrefix"
+      ],
+      "facts": {
+        "tables": {
+          "audit_log": [
+            "insert"
+          ],
+          "media_assets": [
+            "delete"
+          ],
+          "paper_figures": [
+            "delete",
+            "read",
+            "update"
+          ],
+          "papers": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [
+          "paper.figure_delete"
+        ],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Paper not found"
+          },
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Figure not found"
+          }
+        ],
+        "notifications": [],
+        "providers": [
+          "storage"
+        ]
+      },
+      "staticOnly": false,
+      "runtimeOnly": false
+    },
+    {
+      "id": "r176",
       "method": "PUT",
       "url": "/v1/admin/paper-edges",
       "module": "admin.research",
@@ -14907,7 +15982,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 516,
+      "line": 681,
       "section": "Lineage edges curated by staff (A6)",
       "doc": "Sets the intent of a citation between two papers, creating the edge if the sources missed it. This is the only way an edge becomes `contrasting`; the worker never overwrites a staff edge's intent.",
       "success": [
@@ -14984,7 +16059,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r170",
+      "id": "r177",
       "method": "DELETE",
       "url": "/v1/admin/paper-edges",
       "module": "admin.research",
@@ -14995,7 +16070,7 @@
       ],
       "plugin": "adminResearchRoutes",
       "file": "apps/api/src/modules/admin/research.routes.ts",
-      "line": 533,
+      "line": 698,
       "section": "Lineage edges curated by staff (A6)",
       "doc": null,
       "success": [
@@ -15058,7 +16133,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r171",
+      "id": "r178",
       "method": "PUT",
       "url": "/v1/admin/papers/:id/status",
       "module": "admin.research",
@@ -15147,7 +16222,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r172",
+      "id": "r179",
       "method": "DELETE",
       "url": "/v1/admin/papers/:id",
       "module": "admin.research",
@@ -15219,7 +16294,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r173",
+      "id": "r180",
       "method": "GET",
       "url": "/v1/admin/users",
       "module": "admin.staff",
@@ -15287,7 +16362,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r174",
+      "id": "r181",
       "method": "PUT",
       "url": "/v1/admin/users/:id/status",
       "module": "admin.staff",
@@ -15390,7 +16465,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r175",
+      "id": "r182",
       "method": "PUT",
       "url": "/v1/admin/users/:id/role",
       "module": "admin.staff",
@@ -15476,7 +16551,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r176",
+      "id": "r183",
       "method": "GET",
       "url": "/v1/admin/audit-log",
       "module": "admin.staff",
@@ -15542,7 +16617,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r177",
+      "id": "r184",
       "method": "GET",
       "url": "/v1/admin/xp/rules",
       "module": "admin.xp",
@@ -15581,7 +16656,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r178",
+      "id": "r185",
       "method": "PATCH",
       "url": "/v1/admin/xp/rules/:code",
       "module": "admin.xp",
@@ -15615,7 +16690,8 @@
                 "practice.first_correct",
                 "quiz.completed",
                 "quiz.perfect",
-                "staff.grant"
+                "staff.grant",
+                "course_exam.passed"
               ]
             }
           },
@@ -15692,7 +16768,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r179",
+      "id": "r186",
       "method": "GET",
       "url": "/v1/admin/titles",
       "module": "admin.xp",
@@ -15734,7 +16810,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r180",
+      "id": "r187",
       "method": "POST",
       "url": "/v1/admin/titles",
       "module": "admin.xp",
@@ -15843,7 +16919,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r181",
+      "id": "r188",
       "method": "PATCH",
       "url": "/v1/admin/titles/:slug",
       "module": "admin.xp",
@@ -15950,7 +17026,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r182",
+      "id": "r189",
       "method": "POST",
       "url": "/v1/admin/users/:id/xp",
       "module": "admin.xp",
@@ -16072,7 +17148,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r183",
+      "id": "r190",
       "method": "PUT",
       "url": "/v1/admin/users/:id/titles/:slug",
       "module": "admin.xp",
@@ -16168,7 +17244,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r184",
+      "id": "r191",
       "method": "DELETE",
       "url": "/v1/admin/users/:id/titles/:slug",
       "module": "admin.xp",
@@ -16267,7 +17343,7 @@
       "runtimeOnly": false
     },
     {
-      "id": "r185",
+      "id": "r192",
       "method": "GET",
       "url": "/media/public/*",
       "module": "storage",
@@ -16319,7 +17395,7 @@
       "id": "apps/api/src/db/search.ts#col",
       "file": "apps/api/src/db/search.ts",
       "name": "col",
-      "line": 10,
+      "line": 33,
       "doc": null,
       "calls": [],
       "own": {
@@ -16336,7 +17412,7 @@
       "id": "apps/api/src/db/search.ts#containsPattern",
       "file": "apps/api/src/db/search.ts",
       "name": "containsPattern",
-      "line": 58,
+      "line": 81,
       "doc": "`%q%` for ILIKE, with q's own wildcards escaped.",
       "calls": [
         "apps/api/src/db/search.ts#escapeLike"
@@ -16355,7 +17431,7 @@
       "id": "apps/api/src/db/search.ts#escapeLike",
       "file": "apps/api/src/db/search.ts",
       "name": "escapeLike",
-      "line": 55,
+      "line": 78,
       "doc": null,
       "calls": [],
       "own": {
@@ -16372,7 +17448,7 @@
       "id": "apps/api/src/db/search.ts#fuzzy",
       "file": "apps/api/src/db/search.ts",
       "name": "fuzzy",
-      "line": 46,
+      "line": 69,
       "doc": "Typo-tolerant match on a trigram-indexed column (users.username, topics.name): similar words via pg_trgm's `%`, or a plain substring.",
       "calls": [
         "apps/api/src/db/search.ts#col",
@@ -16392,9 +17468,11 @@
       "id": "apps/api/src/db/search.ts#paperQuery",
       "file": "apps/api/src/db/search.ts",
       "name": "paperQuery",
-      "line": 13,
+      "line": 36,
       "doc": "A paper query in both languages: English stemming, or the 'bangla' configuration (migration 005).",
-      "calls": [],
+      "calls": [
+        "apps/api/src/db/search.ts#withPrefix"
+      ],
       "own": {
         "tables": {},
         "events": [],
@@ -16409,7 +17487,7 @@
       "id": "apps/api/src/db/search.ts#paperRank",
       "file": "apps/api/src/db/search.ts",
       "name": "paperRank",
-      "line": 31,
+      "line": 54,
       "doc": "Relevance of a paper for `q`, for ordering search results.",
       "calls": [
         "apps/api/src/db/search.ts#col",
@@ -16426,10 +17504,27 @@
       }
     },
     {
+      "id": "apps/api/src/db/search.ts#prefixQueryText",
+      "file": "apps/api/src/db/search.ts",
+      "name": "prefixQueryText",
+      "line": 17,
+      "doc": "The words of `q` as tsquery text, all required, the last one as a prefix: \"atten\" finds \"attention\", so searching for what is still half typed (the app's \"Search for …\" row, a suggestion's own text) finds what the suggestions showed. Null when it would add nothing or fight the search syntax: a quoted phrase, an \"or\", a \"-word\" exclusion, or a last word under 3 characters (too short to be a useful prefix). Only letters, marks and digits get through, so no tsquery operator can come from the user.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/db/search.ts#refreshPaperSearch",
       "file": "apps/api/src/db/search.ts",
       "name": "refreshPaperSearch",
-      "line": 38,
+      "line": 61,
       "doc": "Rebuilds a paper's search document. Call it in the same transaction as any change to the paper's title, authors or main idea, or to its Paper Cards. The expression lives in one SQL function (refresh_paper_search, migration 005), so the backfill and the app can't disagree.",
       "calls": [],
       "own": {
@@ -16446,7 +17541,7 @@
       "id": "apps/api/src/db/search.ts#similarity",
       "file": "apps/api/src/db/search.ts",
       "name": "similarity",
-      "line": 51,
+      "line": 74,
       "doc": null,
       "calls": [
         "apps/api/src/db/search.ts#col"
@@ -16465,10 +17560,29 @@
       "id": "apps/api/src/db/search.ts#startsWithPattern",
       "file": "apps/api/src/db/search.ts",
       "name": "startsWithPattern",
-      "line": 61,
+      "line": 84,
       "doc": "`q%` for ILIKE: starts with q.",
       "calls": [
         "apps/api/src/db/search.ts#escapeLike"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/db/search.ts#withPrefix",
+      "file": "apps/api/src/db/search.ts",
+      "name": "withPrefix",
+      "line": 26,
+      "doc": "websearch syntax as typed, or, when it adds anything, the same words with the last as a prefix.",
+      "calls": [
+        "apps/api/src/db/search.ts#prefixQueryText"
       ],
       "own": {
         "tables": {},
@@ -17210,7 +18324,7 @@
       "id": "apps/api/src/modules/admin/learn.routes.ts#selectCourses",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "selectCourses",
-      "line": 179,
+      "line": 188,
       "doc": "----- Courses (drafts until published) -----",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#fieldRef"
@@ -17236,10 +18350,29 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/learn.routes.ts#selectItem",
+      "file": "apps/api/src/modules/admin/learn.routes.ts",
+      "name": "selectItem",
+      "line": 129,
+      "doc": "The single item adds `html` for editing; lists leave it out.",
+      "calls": [
+        "apps/api/src/modules/admin/learn.routes.ts#selectItems"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/learn.routes.ts#selectItems",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "selectItems",
-      "line": 98,
+      "line": 101,
       "doc": "----- Learn items (drafts until published) -----",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef"
@@ -17268,7 +18401,7 @@
       "id": "apps/api/src/modules/admin/learn.routes.ts#selectTopic",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "selectTopic",
-      "line": 42,
+      "line": 45,
       "doc": null,
       "calls": [],
       "own": {
@@ -17292,7 +18425,7 @@
       "id": "apps/api/src/modules/admin/learn.routes.ts#toItem",
       "file": "apps/api/src/modules/admin/learn.routes.ts",
       "name": "toItem",
-      "line": 117,
+      "line": 120,
       "doc": null,
       "calls": [
         "apps/api/src/modules/media/media.service.ts#withMediaView"
@@ -17367,10 +18500,65 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/practice.routes.ts#examCourseId",
+      "file": "apps/api/src/modules/admin/practice.routes.ts",
+      "name": "examCourseId",
+      "line": 48,
+      "doc": "The internal id of one of our courses (an outside course has no steps to examine); undefined and null pass through.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "courses": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "EXTERNAL_COURSE",
+            "message": "An outside course has no exam"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "Unknown course: …"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/practice.routes.ts#examHasNoTopic",
+      "file": "apps/api/src/modules/admin/practice.routes.ts",
+      "name": "examHasNoTopic",
+      "line": 45,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "EXAM_WITH_TOPIC",
+            "message": "A course exam has no topic: give either topic or course"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/practice.routes.ts#selectQuestions",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
       "name": "selectQuestions",
-      "line": 37,
+      "line": 57,
       "doc": "Staff view of questions: includes answers, explanations and status.",
       "calls": [],
       "own": {
@@ -17394,13 +18582,16 @@
       "id": "apps/api/src/modules/admin/practice.routes.ts#selectQuizzes",
       "file": "apps/api/src/modules/admin/practice.routes.ts",
       "name": "selectQuizzes",
-      "line": 43,
+      "line": 63,
       "doc": null,
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef"
       ],
       "own": {
         "tables": {
+          "courses": [
+            "read"
+          ],
           "quizzes": [
             "read"
           ],
@@ -17417,10 +18608,60 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/research.routes.ts#checkReuseBasis",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "checkReuseBasis",
+      "line": 242,
+      "doc": "Refuses figures kept for development only once the API runs in production.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "DEMO_ONLY",
+            "message": "demo_only figures are for development only"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/research.routes.ts#figureOf",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "figureOf",
+      "line": 272,
+      "doc": "A figure of this paper by public id; 404 when it belongs to another paper or none.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "paper_figures": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 404,
+            "code": "NOT_FOUND",
+            "message": "Figure not found"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/research.routes.ts#linkTarget",
       "file": "apps/api/src/modules/admin/research.routes.ts",
       "name": "linkTarget",
-      "line": 214,
+      "line": 287,
       "doc": "The internal id of a learn item, quiz or live reel that a prerequisite links to, as the matching column.",
       "calls": [],
       "own": {
@@ -17444,10 +18685,47 @@
       }
     },
     {
+      "id": "apps/api/src/modules/admin/research.routes.ts#onePaper",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "onePaper",
+      "line": 227,
+      "doc": "A paper with the Prototype 2 `figures` key, as every staff paper response has it.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#withLegacyFigures",
+        "apps/api/src/modules/admin/research.routes.ts#selectPapers"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/research.routes.ts#paragraph",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "paragraph",
+      "line": 206,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/admin/research.routes.ts#selectPapers",
       "file": "apps/api/src/modules/admin/research.routes.ts",
       "name": "selectPapers",
-      "line": 138,
+      "line": 158,
       "doc": "Staff view of papers: every status, with who changed them last. Same response shape as before migration 006. Left joins on the companions, so a paper that somehow lacks them still shows here.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#summaryFromEnglishCard"
@@ -17455,9 +18733,6 @@
       "own": {
         "tables": {
           "fields": [
-            "read"
-          ],
-          "paper_cards": [
             "read"
           ],
           "paper_metadata": [
@@ -17488,11 +18763,58 @@
       "id": "apps/api/src/modules/admin/research.routes.ts#splitPaperBody",
       "file": "apps/api/src/modules/admin/research.routes.ts",
       "name": "splitPaperBody",
-      "line": 185,
-      "doc": "Splits a paper body by where each field is stored: the papers row, paper_metadata (doi, arxiv_id) and the English Paper Card (the Prototype 2 summary). Fields left out stay undefined, which Kysely skips, so a PATCH changes only what was sent.",
-      "calls": [],
+      "line": 204,
+      "doc": "Splits a paper body by where each field is stored: the papers row, paper_metadata (doi, arxiv_id) and the English Paper Card's sections (the Prototype 2 summary). Fields left out stay undefined, so a PATCH changes only what was sent.",
+      "calls": [
+        "apps/api/src/modules/admin/research.routes.ts#paragraph"
+      ],
       "own": {
         "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/research.routes.ts#staffFigures",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "staffFigures",
+      "line": 233,
+      "doc": "A paper's figures as staff see them: every reuse basis, the text in each language.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#listFigures"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/admin/research.routes.ts#writeFigureDetails",
+      "file": "apps/api/src/modules/admin/research.routes.ts",
+      "name": "writeFigureDetails",
+      "line": 249,
+      "doc": "Writes a figure's sections and texts, replacing what was sent. A null text removes that language.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "paper_figure_sections": [
+            "delete",
+            "insert"
+          ],
+          "paper_figure_texts": [
+            "delete",
+            "insert"
+          ]
+        },
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -17505,15 +18827,13 @@
       "id": "apps/api/src/modules/admin/research.routes.ts#writeSummaryToCard",
       "file": "apps/api/src/modules/admin/research.routes.ts",
       "name": "writeSummaryToCard",
-      "line": 202,
+      "line": 220,
       "doc": "Writes summary fields from a paper body to the English card, creating it if needed.",
-      "calls": [],
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#writeCardSections"
+      ],
       "own": {
-        "tables": {
-          "paper_cards": [
-            "insert"
-          ]
-        },
+        "tables": {},
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -18494,7 +19814,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#completeExternalCourse",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "completeExternalCourse",
-      "line": 243,
+      "line": 244,
       "doc": "\"I finished this\": a free outside course has no steps, so the viewer marks it done. Stored in course_progress (position 0), so it shows in their courses, and pays XP once.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -18532,7 +19852,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#completeLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "completeLearnItem",
-      "line": 295,
+      "line": 296,
       "doc": "Marks a published lesson or note as completed, wherever it was opened. Pays XP the first time ever.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -18582,7 +19902,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#getCourse",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "getCourse",
-      "line": 179,
+      "line": 180,
       "doc": "A course with its published learn items in step order.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectCourses",
@@ -18617,7 +19937,7 @@
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "getLearnItem",
       "line": 117,
-      "doc": "One learn item, with `completed_by_me`: whether the viewer marked it done or reached it in a course, so the lesson screen opens in the right state. Lists leave it out: they are the same for every viewer.",
+      "doc": "One learn item, with `completed_by_me`: whether the viewer marked it done or reached it in a course, so the lesson screen opens in the right state. Lists leave it out: they are the same for every viewer. `html` (an interactive or diagram item's page, up to 200 KB) also comes only here.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectLearnItems",
         "apps/api/src/modules/learn/learn.service.ts#toLearnItem"
@@ -18693,7 +20013,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#listCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listCourses",
-      "line": 167,
+      "line": 168,
       "doc": "Published courses, optionally one learn area's.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectCourses",
@@ -18735,7 +20055,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#listMyCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "listMyCourses",
-      "line": 173,
+      "line": 174,
       "doc": "Courses the viewer has started, most recent first: \"continue where you left off\".",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#selectCourses",
@@ -18774,7 +20094,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#markTopicKnown",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "markTopicKnown",
-      "line": 281,
+      "line": 282,
       "doc": "\"I already know this\": the topic counts as done in every paper's Learn first list.",
       "calls": [],
       "own": {
@@ -18804,7 +20124,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#saveProgress",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "saveProgress",
-      "line": 197,
+      "line": 198,
       "doc": "Records the step the viewer reached. Reaching the last step marks the course completed. Pays XP for each lesson reached, for getting halfway (courses of 2 steps or more) and for finishing, each once ever.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#getCourse",
@@ -18848,7 +20168,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#selectCourses",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "selectCourses",
-      "line": 139,
+      "line": 140,
       "doc": "Published courses (ours and external cards), with the viewer's progress.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -18980,7 +20300,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#uncompleteExternalCourse",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "uncompleteExternalCourse",
-      "line": 269,
+      "line": 270,
       "doc": "Undoes \"I finished this\". The XP stays, and finishing it again pays nothing more.",
       "calls": [],
       "own": {
@@ -19015,7 +20335,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#uncompleteLearnItem",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "uncompleteLearnItem",
-      "line": 312,
+      "line": 313,
       "doc": "Undoes a completion. The XP stays, and completing it again pays nothing more.",
       "calls": [],
       "own": {
@@ -19039,7 +20359,7 @@
       "id": "apps/api/src/modules/learn/learn.service.ts#unmarkTopicKnown",
       "file": "apps/api/src/modules/learn/learn.service.ts",
       "name": "unmarkTopicKnown",
-      "line": 286,
+      "line": 287,
       "doc": null,
       "calls": [],
       "own": {
@@ -19873,14 +21193,52 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#answerFormat",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "answerFormat",
+      "line": 31,
+      "doc": "How the app asks for the answer of question `q`, without giving it away: null for multiple choice, 'number' when the stored short answer is a plain number (a number keyboard), else 'text'.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#bestRun",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "bestRun",
+      "line": 436,
+      "doc": "The viewer's finished runs (alias `a`), best first.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "quiz_attempts": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#checkAnswer",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "checkAnswer",
-      "line": 36,
-      "doc": "Checks an answer and records the attempt for the user's practice history. With `quizAttemptPublicId` the answer belongs to that quiz run (the caller's, still open, and the question must be in its quiz), once per question. Pays XP for answering (capped per day) and for the first right answer to each question.",
+      "line": 249,
+      "doc": "Checks an answer and records the attempt for the user's practice history. With `quizAttemptPublicId` the answer belongs to that quiz run (the caller's, still open and within its deadline, and the question must be in its quiz), once per question. Pays XP for answering (capped per day) and for the first right answer to each question.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
-        "apps/api/src/modules/practice/practice.service.ts#normalize",
+        "apps/api/src/modules/practice/practice.service.ts#isRightAnswer",
         "apps/api/src/db/errors.ts#isPgError",
         "apps/api/src/modules/xp/xp.service.ts#awardXp"
       ],
@@ -19927,8 +21285,61 @@
             "status": 409,
             "code": "QUIZ_ATTEMPT_FINISHED",
             "message": "This quiz run is already finished"
+          },
+          {
+            "status": 409,
+            "code": "QUIZ_TIME_UP",
+            "message": "Time is up for this run"
           }
         ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#countQuestions",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "countQuestions",
+      "line": 151,
+      "doc": null,
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#questionPool"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#courseTopics",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "courseTopics",
+      "line": 119,
+      "doc": "Topics of the published lessons of a published course. An unknown course has none.",
+      "calls": [
+        "apps/api/src/db/visibility.ts#isPublished"
+      ],
+      "own": {
+        "tables": {
+          "course_items": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
         "notifications": [],
         "providers": []
       }
@@ -19937,8 +21348,8 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#finishQuizAttempt",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "finishQuizAttempt",
-      "line": 238,
-      "doc": "Finishes the caller's run and scores it against the quiz's published questions: unanswered questions count as wrong. Pays quiz.completed when every question was answered and quiz.perfect when all were right, each once per quiz. Finishing again returns the same result and pays nothing.",
+      "line": 579,
+      "doc": "Finishes the caller's run and scores it against the quiz's published questions: unanswered questions count as wrong, and the run passes at the quiz's pass mark. Pays quiz.completed when every question was answered and quiz.perfect when all were right, each once per quiz, and course_exam.passed for passing a course exam, once per exam. Finishing again (also after the deadline) returns the same result and pays nothing.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
         "apps/api/src/modules/xp/xp.service.ts#awardXp"
@@ -19977,20 +21388,56 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#getCourseExam",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "getCourseExam",
+      "line": 538,
+      "doc": "A published course's live published exam with questions, as in the quiz list, or null when it has none.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#getModes",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "getModes",
+      "line": 184,
+      "doc": "What the Practice tab can offer the viewer now: their recently studied topics and how many questions they hold, and how many questions they last got wrong. `field` narrows both.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#recentTopics",
+        "apps/api/src/modules/practice/practice.service.ts#countQuestions"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#getQuiz",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getQuiz",
-      "line": 194,
-      "doc": "A quiz with its questions in order, and the viewer's best finished run (`my_best`, or null).",
+      "line": 526,
+      "doc": "A quiz or exam with its questions in order.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
         "apps/api/src/modules/practice/practice.service.ts#selectQuestions"
       ],
       "own": {
         "tables": {
-          "quiz_attempts": [
-            "read"
-          ],
           "quiz_questions": [
             "read"
           ],
@@ -20016,8 +21463,8 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#getStats",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "getStats",
-      "line": 108,
-      "doc": "Accuracy per topic and overall, and the streak of consecutive days with practice.",
+      "line": 358,
+      "doc": "Accuracy per topic and overall, the last 7 days' answers, and the streak of consecutive days with practice.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#streakDays"
       ],
@@ -20042,11 +21489,51 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#isRightAnswer",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "isRightAnswer",
+      "line": 317,
+      "doc": "Answers match regardless of case and extra spaces. A short answer that is a plain number also matches with either decimal separator (\"3,5\" = \"3.5\"), since a number keyboard types the device's. Still compared as text, so \"1\" never matches \"1,000\" and \"0.50\" doesn't match \"0.5\".",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#normalize"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#latestAnswers",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "latestAnswers",
+      "line": 108,
+      "doc": "The viewer's latest answer to each question they have answered.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "question_attempts": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#listHistory",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listHistory",
-      "line": 97,
-      "doc": null,
+      "line": 337,
+      "doc": "The caller's answers, newest first, optionally only the right or the wrong ones. Each carries the question's answer and explanation: the caller has already answered it.",
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef",
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -20075,7 +21562,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listMyQuizAttempts",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listMyQuizAttempts",
-      "line": 299,
+      "line": 650,
       "doc": "The caller's finished quiz runs, newest first; optionally one quiz's.",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -20098,14 +21585,48 @@
       }
     },
     {
+      "id": "apps/api/src/modules/practice/practice.service.ts#listPracticeTopics",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "listPracticeTopics",
+      "line": 200,
+      "doc": "Concepts to practise: every topic with published questions, by name, with how many and the viewer's answers to that topic's questions (all time, as in getStats). Optionally one learn area's.",
+      "calls": [
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/learn/learn.service.ts#inArea"
+      ],
+      "own": {
+        "tables": {
+          "fields": [
+            "read"
+          ],
+          "question_attempts": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/practice/practice.service.ts#listQuestions",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listQuestions",
-      "line": 21,
-      "doc": "Random questions from one topic or one learn area, or from all for \"Random\".",
+      "line": 162,
+      "doc": "Questions for a Practice session. Random, except: `ids` keeps the given order (and returns up to PRACTICE_IDS_MAX, whatever `limit` says); mode 'mistakes' puts the latest wrong answer first.",
       "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#recentTopics",
         "apps/api/src/modules/practice/practice.service.ts#selectQuestions",
-        "apps/api/src/modules/learn/learn.service.ts#inArea"
+        "apps/api/src/modules/practice/practice.service.ts#questionPool"
       ],
       "own": {
         "tables": {},
@@ -20121,15 +21642,18 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#listQuizzes",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "listQuizzes",
-      "line": 186,
-      "doc": null,
+      "line": 511,
+      "doc": "Published quizzes and exams with questions, newest first, filtered (filters combine with AND).",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
-        "apps/api/src/modules/learn/learn.service.ts#inArea",
         "apps/api/src/lib/pagination.ts#fetchPage"
       ],
       "own": {
-        "tables": {},
+        "tables": {
+          "fields": [
+            "read"
+          ]
+        },
         "events": [],
         "searchSync": [],
         "audits": [],
@@ -20142,7 +21666,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#localDay",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "localDay",
-      "line": 157,
+      "line": 416,
       "doc": null,
       "calls": [],
       "own": {
@@ -20159,24 +21683,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#normalize",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "normalize",
-      "line": 93,
-      "doc": "Short answers match regardless of case and extra spaces.",
-      "calls": [],
-      "own": {
-        "tables": {},
-        "events": [],
-        "searchSync": [],
-        "audits": [],
-        "errors": [],
-        "notifications": [],
-        "providers": []
-      }
-    },
-    {
-      "id": "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
-      "file": "apps/api/src/modules/practice/practice.service.ts",
-      "name": "quizAttemptView",
-      "line": 286,
+      "line": 329,
       "doc": null,
       "calls": [],
       "own": {
@@ -20190,14 +21697,13 @@
       }
     },
     {
-      "id": "apps/api/src/modules/practice/practice.service.ts#selectQuestions",
+      "id": "apps/api/src/modules/practice/practice.service.ts#publishedQuestions",
       "file": "apps/api/src/modules/practice/practice.service.ts",
-      "name": "selectQuestions",
-      "line": 12,
-      "doc": "Published questions as the app shows them: never with the answer or explanation.",
+      "name": "publishedQuestions",
+      "line": 36,
+      "doc": "Published questions with their topic `t`, before choosing columns.",
       "calls": [
-        "apps/api/src/db/visibility.ts#isPublished",
-        "apps/api/src/modules/learn/learn.service.ts#topicRef"
+        "apps/api/src/db/visibility.ts#isPublished"
       ],
       "own": {
         "tables": {
@@ -20217,17 +21723,128 @@
       }
     },
     {
-      "id": "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
+      "id": "apps/api/src/modules/practice/practice.service.ts#questionPool",
       "file": "apps/api/src/modules/practice/practice.service.ts",
-      "name": "selectQuizzes",
-      "line": 166,
-      "doc": null,
+      "name": "questionPool",
+      "line": 137,
+      "doc": "The published questions a Practice filter picks (filters combine with AND). GET /practice/questions lists them and GET /me/practice/modes counts them, so a mode never offers questions it then doesn't serve. Mode 'recent' needs `recent`, recentTopics() for the same field; mode 'mistakes' joins `last`, the viewer's latest answer, which must be wrong.",
       "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#publishedQuestions",
+        "apps/api/src/modules/learn/learn.service.ts#inArea",
+        "apps/api/src/modules/practice/practice.service.ts#courseTopics",
+        "apps/api/src/modules/practice/practice.service.ts#latestAnswers"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#quizAttemptView",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "quizAttemptView",
+      "line": 635,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#recentTopics",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "recentTopics",
+      "line": 71,
+      "doc": "The viewer's recently studied topics that have published questions, most recent first, at most PRACTICE_RECENT_TOPICS, optionally one learn area's. Studied in the last PRACTICE_RECENT_DAYS days: a lesson marked done (at its completion time), or a lesson reached in a course (at the course's last progress update, a later step counting as more recent than an earlier one).",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#since",
         "apps/api/src/db/visibility.ts#isPublished",
-        "apps/api/src/modules/learn/learn.service.ts#topicRef"
+        "apps/api/src/modules/learn/learn.service.ts#topicRef",
+        "apps/api/src/modules/learn/learn.service.ts#inArea"
       ],
       "own": {
         "tables": {
+          "course_items": [
+            "read"
+          ],
+          "course_progress": [
+            "read"
+          ],
+          "learn_item_completions": [
+            "read"
+          ],
+          "learn_items": [
+            "read"
+          ],
+          "questions": [
+            "read"
+          ],
+          "topics": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#selectQuestions",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "selectQuestions",
+      "line": 41,
+      "doc": "Published questions as the app shows them: never with the answer or explanation.",
+      "calls": [
+        "apps/api/src/modules/practice/practice.service.ts#publishedQuestions",
+        "apps/api/src/modules/learn/learn.service.ts#topicRef",
+        "apps/api/src/modules/practice/practice.service.ts#answerFormat"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#selectQuizzes",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "selectQuizzes",
+      "line": 451,
+      "doc": "Published quizzes the viewer can take, as the app shows them: concept quizzes (topic `t`), and course exams (course `c`) while their course is published too. Each carries its kind, pass mark, time limit, published question count and the viewer's best finished run (`my_best`, or null).",
+      "calls": [
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/learn/learn.service.ts#topicRef",
+        "apps/api/src/modules/practice/practice.service.ts#bestRun"
+      ],
+      "own": {
+        "tables": {
+          "course_progress": [
+            "read"
+          ],
+          "courses": [
+            "read"
+          ],
+          "fields": [
+            "read"
+          ],
           "questions": [
             "read"
           ],
@@ -20253,7 +21870,24 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#shiftDay",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "shiftDay",
-      "line": 158,
+      "line": 417,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/practice/practice.service.ts#since",
+      "file": "apps/api/src/modules/practice/practice.service.ts",
+      "name": "since",
+      "line": 72,
       "doc": null,
       "calls": [],
       "own": {
@@ -20270,8 +21904,8 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#startQuizAttempt",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "startQuizAttempt",
-      "line": 222,
-      "doc": "Starts a run of a published quiz with at least one published question. Answers then go to POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.",
+      "line": 549,
+      "doc": "Starts a run of a published quiz with at least one published question. A timed quiz fixes the run's deadline now. Answers then go to POST /practice/questions/:id/answer with this run's id, and the run ends with finishQuizAttempt.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#selectQuizzes"
       ],
@@ -20304,7 +21938,7 @@
       "id": "apps/api/src/modules/practice/practice.service.ts#streakDays",
       "file": "apps/api/src/modules/practice/practice.service.ts",
       "name": "streakDays",
-      "line": 136,
+      "line": 395,
       "doc": "Consecutive local days (APP_TIMEZONE) with at least one answer, ending today or yesterday.",
       "calls": [
         "apps/api/src/modules/practice/practice.service.ts#localDay",
@@ -20391,10 +22025,323 @@
       }
     },
     {
+      "id": "apps/api/src/modules/research/cards.ts#cardsJson",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "cardsJson",
+      "line": 60,
+      "doc": "Every card of a paper, keyed by language: { en: { source, updated_at, sections }, bn: … }.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#ref"
+      ],
+      "own": {
+        "tables": {
+          "paper_cards": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#demoFiguresAllowed",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "demoFiguresAllowed",
+      "line": 151,
+      "doc": "Whether figures kept for development only ('demo_only') may be served. Never in production.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#figureIn",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "figureIn",
+      "line": 203,
+      "doc": "A figure in one language: that language's text, else English, else the label.",
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#figureMediaId",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "figureMediaId",
+      "line": 237,
+      "doc": "The internal id of a figure image: a 'paper_figure' upload that finished processing. Anything else is a 400 (and the database's composite foreign key refuses other purposes anyway).",
+      "calls": [],
+      "own": {
+        "tables": {
+          "media_assets": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "MEDIA_NOT_READY",
+            "message": "Wait until the image has finished processing"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_REFERENCE",
+            "message": "media must be an upload with purpose \"paper_figure\""
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#headlineQuestion",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "headlineQuestion",
+      "line": 43,
+      "doc": "The card's headline question (item 1 of 'questions'), which lists and search show. A primary-key lookup.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#ref"
+      ],
+      "own": {
+        "tables": {
+          "paper_card_entries": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#legacyFigures",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "legacyFigures",
+      "line": 221,
+      "doc": "The Prototype 2 `figures` key: [{ url, caption }], with English captions.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#figureIn"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#listCardsForStaff",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "listCardsForStaff",
+      "line": 66,
+      "doc": "A paper's cards as staff see them, with who changed each last.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "paper_cards": [
+            "read"
+          ],
+          "users": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#listFigures",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "listFigures",
+      "line": 157,
+      "doc": "The figures of the given papers (by public id), in order, ready images only. 'demo_only' figures are left out in production. One query.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#demoFiguresAllowed",
+        "apps/api/src/modules/media/media.service.ts#mediaView"
+      ],
+      "own": {
+        "tables": {
+          "media_assets": [
+            "read"
+          ],
+          "paper_figure_sections": [
+            "read"
+          ],
+          "paper_figure_texts": [
+            "read"
+          ],
+          "paper_figures": [
+            "read"
+          ],
+          "papers": [
+            "read"
+          ],
+          "summary_sections": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#ref",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "ref",
+      "line": 30,
+      "doc": null,
+      "calls": [],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#sectionItems",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "sectionItems",
+      "line": 33,
+      "doc": "The items of one section of a card, in order; `{}` when there are none. `paperId` is a column such as 'p.id'.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#ref"
+      ],
+      "own": {
+        "tables": {
+          "paper_card_entries": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#sectionText",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "sectionText",
+      "line": 38,
+      "doc": "A text section's paragraphs joined with a blank line; null when there are none.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#ref"
+      ],
+      "own": {
+        "tables": {
+          "paper_card_entries": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#withLegacyFigures",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "withLegacyFigures",
+      "line": 228,
+      "doc": "Adds the Prototype 2 `figures` key to rows whose `id` is the paper's public id. One query.",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#listFigures",
+        "apps/api/src/modules/research/cards.ts#legacyFigures"
+      ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/modules/research/cards.ts#writeCardSections",
+      "file": "apps/api/src/modules/research/cards.ts",
+      "name": "writeCardSections",
+      "line": 81,
+      "doc": "Writes a card: creates its header if needed, then replaces each section that was sent (an empty array clears it). Sections not sent stay as they are. Items are trimmed and empty ones dropped. The caller refreshes the paper's search document and writes the audit entry.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "paper_card_entries": [
+            "delete",
+            "insert"
+          ],
+          "paper_cards": [
+            "insert"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [
+          {
+            "status": 400,
+            "code": "TOO_MANY_ITEMS",
+            "message": "… holds at most … items"
+          },
+          {
+            "status": 400,
+            "code": "UNKNOWN_SECTION",
+            "message": "Unknown section: …"
+          }
+        ],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/research/research.service.ts#createPaperCompanions",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "createPaperCompanions",
-      "line": 27,
+      "line": 29,
       "doc": "Creates a paper's three one-to-one companion rows (migration 006). Call it in the transaction that inserts the paper: lists and the ingestion queue join them, so a paper without them would not be listed or synced. `ids` are the identifiers known up front (an import, or staff input).",
       "calls": [],
       "own": {
@@ -20421,7 +22368,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#deleteResearchOutput",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "deleteResearchOutput",
-      "line": 484,
+      "line": 482,
       "doc": null,
       "calls": [],
       "own": {
@@ -20448,7 +22395,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getLearnFirst",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getLearnFirst",
-      "line": 173,
+      "line": 171,
       "doc": "Learn first: the paper's prerequisite concepts in order. Each has a label, why it matters, and a typed link to our own lesson, note, quiz or reel. `done` is computed: the linked lesson or note is completed, every question of the linked quiz has been answered, or the user said \"I already know this\". The Prototype 2 shape (each topic with all its learn items) is kept alongside.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId",
@@ -20508,7 +22455,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getLineage",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getLineage",
-      "line": 308,
+      "line": 306,
       "doc": "A6, lineage: the published papers this one builds on (it cites them) and the notable ones that built on it (they cite it), influential citations first, then most cited. Each carries the citation intent; `contrasting` (\"this later paper disputes this result\") is set by staff.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId",
@@ -20532,7 +22479,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getMyReadingStats",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getMyReadingStats",
-      "line": 449,
+      "line": 447,
       "doc": null,
       "calls": [
         "apps/api/src/modules/research/research.service.ts#readingCounts"
@@ -20551,17 +22498,18 @@
       "id": "apps/api/src/modules/research/research.service.ts#getPaper",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getPaper",
-      "line": 132,
-      "doc": "The paper screen: the Prototype 2 structured summary (same keys as before, now read from the English card), the Paper Card in each language it exists in, scholarly metadata, the links to open the original (A10; we never host a PDF) and the viewer's own reading pass with their private note.",
+      "line": 130,
+      "doc": "The paper screen: the Prototype 2 structured summary (same keys as before, now read from the English card), the Paper Card in each language it exists in, each with its sections and the paper's figures in that language, scholarly metadata, the links to open the original (A10; we never host a PDF) and the viewer's own reading pass with their private note. Two queries.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#selectPaperCards",
-        "apps/api/src/modules/research/research.service.ts#summaryFromEnglishCard"
+        "apps/api/src/modules/research/research.service.ts#summaryFromEnglishCard",
+        "apps/api/src/modules/research/cards.ts#cardsJson",
+        "apps/api/src/modules/research/cards.ts#listFigures",
+        "apps/api/src/modules/research/cards.ts#figureIn",
+        "apps/api/src/modules/research/cards.ts#legacyFigures"
       ],
       "own": {
         "tables": {
-          "paper_cards": [
-            "read"
-          ],
           "reading_passes": [
             "read"
           ]
@@ -20584,7 +22532,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getReadingTracker",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getReadingTracker",
-      "line": 515,
+      "line": 513,
       "doc": "A user's tracker for their profile, grouped by status. Like their posts, a private account's tracker is empty to anyone but accepted followers.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#visibleUserId",
@@ -20612,7 +22560,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getRelatedPapers",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getRelatedPapers",
-      "line": 282,
+      "line": 280,
       "doc": "\"Papers like this one\": published papers ranked by how many Learn first topics they share, then same field, then newest. Semantic similarity replaces this when Elasticsearch arrives.",
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished",
@@ -20645,7 +22593,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getResearchOutput",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getResearchOutput",
-      "line": 474,
+      "line": 472,
       "doc": "Reopens a saved output from the stored row: no AI call, nothing counted against an allowance.",
       "calls": [],
       "own": {
@@ -20672,7 +22620,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getRoadmap",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getRoadmap",
-      "line": 532,
+      "line": 530,
       "doc": "A field's starting roadmap: published papers in reading order, numbered 1..n, each with a note.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#selectPaperCards"
@@ -20704,7 +22652,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getUpNext",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getUpNext",
-      "line": 412,
+      "line": 410,
       "doc": "\"Up next\" on the Research home: the earliest saved paper the user hasn't marked read.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#savedUnread"
@@ -20723,7 +22671,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#getUserReadingStats",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "getUserReadingStats",
-      "line": 452,
+      "line": 450,
       "doc": "Profile → Reading. Like posts and the tracker, a private account's counts are for accepted followers only.",
       "calls": [
         "apps/api/src/modules/users/users.service.ts#visibleUserId",
@@ -20769,7 +22717,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#listMyPapers",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "listMyPapers",
-      "line": 418,
+      "line": 416,
       "doc": "My papers: `saved` (saved, not read yet, newest saved first) or `read` (step ≥ 1, latest first).",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage",
@@ -20819,7 +22767,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#listResearchOutputs",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "listResearchOutputs",
-      "line": 465,
+      "line": 463,
       "doc": "My papers → Maps and roadmaps: saved AI outputs, newest first, without their (large) result.",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -20842,7 +22790,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#minutesOf",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "minutesOf",
-      "line": 165,
+      "line": 163,
       "doc": null,
       "calls": [],
       "own": {
@@ -20859,7 +22807,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#publishedPaperId",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "publishedPaperId",
-      "line": 547,
+      "line": 545,
       "doc": null,
       "calls": [
         "apps/api/src/db/visibility.ts#isPublished"
@@ -20888,7 +22836,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#readingCounts",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "readingCounts",
-      "line": 429,
+      "line": 427,
       "doc": "How many papers reached each step, this month (APP_TIMEZONE) and in total. Steps are cumulative.",
       "calls": [],
       "own": {
@@ -20909,7 +22857,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#removePaperStatus",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "removePaperStatus",
-      "line": 503,
+      "line": 501,
       "doc": null,
       "calls": [],
       "own": {
@@ -20933,7 +22881,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#savedUnread",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "savedUnread",
-      "line": 393,
+      "line": 391,
       "doc": "Saved papers not yet read (no step 1).",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#selectPaperCards"
@@ -20956,7 +22904,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#savePaper",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "savePaper",
-      "line": 335,
+      "line": 333,
       "doc": null,
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId"
@@ -20982,14 +22930,12 @@
       "line": 57,
       "doc": "Published papers as lists show them: metadata from ingestion (venue, TLDR, citations, Hugging Face upvotes, trend rank, New badge), the card question in both languages, and the viewer's save, reading step and Prototype 2 tracker status (`my_status`, kept as it was).",
       "calls": [
-        "apps/api/src/db/visibility.ts#isPublished"
+        "apps/api/src/db/visibility.ts#isPublished",
+        "apps/api/src/modules/research/cards.ts#headlineQuestion"
       ],
       "own": {
         "tables": {
           "fields": [
-            "read"
-          ],
-          "paper_cards": [
             "read"
           ],
           "paper_metadata": [
@@ -21023,7 +22969,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#setPaperNote",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "setPaperNote",
-      "line": 381,
+      "line": 379,
       "doc": "The private note (at most 400 characters; null clears it). Only its owner ever reads it.",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId"
@@ -21046,7 +22992,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#setPaperStatus",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "setPaperStatus",
-      "line": 492,
+      "line": 490,
       "doc": "Save (status \"saved\"), or move along the tracker to \"reading\" and \"completed\".",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId"
@@ -21069,7 +23015,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#setReadingStep",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "setReadingStep",
-      "line": 361,
+      "line": 359,
       "doc": "Sets the reading step. `exact` lets the user move to any step, including back down (later step times are cleared); `at_least` only raises it, for the one-tap \"Mark read\" (step 1).",
       "calls": [
         "apps/api/src/modules/research/research.service.ts#publishedPaperId"
@@ -21092,9 +23038,12 @@
       "id": "apps/api/src/modules/research/research.service.ts#summaryFromEnglishCard",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "summaryFromEnglishCard",
-      "line": 38,
-      "doc": "The Prototype 2 summary fields, read from the English Paper Card (left-joined as `en`), which is their only home since migration 006. research_questions is the card question followed by its extra questions.",
-      "calls": [],
+      "line": 41,
+      "doc": "The Prototype 2 summary fields, read from the English Paper Card's sections (migration 013). research_questions is the 'questions' list; main_idea, data_source, results, limitations and evaluation are their sections' paragraphs. `figures` is added after the query, with `withLegacyFigures` (image URLs come from storage).",
+      "calls": [
+        "apps/api/src/modules/research/cards.ts#sectionItems",
+        "apps/api/src/modules/research/cards.ts#sectionText"
+      ],
       "own": {
         "tables": {},
         "events": [],
@@ -21109,7 +23058,7 @@
       "id": "apps/api/src/modules/research/research.service.ts#unsavePaper",
       "file": "apps/api/src/modules/research/research.service.ts",
       "name": "unsavePaper",
-      "line": 340,
+      "line": 338,
       "doc": null,
       "calls": [],
       "own": {
@@ -21130,10 +23079,31 @@
       }
     },
     {
+      "id": "apps/api/src/modules/search/search.service.ts#areaSlug",
+      "file": "apps/api/src/modules/search/search.service.ts",
+      "name": "areaSlug",
+      "line": 92,
+      "doc": "The slug of the learn area a row (aliased `a`) belongs to, or null.",
+      "calls": [],
+      "own": {
+        "tables": {
+          "fields": [
+            "read"
+          ]
+        },
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
       "id": "apps/api/src/modules/search/search.service.ts#search",
       "file": "apps/api/src/modules/search/search.service.ts",
       "name": "search",
-      "line": 75,
+      "line": 77,
       "doc": "One search box: the top matches of each type, grouped. Pass `types` to fetch only some (\"See all\").",
       "calls": [
         "apps/api/src/modules/search/search.service.ts#searchers.users",
@@ -21157,14 +23127,18 @@
       "id": "apps/api/src/modules/search/search.service.ts#searchers.courses",
       "file": "apps/api/src/modules/search/search.service.ts",
       "name": "searchers.courses",
-      "line": 59,
+      "line": 60,
       "doc": null,
       "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#fieldRef",
         "apps/api/src/db/visibility.ts#isPublished"
       ],
       "own": {
         "tables": {
           "courses": [
+            "read"
+          ],
+          "fields": [
             "read"
           ]
         },
@@ -21180,7 +23154,7 @@
       "id": "apps/api/src/modules/search/search.service.ts#searchers.learn_items",
       "file": "apps/api/src/modules/search/search.service.ts",
       "name": "searchers.learn_items",
-      "line": 48,
+      "line": 49,
       "doc": null,
       "calls": [
         "apps/api/src/modules/learn/learn.service.ts#topicRef",
@@ -21207,7 +23181,7 @@
       "id": "apps/api/src/modules/search/search.service.ts#searchers.papers",
       "file": "apps/api/src/modules/search/search.service.ts",
       "name": "searchers.papers",
-      "line": 69,
+      "line": 71,
       "doc": null,
       "calls": [
         "apps/api/src/modules/research/research.service.ts#selectPaperCards",
@@ -21250,11 +23224,15 @@
       "line": 39,
       "doc": null,
       "calls": [
+        "apps/api/src/modules/learn/learn.service.ts#fieldRef",
         "apps/api/src/db/search.ts#fuzzy",
         "apps/api/src/db/search.ts#similarity"
       ],
       "own": {
         "tables": {
+          "fields": [
+            "read"
+          ],
           "topics": [
             "read"
           ]
@@ -21297,12 +23275,13 @@
       "id": "apps/api/src/modules/search/search.service.ts#suggest",
       "file": "apps/api/src/modules/search/search.service.ts",
       "name": "suggest",
-      "line": 91,
+      "line": 98,
       "doc": "Autocomplete while typing: a few names and titles that start with (or contain) the text. The app calls it 250 ms after the last keystroke, from 2 characters.",
       "calls": [
         "apps/api/src/db/search.ts#startsWithPattern",
         "apps/api/src/db/search.ts#containsPattern",
         "apps/api/src/db/visibility.ts#canSeeProfile",
+        "apps/api/src/modules/search/search.service.ts#areaSlug",
         "apps/api/src/db/search.ts#fuzzy",
         "apps/api/src/db/search.ts#similarity",
         "apps/api/src/db/visibility.ts#isPublished"
@@ -22314,7 +24293,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#awardXp",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "awardXp",
-      "line": 107,
+      "line": 109,
       "doc": "Pays the awards that are due, in the caller's transaction, and returns what they earned. Each award pays its rule's `xp` once per user, rule and key (the ledger's unique key refuses a second row), capped per day where the rule says so. A paused rule pays nothing; the action itself still goes through. Reaching a level grants its alias and, unless `silent`, emits xp.level_up so the worker notifies.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#row",
@@ -22360,7 +24339,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#getMyXp",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "getMyXp",
-      "line": 274,
+      "line": 276,
       "doc": "Total, level, the next level and how far to it, XP earned today, and the alias shown.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#selectLadder",
@@ -22388,7 +24367,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#grantLevelTitles",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "grantLevelTitles",
-      "line": 208,
+      "line": 210,
       "doc": "Grants the aliases of every level the total reaches that the user doesn't hold yet; highest level first.",
       "calls": [],
       "own": {
@@ -22415,7 +24394,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#grantTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "grantTitle",
-      "line": 398,
+      "line": 400,
       "doc": "Gives the user an alias by hand (source 'staff'), and notifies them through the worker. Level aliases come only with their level. Returns false when they already held it.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
@@ -22449,7 +24428,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#insert",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "insert",
-      "line": 136,
+      "line": 138,
       "doc": null,
       "calls": [],
       "own": {
@@ -22470,7 +24449,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#insertTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "insertTitle",
-      "line": 426,
+      "line": 428,
       "doc": "Creates an alias staff can grant. Unique slugs.",
       "calls": [
         "apps/api/src/db/errors.ts#isPgError"
@@ -22499,7 +24478,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#ladderStep",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "ladderStep",
-      "line": 252,
+      "line": 254,
       "doc": null,
       "calls": [],
       "own": {
@@ -22516,7 +24495,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#levelOf",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "levelOf",
-      "line": 196,
+      "line": 198,
       "doc": null,
       "calls": [],
       "own": {
@@ -22537,7 +24516,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listLevels",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listLevels",
-      "line": 258,
+      "line": 260,
       "doc": null,
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#selectLadder"
@@ -22556,7 +24535,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listMyTitles",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listMyTitles",
-      "line": 329,
+      "line": 331,
       "doc": "Every alias the user holds, with `displayed`: the slug they show. Level 0's alias is everyone's, held since the account was made. `automatic` means they show their current level's alias.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
@@ -22591,7 +24570,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listMyXpEvents",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listMyXpEvents",
-      "line": 297,
+      "line": 299,
       "doc": "The user's XP history, newest first, with what each award was for.",
       "calls": [
         "apps/api/src/lib/pagination.ts#fetchPage"
@@ -22629,7 +24608,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#listRules",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "listRules",
-      "line": 263,
+      "line": 265,
       "doc": "The ways to earn XP, for the app's info screen: active rules that pay a fixed amount.",
       "calls": [],
       "own": {
@@ -22650,7 +24629,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#revokeTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "revokeTitle",
-      "line": 412,
+      "line": 414,
       "doc": "Takes back an alias staff granted. If the user was showing it, they go back to their level's.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleBySlug"
@@ -22687,7 +24666,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#row",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "row",
-      "line": 124,
+      "line": 126,
       "doc": null,
       "calls": [],
       "own": {
@@ -22704,7 +24683,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#selectLadder",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "selectLadder",
-      "line": 243,
+      "line": 245,
       "doc": "The levels in order, each with its alias.",
       "calls": [],
       "own": {
@@ -22728,7 +24707,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#setDisplayedTitle",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "setDisplayedTitle",
-      "line": 356,
+      "line": 358,
       "doc": "Which alias the user shows: one they hold, or null for their current level's.",
       "calls": [],
       "own": {
@@ -22769,7 +24748,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#titleBySlug",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "titleBySlug",
-      "line": 382,
+      "line": 384,
       "doc": "Resolves an alias by slug, for the admin routes.",
       "calls": [],
       "own": {
@@ -22799,7 +24778,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#titleRef",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "titleRef",
-      "line": 83,
+      "line": 85,
       "doc": "`{ slug, name, name_bn }` of the title aliased `t`.",
       "calls": [],
       "own": {
@@ -22816,7 +24795,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpSummary",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpSummary",
-      "line": 90,
+      "line": 92,
       "doc": "The XP line of the user whose id is `userIdColumn` (such as 'u.id'), for profiles: total, level and the alias shown (their choice, or their level's). A user who never earned XP is level 0.",
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf"
@@ -22835,7 +24814,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpSummaryOf",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpSummaryOf",
-      "line": 92,
+      "line": 94,
       "doc": null,
       "calls": [
         "apps/api/src/modules/xp/xp.service.ts#titleRef"
@@ -22864,7 +24843,7 @@
       "id": "apps/api/src/modules/xp/xp.service.ts#xpToday",
       "file": "apps/api/src/modules/xp/xp.service.ts",
       "name": "xpToday",
-      "line": 185,
+      "line": 187,
       "doc": "XP the user earned from one rule (or from all) since the start of today.",
       "calls": [],
       "own": {
@@ -23023,7 +25002,7 @@
       "id": "apps/api/src/worker/maintenance.ts#rankCollection",
       "file": "apps/api/src/worker/maintenance.ts",
       "name": "rankCollection",
-      "line": 130,
+      "line": 131,
       "doc": "Keeps the Research order current for newly published papers, even with ingestion switched off.",
       "calls": [
         "apps/api/src/worker/papers.ts#rankPapers"
@@ -23077,7 +25056,7 @@
       "id": "apps/api/src/worker/maintenance.ts#runMaintenance",
       "file": "apps/api/src/worker/maintenance.ts",
       "name": "runMaintenance",
-      "line": 134,
+      "line": 135,
       "doc": null,
       "calls": [
         "apps/api/src/worker/maintenance.ts#purgeDeletedAccounts",
@@ -23100,7 +25079,7 @@
       "id": "apps/api/src/worker/media.ts#even",
       "file": "apps/api/src/worker/media.ts",
       "name": "even",
-      "line": 163,
+      "line": 171,
       "doc": null,
       "calls": [],
       "own": {
@@ -23117,7 +25096,7 @@
       "id": "apps/api/src/worker/media.ts#ffmpeg",
       "file": "apps/api/src/worker/media.ts",
       "name": "ffmpeg",
-      "line": 223,
+      "line": 231,
       "doc": null,
       "calls": [],
       "own": {
@@ -23134,7 +25113,7 @@
       "id": "apps/api/src/worker/media.ts#probe",
       "file": "apps/api/src/worker/media.ts",
       "name": "probe",
-      "line": 133,
+      "line": 141,
       "doc": null,
       "calls": [],
       "own": {
@@ -23168,9 +25147,10 @@
       "id": "apps/api/src/worker/media.ts#processImage",
       "file": "apps/api/src/worker/media.ts",
       "name": "processImage",
-      "line": 87,
+      "line": 102,
       "doc": null,
       "calls": [
+        "apps/api/src/worker/media.ts#writeImageVariants",
         "apps/api/src/worker/media.ts#processedPrefix"
       ],
       "own": {
@@ -23220,7 +25200,7 @@
       "id": "apps/api/src/worker/media.ts#processVideo",
       "file": "apps/api/src/worker/media.ts",
       "name": "processVideo",
-      "line": 165,
+      "line": 173,
       "doc": null,
       "calls": [
         "apps/api/src/worker/media.ts#probe",
@@ -23228,6 +25208,23 @@
         "apps/api/src/worker/media.ts#ffmpeg",
         "apps/api/src/worker/media.ts#processedPrefix"
       ],
+      "own": {
+        "tables": {},
+        "events": [],
+        "searchSync": [],
+        "audits": [],
+        "errors": [],
+        "notifications": [],
+        "providers": []
+      }
+    },
+    {
+      "id": "apps/api/src/worker/media.ts#writeImageVariants",
+      "file": "apps/api/src/worker/media.ts",
+      "name": "writeImageVariants",
+      "line": 91,
+      "doc": "Writes the thumb, feed and full WebP variants of an image into `workDir`. Also used by the demo figure seed, so seeded images match uploaded ones.",
+      "calls": [],
       "own": {
         "tables": {},
         "events": [],
@@ -24733,7 +26730,7 @@
       "default": "'development'",
       "optional": false,
       "doc": null,
-      "line": 9
+      "line": 31
     },
     {
       "name": "HOST",
@@ -24741,7 +26738,7 @@
       "default": "'0.0.0.0'",
       "optional": false,
       "doc": null,
-      "line": 10
+      "line": 32
     },
     {
       "name": "PORT",
@@ -24749,15 +26746,15 @@
       "default": "3000",
       "optional": false,
       "doc": null,
-      "line": 11
+      "line": 33
     },
     {
       "name": "PUBLIC_URL",
       "rule": "z .url({ protocol: /^https?$/ }) .default('http://localhost:3000') .transform((url) => url.replace(/\\/+$/, ''))",
       "default": "'http://localhost:3000'",
       "optional": false,
-      "doc": "Where clients reach this server; used to build upload, media, share and email links.",
-      "line": 13
+      "doc": "Where clients reach this server; used to build upload, media, share and email links. Leave it unset in development: the LAN address is detected at boot, so a wifi change needs no edit. Preview and production must set it.",
+      "line": 39
     },
     {
       "name": "DATABASE_URL",
@@ -24765,7 +26762,7 @@
       "default": null,
       "optional": false,
       "doc": null,
-      "line": 18
+      "line": 44
     },
     {
       "name": "DB_STATEMENT_TIMEOUT_MS",
@@ -24773,7 +26770,7 @@
       "default": "5000",
       "optional": false,
       "doc": null,
-      "line": 19
+      "line": 45
     },
     {
       "name": "APP_SECRET",
@@ -24781,7 +26778,7 @@
       "default": null,
       "optional": false,
       "doc": "Root secret. Separate keys for tokens, cursors, signed URLs and 2FA secrets are derived from it.",
-      "line": 22
+      "line": 48
     },
     {
       "name": "ACCESS_TOKEN_TTL_SECONDS",
@@ -24789,7 +26786,7 @@
       "default": "15 * 60",
       "optional": false,
       "doc": null,
-      "line": 23
+      "line": 49
     },
     {
       "name": "REFRESH_TOKEN_TTL_DAYS",
@@ -24797,7 +26794,7 @@
       "default": "30",
       "optional": false,
       "doc": null,
-      "line": 24
+      "line": 50
     },
     {
       "name": "GOOGLE_CLIENT_IDS",
@@ -24805,7 +26802,7 @@
       "default": null,
       "optional": false,
       "doc": "Google OAuth client ids whose ID tokens are accepted. Empty disables Google sign-in.",
-      "line": 26
+      "line": 52
     },
     {
       "name": "DEV_AUTH_BYPASS",
@@ -24813,7 +26810,7 @@
       "default": "false",
       "optional": false,
       "doc": "Development only: requests without an Authorization header act as DEV_AUTH_USER (or the username in an `x-dev-user` header), with no sign-in and no two-factor step. Requests that do send a token still go through real auth. Refused when NODE_ENV=production.",
-      "line": 33
+      "line": 59
     },
     {
       "name": "DEV_AUTH_USER",
@@ -24821,7 +26818,7 @@
       "default": "'admin'",
       "optional": false,
       "doc": null,
-      "line": 34
+      "line": 60
     },
     {
       "name": "CORS_ORIGINS",
@@ -24829,7 +26826,7 @@
       "default": null,
       "optional": false,
       "doc": null,
-      "line": 36
+      "line": 62
     },
     {
       "name": "MEDIA_DIR",
@@ -24837,7 +26834,7 @@
       "default": "'media'",
       "optional": false,
       "doc": null,
-      "line": 38
+      "line": 64
     },
     {
       "name": "FFMPEG_PATH",
@@ -24845,7 +26842,7 @@
       "default": "'ffmpeg'",
       "optional": false,
       "doc": null,
-      "line": 39
+      "line": 65
     },
     {
       "name": "FFPROBE_PATH",
@@ -24853,7 +26850,7 @@
       "default": "'ffprobe'",
       "optional": false,
       "doc": null,
-      "line": 40
+      "line": 66
     },
     {
       "name": "SMTP_URL",
@@ -24861,7 +26858,7 @@
       "default": "''",
       "optional": false,
       "doc": "smtp(s)://user:pass@host:port. Empty writes emails to DEV_MAIL_DIR instead of sending them.",
-      "line": 43
+      "line": 69
     },
     {
       "name": "EMAIL_FROM",
@@ -24869,7 +26866,7 @@
       "default": "'Doshomik Bytes <no-reply@localhost>'",
       "optional": false,
       "doc": null,
-      "line": 44
+      "line": 70
     },
     {
       "name": "DEV_MAIL_DIR",
@@ -24877,7 +26874,7 @@
       "default": "'.dev-mail'",
       "optional": false,
       "doc": null,
-      "line": 45
+      "line": 71
     },
     {
       "name": "PAPER_SYNC_ENABLED",
@@ -24885,7 +26882,7 @@
       "default": "true",
       "optional": false,
       "doc": "Paper ingestion (worker only; the API never calls a scholarly service). OpenAlex asks clients to send a contact address for its polite pool: use a team address, never a user's. A free Semantic Scholar key raises its rate limit; without one, requests share a busy public pool.",
-      "line": 52
+      "line": 78
     },
     {
       "name": "OPENALEX_MAILTO",
@@ -24893,7 +26890,7 @@
       "default": "''",
       "optional": false,
       "doc": null,
-      "line": 53
+      "line": 79
     },
     {
       "name": "SEMANTIC_SCHOLAR_API_KEY",
@@ -24901,7 +26898,7 @@
       "default": "''",
       "optional": false,
       "doc": null,
-      "line": 54
+      "line": 80
     },
     {
       "name": "ACCOUNT_PURGE_DAYS",
@@ -24909,7 +26906,7 @@
       "default": "30",
       "optional": false,
       "doc": null,
-      "line": 56
+      "line": 82
     },
     {
       "name": "APP_TIMEZONE",
@@ -24917,7 +26914,7 @@
       "default": "'Asia/Dhaka'",
       "optional": false,
       "doc": "Used to count practice streaks in the users' local days.",
-      "line": 58
+      "line": 84
     },
     {
       "name": "MIN_APP_VERSION_ANDROID",
@@ -24925,7 +26922,7 @@
       "default": "'0.0.0'",
       "optional": false,
       "doc": null,
-      "line": 60
+      "line": 86
     },
     {
       "name": "MIN_APP_VERSION_IOS",
@@ -24933,7 +26930,7 @@
       "default": "'0.0.0'",
       "optional": false,
       "doc": null,
-      "line": 61
+      "line": 87
     },
     {
       "name": "ANDROID_PACKAGE_NAME",
@@ -24941,7 +26938,7 @@
       "default": "''",
       "optional": false,
       "doc": "For Android App Links (/.well-known/assetlinks.json) and the Play Store fallback of share links.",
-      "line": 63
+      "line": 89
     },
     {
       "name": "ANDROID_CERT_FINGERPRINTS",
@@ -24949,7 +26946,7 @@
       "default": null,
       "optional": false,
       "doc": null,
-      "line": 64
+      "line": 90
     }
   ],
   "providers": [
@@ -25004,39 +27001,45 @@
     },
     {
       "status": 409,
+      "code": "COURSE_HAS_EXAM",
+      "message": "This course already has an exam; archive that one first",
+      "line": 29
+    },
+    {
+      "status": 409,
       "code": "ALREADY_EXISTS",
       "message": "This already exists",
-      "line": 27
+      "line": 31
     },
     {
       "status": 409,
       "code": "IN_USE",
       "message": "Other records still use this",
-      "line": 30
+      "line": 34
     },
     {
       "status": 400,
       "code": "INVALID_REFERENCE",
       "message": "A referenced record does not exist",
-      "line": 31
+      "line": 35
     },
     {
       "status": 400,
       "code": "INVALID_DATA",
       "message": "The data breaks a validation rule",
-      "line": 41
+      "line": 45
     },
     {
       "status": 500,
       "code": "INTERNAL_ERROR",
       "message": "Something went wrong",
-      "line": 50
+      "line": 54
     },
     {
       "status": 404,
       "code": "NOT_FOUND",
       "message": "Route not found",
-      "line": 53
+      "line": 57
     }
   ]
 }

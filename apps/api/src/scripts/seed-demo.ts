@@ -1,10 +1,11 @@
 // Adds the demo Learn content (videos, interactive and diagram lessons, the courses that use
 // them, and the practice question bank with course and concept exams) to an existing development database, or refreshes it after `pnpm demo:generate` or an
-// edit in demo/artifacts. `pnpm db:seed` does the same on a fresh database.
+// edit in demo/artifacts, and the demo paper figures (demo/figures) after `pnpm demo:figures`. `pnpm db:seed` does the same on a fresh database.
 // Usage: pnpm db:seed-demo   (after pnpm db:seed; never in production)
 
 import { db } from '../db';
 import { seedDemoContent } from './demo-content';
+import { seedDemoFigures } from './demo-figures';
 
 async function main() {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo content is for development only.');
@@ -18,6 +19,12 @@ async function main() {
       `Demo content: ${result.videos} videos, ${result.lessons} lessons and topics, ${result.courses} courses, ${result.reels} reels, ${result.questions} questions and ${result.exams} exams added or refreshed.`,
     );
   }
+  const figures = await db.transaction().execute((trx) => seedDemoFigures(trx, admin.id));
+  console.log(
+    figures.figures + figures.sections === 0
+      ? 'Demo paper figures are already up to date.'
+      : `Demo papers: ${figures.figures} figures and ${figures.sections} card sections added or refreshed.`,
+  );
 }
 
 try {

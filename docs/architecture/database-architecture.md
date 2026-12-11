@@ -117,6 +117,13 @@ erDiagram
     papers ||--|| paper_metrics : "counts, rank"
     papers ||--|| paper_sync : "ingestion queue"
     papers ||--o{ paper_cards : "card in en / bn"
+    paper_cards ||--o{ paper_card_entries : "paragraphs, items"
+    summary_sections ||--o{ paper_card_entries : "section"
+    papers ||--o{ paper_figures : "figures"
+    media_assets ||--o| paper_figures : "image (purpose paper_figure)"
+    paper_figures ||--o{ paper_figure_texts : "en / bn text"
+    paper_figures ||--o{ paper_figure_sections : "illustrates"
+    summary_sections ||--o{ paper_figure_sections : ""
     papers ||--o{ paper_edges : "cites / cited by"
     papers ||--o{ roadmap_steps : "step of"
     papers ||--o{ paper_prerequisites : "learn first"
@@ -346,7 +353,12 @@ Migration `…006` moved everything else off `papers`: the outside data to three
 
 | Table | Key | Columns / notes |
 | --- | --- | --- |
-| `paper_cards` **(005)** | PK (paper_id, lang); paper cascade | The Paper Card per language (`en`, `bn`), the **only** home of a paper's structured explanation: `question` (searched), `extra_questions text[]` **(006)** (further research questions, searched), `problem`, `key_idea` (searched), `data_source` **(006)**, `method_steps text[]`, `findings`, `evaluation` **(006)**, `figures jsonb` **(006)** (`[{url, caption}]`), `takeaway`, `limitations`, `glossary jsonb` (`[{term, definition}]`), `source` `staff` · `ai`, `updated_by` (set null). The API's Prototype 2 summary fields read and write the English card |
+| `paper_cards` **(005)** | PK (paper_id, lang); paper cascade | The Paper Card per language (`en`, `bn`): since **(013)** only its header, `source` `staff` · `ai`, `updated_by` (set null) and timestamps. The text is in `paper_card_entries`. The API's Prototype 2 summary fields read and write the English card's sections |
+| `summary_sections` **(013)** | PK `key` (`^[a-z_]{2,32}$`); `position` U | Reference data written only by migrations: the 11 sections a card is written in (`key_idea`, `problem`, `research_gap`, `questions`, `contributions`, `method`, `data`, `findings`, `evaluation`, `limitations`, `applications`) with `shape` `text` · `list`. Matches `PAPER_SUMMARY_SECTIONS` in `packages/shared` (a test checks it). A new section is a row, never a column |
+| `paper_card_entries` **(013)** | PK (paper_id, lang, section, position); FK (paper_id, lang) → `paper_cards` cascade; `section` → `summary_sections` | One paragraph or list item: `position` 1–30, `body` trimmed and 1–5000 characters (the API caps items at 3000 and each section at its own count). `questions` item 1 is the headline question; `questions` and `key_idea` are searched in both languages |
+| `paper_figures` **(013)** | `id`, `public_id` U; `paper_id` cascade; `media_id` U; FK (media_id, media_purpose) → `media_assets (id, purpose)` restrict; U (paper_id, position) deferrable | A figure from the paper, stored once for the paper: `label` ("Figure 2"), `page`, `position` 1–20, `reuse_basis` `open_licence` · `permission` · `demo_only`, `created_by`/`updated_by` (set null). `media_purpose` is pinned to `paper_figure`, so only figure uploads can be figures. `demo_only` is never served or accepted in production |
+| `paper_figure_texts` **(013)** | PK (figure_id, lang); figure cascade | `caption` (1–300) and `explanation` (≤ 3000) per language; a card without its language's text shows the English one |
+| `paper_figure_sections` **(013)** | PK (figure_id, section); figure cascade; `section` → `summary_sections` | The card sections a figure also illustrates (many-to-many) |
 | `paper_edges` **(005)** | PK (citing_paper_id, cited_paper_id), both cascade; `CHECK` not self | Citation lineage inside the collection: `intent` `background` · `supporting` · `contrasting` (NULL = unknown), `s2_intents text[]` (Semantic Scholar's own labels), `is_influential`, `source` `semantic_scholar` · `openalex` · `staff` |
 | `paper_prerequisites` | PK (paper_id, topic_id), both cascade | "Learn first" concepts with `position`; **(005)** `label`, `why`, a typed link (at most one of `learn_item_id`, `quiz_id`, `reel_post_id`, each set null), `suggested_by` `staff` · `ai` |
 | `paper_saves` **(005)** | PK (user_id, paper_id), both cascade | The bookmark. `created_at` orders Saved and picks Up next |
@@ -617,6 +629,7 @@ The worker's hourly maintenance ([`src/worker/maintenance.ts`](../../apps/api/sr
 | `1795305600008_xp-levels-titles.sql` | XP, levels and aliases: `xp_rules`, `xp_events`, `user_xp`, `levels`, `titles`, `user_titles`, with the starting 9 rules and 13 levels and aliases; quiz runs (`quiz_attempts`, `question_attempts.quiz_attempt_id`); `notifications.title_id` and the `title_unlocked` type (the one changed constraint). 7 new tables (implementation notes §2.11) |
 | `1795305600009_outside-course-xp.sql` | Data only: `external_course.completed` pays 1 XP instead of 40, because finishing an outside course is self-reported (implementation notes §2.12) |
 | `1795305600010_learn-html-lessons.sql` | `learn_items.html` and the kinds `interactive` (something to try) and `diagram` (a designed static explanation), which carry a page and need no media. The down migration deletes those items (implementation notes §2.13) |
+| `1795305600013_paper-summary-normalized.sql` | The Paper Card in 11 parts, normalized: `summary_sections`, `paper_card_entries`, `paper_figures`, `paper_figure_texts`, `paper_figure_sections`, and `media_assets (id, purpose)` unique for the figures' composite FK. The 12 wide card columns moved into entries; `takeaway`, `glossary` and the jsonb `figures` archived in `audit_log` (`paper.card_migration`); `refresh_paper_search()` reads the entries. The down migration rebuilds the wide columns, restores the archive and deletes it. 5 new tables (implementation notes §2.20) |
 
 Rules:
 

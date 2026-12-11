@@ -235,30 +235,45 @@ export interface PaperCard {
   my_step: ReadingStep;
 }
 
-export interface Figure {
-  url: string;
-  caption?: string | null;
+/**
+ * The storage keys of a Paper Card's sections. Mirrors PAPER_SUMMARY_SECTIONS in packages/shared
+ * (the app does not depend on that package); the app's 11 parts are built from these in
+ * features/research/summary/sections.ts.
+ */
+export type PaperSummarySection =
+  | 'key_idea'
+  | 'problem'
+  | 'research_gap'
+  | 'questions'
+  | 'contributions'
+  | 'method'
+  | 'data'
+  | 'findings'
+  | 'evaluation'
+  | 'limitations'
+  | 'applications';
+
+/** A figure from the paper, with its text in the card's language (English when there is none). */
+export interface PaperFigure {
+  id: string;
+  /** As the paper names it: "Figure 2", "Table 1". */
+  label: string;
+  page: number | null;
+  url: string | null;
+  thumbnail_url: string | null;
+  full_url: string | null;
+  width: number | null;
+  height: number | null;
+  caption: string;
+  explanation: string | null;
+  /** The sections it also illustrates, in part order. */
+  sections: PaperSummarySection[];
 }
 
-export interface GlossaryEntry {
-  term: string;
-  definition: string;
-}
-
-/** One language's Paper Card: the structured explanation. */
+/** One language's Paper Card: each section's paragraphs or list items, in order, and the paper's figures. */
 export interface CardContent {
-  question: string | null;
-  extra_questions: string[];
-  problem: string | null;
-  key_idea: string | null;
-  data_source: string | null;
-  method_steps: string[];
-  findings: string | null;
-  evaluation: string | null;
-  figures: Figure[];
-  takeaway: string | null;
-  limitations: string | null;
-  glossary: GlossaryEntry[];
+  sections: Partial<Record<PaperSummarySection, string[]>>;
+  figures: PaperFigure[];
   source: 'staff' | 'ai';
   updated_at: string;
 }
