@@ -11,4 +11,8 @@ export const TEST_ENV = {
   DEV_MAIL_DIR: path.join(os.tmpdir(), 'doshomik-test-mail'),
   GOOGLE_CLIENT_IDS: 'test-client-id',
   CORS_ORIGINS: 'http://localhost:5173',
+  // Tests never download the embedding model: paper search tests install a fake embedder
+  // (test/search.test.ts), and every change to the papers is seen by the next request.
+  SEARCH_SEMANTIC_ENABLED: 'false',
+  SEARCH_INDEX_CHECK_MS: '0',
 };

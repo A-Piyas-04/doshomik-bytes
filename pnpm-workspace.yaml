@@ -4,3 +4,8 @@ packages:
 allowBuilds:
   argon2: true
   esbuild: true
+  # Paper search's embedding runtime (@huggingface/transformers). The CPU binaries ship inside the
+  # package; its postinstall only downloads optional CUDA (GPU) binaries, which we never use.
+  onnxruntime-node: false
+  # Only prints a version-compatibility notice.
+  protobufjs: false

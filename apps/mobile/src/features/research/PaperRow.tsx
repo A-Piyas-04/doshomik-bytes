@@ -38,6 +38,8 @@ interface PaperRowProps {
    * Kept for callers that still pass it (Explore): every card is raised now, so it changes nothing.
    */
   raised?: boolean;
+  /** Title words to mark (search results: the words the query matched), normalised as the API cuts them. */
+  highlight?: string[];
 }
 
 /**
@@ -48,7 +50,7 @@ interface PaperRowProps {
  * question the paper asks, the authors, and a footer with the reading dots and the numbers. One
  * tap target (the paper) plus the save toggle, kept side by side so a screen reader reaches both.
  */
-export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width }: PaperRowProps) {
+export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, variant = 'card', compact, note, inset = layout.screenPadding, width, highlight }: PaperRowProps) {
   const colors = useColors();
   const t = useT();
   const lang = useLang();
@@ -96,7 +98,7 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
           ) : null}
         </View>
         <AppText variant="paperRow" numberOfLines={compact ? 2 : 3}>
-          {paper.title}
+          {highlight?.length ? <Marked text={paper.title} words={highlight} wash={colors.accentWash} /> : paper.title}
         </AppText>
         {note ? (
           <AppText variant="caption" tone="textSecondary" numberOfLines={2}>
@@ -146,6 +148,30 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
     </View>
   );
 });
+
+/** Words as the API cuts them: runs of Latin letters (with accents), Bengali letters and signs, digits. */
+const WORD = /([0-9A-Za-z\u00C0-\u024F\u1E00-\u1EFF\u0980-\u09FF]+)/;
+const LATIN = /^[0-9A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+$/;
+
+/** Folds a word the way the API's search does (NFKC, lower case, Latin accents dropped), so marks line up with its matches. */
+function fold(word: string): string {
+  const lower = word.normalize('NFKC').toLowerCase();
+  return LATIN.test(lower) ? lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : lower;
+}
+
+/** The title with the matched words on the pale teal wash of a selection: the marks say why the paper came up. */
+function Marked({ text, words, wash }: { text: string; words: string[]; wash: string }) {
+  const marked = new Set(words);
+  return text.split(WORD).map((part, i) =>
+    i % 2 === 1 && marked.has(fold(part)) ? (
+      <AppText key={i} variant="paperRow" style={{ backgroundColor: wash }}>
+        {part}
+      </AppText>
+    ) : (
+      part
+    ),
+  );
+}
 
 /** Loading paper cards: the card's own shape (badge, two title lines, the question, authors). */
 export function PaperCardsSkeleton({ count = 3 }: { count?: number }) {

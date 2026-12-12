@@ -1,6 +1,6 @@
 // The background worker: `pnpm worker`. Runs next to the API and does everything slow, so user
 // requests never wait on it: media processing, outbox events (counters, notifications, push,
-// email), paper ingestion from scholarly sources, and hourly maintenance.
+// email), paper ingestion from scholarly sources, paper search's vectors, and hourly maintenance.
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
@@ -11,6 +11,7 @@ import { runMaintenance } from './worker/maintenance';
 import { processNextMedia } from './worker/media';
 import { processOutboxBatch } from './worker/outbox';
 import { runPaperSync } from './worker/papers';
+import { runSearchIndexing } from './worker/search';
 
 const log = pino({ name: 'worker' });
 
@@ -47,6 +48,8 @@ const loops = Promise.all([
   loop('outbox', async () => (await processOutboxBatch(log)) > 0, 1_000),
   // Paper ingestion has its own loop too: outside APIs are slow and rate limited.
   loop('papers', () => runPaperSync(log), 60_000),
+  // Paper search's vectors: CPU work on the embedding model, kept out of the API's requests.
+  loop('search', () => runSearchIndexing(log), 30_000),
   loop('maintenance', async () => (await runMaintenance(log), false), 60 * 60_000),
 ]);
 log.info('Worker started');

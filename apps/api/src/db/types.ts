@@ -222,6 +222,14 @@ export interface PaperEdges {
   updated_at: Generated<Timestamp>;
 }
 
+export interface PaperEmbeddings {
+  chunk: number;
+  embedding: number[];
+  lang: string;
+  paper_id: number;
+  part: string;
+}
+
 export interface PaperFigures {
   created_at: Generated<Timestamp>;
   created_by: number | null;
@@ -306,6 +314,13 @@ export interface PaperSaves {
   created_at: Generated<Timestamp>;
   paper_id: number;
   user_id: number;
+}
+
+export interface PaperSearchDocs {
+  content_hash: string;
+  embedded_at: Generated<Timestamp>;
+  model: string;
+  paper_id: number;
 }
 
 export interface PaperSync {
@@ -446,6 +461,13 @@ export interface SavedPosts {
   created_at: Generated<Timestamp>;
   post_id: number;
   user_id: number;
+}
+
+export interface SearchTerms {
+  created_at: Generated<Timestamp>;
+  embedding: number[];
+  model: string;
+  term: string;
 }
 
 export interface Sessions {
@@ -613,6 +635,7 @@ export interface DB {
   paper_card_entries: PaperCardEntries;
   paper_cards: PaperCards;
   paper_edges: PaperEdges;
+  paper_embeddings: PaperEmbeddings;
   paper_figure_sections: PaperFigureSections;
   paper_figure_texts: PaperFigureTexts;
   paper_figures: PaperFigures;
@@ -620,6 +643,7 @@ export interface DB {
   paper_metrics: PaperMetrics;
   paper_prerequisites: PaperPrerequisites;
   paper_saves: PaperSaves;
+  paper_search_docs: PaperSearchDocs;
   paper_sync: PaperSync;
   papers: Papers;
   post_likes: PostLikes;
@@ -634,6 +658,7 @@ export interface DB {
   research_outputs: ResearchOutputs;
   roadmap_steps: RoadmapSteps;
   saved_posts: SavedPosts;
+  search_terms: SearchTerms;
   sessions: Sessions;
   summary_sections: SummarySections;
   titles: Titles;

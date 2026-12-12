@@ -235,6 +235,45 @@ export interface PaperCard {
   my_step: ReadingStep;
 }
 
+/** A word or phrase paper search also looked for ("delivery" → "shipping"). */
+export interface SearchRelatedTerm {
+  term: string;
+  /** The query word it came from. */
+  from: string;
+  source: 'family' | 'acronym' | 'synonym' | 'meaning';
+}
+
+/** What paper search understood from the query (GET /papers/search). */
+export interface SearchQueryInfo {
+  /** What the results are for: the query as typed, or as corrected. */
+  text: string;
+  original: string;
+  /** Set when the results are for a corrected spelling ("Showing results for …"). */
+  corrected: string | null;
+  /** A likelier spelling, when the query as typed still found papers ("Did you mean …"). */
+  did_you_mean: string | null;
+  related: SearchRelatedTerm[];
+  /** Whether the meaning model ranked these results. */
+  semantic: boolean;
+}
+
+/** A search result: the paper card, how it matched, and the title words to mark. */
+export interface PaperSearchHit extends PaperCard {
+  match: { kind: 'exact' | 'related' | 'meaning'; highlight: string[] };
+}
+
+export interface PaperSearchPage extends Page<PaperSearchHit> {
+  query: SearchQueryInfo;
+}
+
+/** As-you-type suggestions (GET /papers/search/suggest). */
+export interface PaperSuggestions {
+  completions: { text: string; kind: 'phrase' | 'word' | 'correction' }[];
+  papers: { id: string; title: string; field: Ref }[];
+  /** The query with its typos corrected, when it had any. */
+  correction: string | null;
+}
+
 /**
  * The storage keys of a Paper Card's sections. Mirrors PAPER_SUMMARY_SECTIONS in packages/shared
  * (the app does not depend on that package); the app's 11 parts are built from these in

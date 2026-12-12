@@ -1,14 +1,15 @@
 import { sql } from 'kysely';
 import { db } from '../../db';
-import { containsPattern, fullText, fuzzy, paperRank, similarity, startsWithPattern } from '../../db/search';
+import { containsPattern, fullText, fuzzy, similarity, startsWithPattern } from '../../db/search';
 import { canSeeProfile, isPublished, isSearchablePost } from '../../db/visibility';
 import { fieldRef, topicRef } from '../learn/learn.service';
 import { selectPosts, toPost } from '../posts/posts.service';
-import { selectPaperCards } from '../research/research.service';
+import { searchPapers } from './papers/paper-search';
 
-// Search runs on Postgres (pg_trgm + full-text indexes) until Elasticsearch is installed. Every
-// group applies the visibility rules: no blocked or inactive users, no private or deleted posts,
-// no drafts. See docs/prototype-2-implementation-notes.md for the Elasticsearch plan.
+// Search runs on Postgres (pg_trgm + full-text indexes) until Elasticsearch is installed; papers
+// also by meaning, through a local embedding model (./papers). Every group applies the visibility
+// rules: no blocked or inactive users, no private or deleted posts, no drafts. See
+// docs/prototype-2-implementation-notes.md for the Elasticsearch plan.
 
 export const SEARCH_TYPES = ['users', 'posts', 'topics', 'learn_items', 'courses', 'papers'] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
@@ -68,9 +69,9 @@ const searchers: Record<SearchType, Searcher> = {
       .limit(limit)
       .execute(),
 
-  papers: (q, viewerId, limit) =>
-    // Title, authors and the card question in English and Bangla (papers.search_vector), best match first.
-    selectPaperCards(viewerId).where(fullText.paper('p', q)).orderBy(paperRank('p', q), 'desc').orderBy('p.id', 'desc').limit(limit).execute(),
+  papers: async (q, viewerId, limit) =>
+    // The Research tab's search (modules/search/papers): by meaning, typo-tolerant, best match first.
+    (await searchPapers(viewerId, { q }, { limit })).items,
 };
 
 /** One search box: the top matches of each type, grouped. Pass `types` to fetch only some ("See all"). */

@@ -3,7 +3,10 @@ import path from 'node:path';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
+import { LocalEmbedder, type Embedder } from './embedder';
 import { scholarlySources, type ScholarlySources } from './scholarly';
+
+export type { Embedder } from './embedder';
 
 // Outside services, each behind a small interface. The local stand-ins let everything run
 // without accounts; tests swap them for fakes through `providers`.
@@ -75,10 +78,18 @@ class GoogleIdTokens implements GoogleVerifier {
   }
 }
 
-export const providers: { email: EmailSender; push: PushSender; google: GoogleVerifier; scholarly: ScholarlySources } = {
+export const providers: {
+  email: EmailSender;
+  push: PushSender;
+  google: GoogleVerifier;
+  scholarly: ScholarlySources;
+  embedder: Embedder | null;
+} = {
   email: env.SMTP_URL ? new SmtpEmail() : new DevMailbox(),
   push: new DevPush(),
   google: new GoogleIdTokens(),
   /** Paper ingestion sources; only the worker calls them. */
   scholarly: scholarlySources(),
+  /** Paper search by meaning. Null when SEARCH_SEMANTIC_ENABLED is off: search runs on full text alone. */
+  embedder: env.SEARCH_SEMANTIC_ENABLED ? new LocalEmbedder() : null,
 };

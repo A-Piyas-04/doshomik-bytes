@@ -11,6 +11,9 @@ export const PASSWORD_MAX_LENGTH = 128;
 /** Autocomplete: wait this long after the last keystroke and need this many characters. */
 export const SEARCH_SUGGEST_DEBOUNCE_MS = 250;
 export const SEARCH_SUGGEST_MIN_CHARS = 2;
+export const SEARCH_SUGGEST_MAX_CHARS = 100;
+/** Paper search (GET /papers/search): the longest query, room for a sentence describing an idea. */
+export const PAPER_SEARCH_MAX_CHARS = 200;
 
 export const USER_ROLES = ['user', 'moderator', 'admin'] as const;
 export const USER_STATUSES = ['active', 'suspended', 'deleted'] as const;

@@ -641,3 +641,38 @@ Files: `api/types.ts` (`CourseChapter`, `QuizKind` gains `chapter`), `features/l
 **Still to check on a phone:**
 - Next on a chapter's last lesson going into the quiz, and the results' Done landing back on the course.
 - The course bar's "Take the chapter N quiz" and Skip on a narrow screen, in Bangla ("অধ্যায় 2-এর কুইজ দিন" is the longest label).
+
+## 22. Paper search opens in place, by meaning (12 Dec 2026)
+
+The owner on 12 Dec 2026 asked for a search that understands meaning ("delivery" also finds shipping and shipment), fixes misspellings by itself and suggests while you type. Its button had to "expand the search icon smoothly from blur to clear", change things "at that area", and never feel like a new page. The backend side is in `docs/prototype-2-implementation-notes.md` §2.22.
+
+Files: `features/research/search/ResearchSearch.tsx` (the header that opens in place), `PaperSearchPanel.tsx` (what shows under the field), `usePaperSearchState.ts` (shared state), `ResearchTab.tsx` and `research-v2/ResearchV2.tsx` (both headers use it), `PaperSearchScreen.tsx` (the Library's search page, now the same panel), `PaperRow.tsx` (`highlight`), `api/research.ts` (`usePaperSearch`, `usePaperSuggest`), `api/types.ts`, `api/query.ts`, `ui/icons.ts` (`ArrowUpLeft`), and `i18n/en.ts` / `bn.ts` (the `paperSearch.*` keys; the placeholder is now "Topics, ideas, titles or authors").
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **The search icon becomes the field.** A 42 dp circle fades in behind the glyph and widens into the capsule field, from the button to the left edge. The glyph rides the field's left end into place, shrinking from 24 to 19 dp, and hands over to the field's own quieter glyph as it lands. The title (with the V1/V2 switch in development) blurs and slides away; a back arrow and the text field come in from blur to clear, a beat after the field starts growing | The owner's words: the icon itself expands, from blur to clear, with no pop and no new page. One object turning into another reads as the same control, not a screen change | 280 ms to open and 220 ms to close, both on a strong ease-out (`Easing.bezier(0.23, 1, 0.32, 1)`), all on the UI thread (Reanimated shared values: `shape` for growth, slides and blur; `fade` for opacity). Only the field's background, which is absolute and has no children, animates its width; everything else is transform, opacity and `filter: blur`. Blur needs Android 12 (RenderEffect); elsewhere the same motion plays without it |
+| **The page under the header cross-fades to the search, in place.** Research's page settles back (scale 0.985) and the search panel slides down 10 dp over it, from blur to clear. Closing reverses it; the page underneath was never unmounted, so its scroll position and state are as they were | Not a route: nothing navigates, so it never looks like a new page, and back returns to exactly where the reader was | Android back closes the search first (only while Research is the screen in front). Opening a paper from the results pushes the paper; back returns to the results, still open |
+| **Inside the panel, a view change cross-fades** (start ↔ suggestions ↔ results): the new view rises 6 dp as the old fades, 180 ms. Rows that change with each keystroke don't animate | Switching views is occasional and explains what happened; keystrokes come too fast to animate | Suggestions keep the last answer on screen while the next loads (`placeholderData`), and drop at once any completion that no longer continues what is typed, so the list follows the typing without blinking. A new search keeps the last results, dimmed to 45% (a 160 ms opacity transition), until its own arrive, instead of flashing a skeleton |
+| **Three views.** Before typing: a line inviting a description in your own words ("in English or Bangla"), then recent searches. While typing: what is typed (always first and never moving), "Did you mean …" for a misspelling, completions with the added part in bold and an arrow that puts a completion in the field, then matching papers (area glyph, title, area). After searching: what the search understood, then the results | The first view teaches that the search understands meaning; the typed row means searching is always one tap away, even before suggestions arrive | Area chips stay above all three and filter suggestions and results. Search runs on the keyboard's search key or a tapped suggestion, and remembers the query on the device |
+| **The results say what was searched.** "Showing results for **shipping** · Search instead for **shiping**" (an automatic correction, with the way back), "Did you mean **…**?", and "Also searched" chips for the related words (synonyms, acronyms, words close in meaning; not plain plurals). A chip searches that word | A smart search must show its working, or its matches look random | Each result marks the matched title words on the pale teal wash of a selection (`PaperRow`'s `highlight`), and a paper matched only by meaning says "Close in meaning" under its title |
+| **Reduced motion** keeps the fades and drops the growth, slides, blur and scale: the field takes its open shape while hidden and fades in, in 160 ms | Fewer and gentler, not none: the fade still explains the change | The view swaps inside the panel keep a 140 ms fade |
+| **One search everywhere.** V1's and V2's headers use the same component. V2's icon used to jump to its Explore section; now it opens in place too. The Library's search page (`/paper-search`) keeps its own bar but uses the same panel and state, so it is the same search | One behaviour to learn, one place to fix | V2's Explore section keeps its own inline filter field |
+
+**Checked (12 Dec 2026).**
+- `tsc` and `eslint` are clean. A Hermes export for Android bundles.
+- Web app at 390 px against the dev API, in headless Chrome, one capture at each stage:
+  - Closed: V1 switch, "Research", search icon.
+  - 90 ms in: the field is almost full width, and the panel is cross-fading over the page.
+  - Open: back arrow, the field with its placeholder and caret, the area chips, the hint.
+  - "transfomer": the typed row, then "Did you mean **transformers**?", then two papers.
+  - Searched: "Showing results for **transformer** · Search instead for **transfomer**", with "Transformers" washed in the titles.
+  - "how do computers recognise pictures": "Also searched" image, machine, recognition, images. The vision papers come first (ViT, ResNet), with "Image" and "Recognition" washed.
+  - Back: the Research page exactly as it was left.
+- That run found one fault, now fixed: the Android back listener was also registered on web, where React Native logs an error for it. It is now registered only on Android.
+
+**Still to check on a phone:**
+- Feel on a release build on a low-end Android: the field's growth, the glyph's hand-over, the blur (Android 12 and later only), and the page settling back.
+- The keyboard opening with the field, and the results list above it.
+- Android back closing the search first, then leaving the tab.
+- Bangla typing and Bangla results; Bangla's longer placeholder in the field.
+

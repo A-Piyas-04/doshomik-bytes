@@ -1,5 +1,6 @@
-import type { ContentLang, ReadingStep, ReportReason, ReportTargetType } from '@doshomik/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { SEARCH_SUGGEST_MAX_CHARS, SEARCH_SUGGEST_MIN_CHARS, type ContentLang, type ReadingStep, type ReportReason, type ReportTargetType } from '@doshomik/shared';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { translate } from '@/i18n';
 import { success, tick } from '@/lib/haptics';
 import { toast } from '@/ui/Toast';
@@ -13,6 +14,8 @@ import type {
   Lineage,
   PaperCard,
   PaperDetail,
+  PaperSearchPage,
+  PaperSuggestions,
   ReadingPass,
   ReadingStats,
   Ref,
@@ -50,6 +53,59 @@ export function usePapers(filter: { field?: string; sort?: 'trend' | 'newest'; i
     { field: filter.field, sort: filter.sort, interests: filter.interests ? 'true' : undefined, q: filter.q },
     { enabled, persist: !filter.q },
   );
+}
+
+/**
+ * Paper search (GET /papers/search): by meaning as well as by words, typos corrected. `query` says
+ * what was searched (a correction, a "did you mean", the related words it also looked for); the
+ * cursor pages through one ranking, which the API keeps for a minute. `isPlaceholderData` is true
+ * while the previous search's results stand in for the next one's.
+ */
+export function usePaperSearch(filter: { q: string; field?: string; exact?: boolean }, enabled = true) {
+  const result = useInfiniteQuery({
+    queryKey: keys.paperSearch(filter),
+    queryFn: ({ pageParam, signal }) =>
+      api.get<PaperSearchPage>(
+        '/papers/search',
+        { q: filter.q, field: filter.field, exact: filter.exact ? 'true' : undefined, limit: 20, cursor: pageParam },
+        signal,
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: enabled && filter.q.length > 0,
+    staleTime: 60_000,
+    // A new search keeps the last results on screen (dimmed by the caller) until its own arrive.
+    placeholderData: (previous) => previous,
+  });
+  // Pages come from one ranking; if it expired between pages (five idle minutes), the next page is
+  // cut from a fresh one, so a paper could come twice: keep its first place.
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    return (result.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)));
+  }, [result.data]);
+  const query = result.data?.pages[0]?.query ?? null;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = result;
+  const loadMore = () => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  };
+  return { ...result, items, query, loadMore };
+}
+
+/**
+ * As-you-type suggestions (GET /papers/search/suggest): completed phrases, typo fixes, matching
+ * papers. Answered from the API's memory, so cheap; the last answer stays on screen while the next
+ * loads, so the list never blinks empty between keystrokes. Pass the text as typed: a trailing
+ * space means the last word is finished.
+ */
+export function usePaperSuggest(q: string, field?: string) {
+  const text = q.trimStart().slice(0, SEARCH_SUGGEST_MAX_CHARS);
+  return useQuery({
+    queryKey: keys.paperSuggest(text, field),
+    queryFn: ({ signal }) => api.get<PaperSuggestions>('/papers/search/suggest', { q: text, field }, signal),
+    enabled: [...text.trim()].length >= SEARCH_SUGGEST_MIN_CHARS,
+    placeholderData: (previous) => previous,
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function usePaper(id: string, enabled = true) {

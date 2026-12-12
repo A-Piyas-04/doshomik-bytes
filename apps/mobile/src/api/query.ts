@@ -116,6 +116,8 @@ export const keys = {
   blocks: ['me', 'blocks'] as const,
   // Research
   papers: (filter: { field?: string; q?: string; sort?: string; interests?: boolean }) => ['papers', filter] as const,
+  paperSearch: (filter: { q: string; field?: string; exact?: boolean }) => ['papers', 'search', filter] as const,
+  paperSuggest: (q: string, field?: string) => ['papers', 'suggest', q, field ?? null] as const,
   paper: (id: string) => ['paper', id] as const,
   learnFirst: (id: string) => ['paper', id, 'learn-first'] as const,
   lineage: (id: string, limit: number) => ['paper', id, 'lineage', limit] as const,

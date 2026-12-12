@@ -22,7 +22,7 @@ pnpm db:up                        # start the development database (first run cr
 pnpm db:migrate                   # Prototype 1 schema, Prototype 2 migration, backfill, additions
 pnpm db:seed                      # first admin + starter content (+ demo Learn content outside production)
 pnpm dev                          # API on http://localhost:3000
-pnpm worker                       # in a second terminal: media, notifications, email, paper ingestion, maintenance
+pnpm worker                       # in a second terminal: media, notifications, email, paper ingestion, search indexing, maintenance
 ```
 
 ### The LAN address is detected, not configured
@@ -84,6 +84,9 @@ In development, emails are written to `.dev-mail/` instead of being sent. Set `S
 | `pnpm db:seed-demo` | Add or refresh the demo Learn content on an existing dev database: 12 lesson videos, 5 interactive lessons, 7 diagrams and the five courses that use them (`src/scripts/demo-data.ts`), then the practice question bank (`demo-questions.ts`), an exam for every course, a quiz after every chapter of a course with two chapters or more, and a concept exam for every concept with 3 or more questions (`practice-seed.ts`). Safe to rerun; never in production. It also loads the 24 demo paper figures (`demo/figures`, as `demo_only`) and fills card sections the seed papers gained since the database was seeded (`src/scripts/demo-figures.ts`) |
 | `pnpm demo:figures` | Cut the demo figures out of the real papers named in `demo/figures/figures.json` into `demo/figures/<paper>/` (PDFs are cached in the gitignored `demo/.work/pdf/`; pdfjs-dist and @napi-rs/canvas, dev only). `pnpm demo:figures --pages <paper> 3,5` renders whole pages to `demo/.work/figure-pages/` to choose clips. The PNGs are kept in the repo, so seeding doesn't need this |
 | `pnpm demo:generate [--preview] [slug…]` | Render the demo lesson videos into `demo/media/` (needs `ffmpeg`; narration needs Windows text-to-speech, otherwise silent with captions). `--preview` writes still frames only. The outputs are kept in the repo, so seeding doesn't need this |
+| `pnpm search:model` | Download the paper search model (`SEARCH_MODEL`, about 120 MB) into `SEARCH_MODEL_DIR` (`.models/`, git-ignored). Run once per machine, and at deploy time |
+| `pnpm search:index` | Embed every paper and collection word now (the worker's `search` loop does it gradually, every 30 s) |
+| `pnpm search:calibrate ["query" …]` | Read-only: how paper search understands and ranks queries on this database, with the model's raw scores. The evidence for the thresholds in `modules/search/papers/paper-search.ts` |
 | `pnpm db:xp-backfill` | Pay the XP that activity from before migration 008 earns (lessons, courses, first right answers, quiz runs, passed course exams and chapter quizzes). Safe to rerun; never pays twice, sends no notifications |
 
 ## Layout
@@ -213,6 +216,8 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | GET | `/levels`, `/xp/rules` | The ladder (each level's `min_xp` and alias, en and bn); the ways to earn XP and how much |
 | GET | `/fields`, `/fields/:slug/roadmap` | Fields are the learn areas (one set of chips for Research, Learn, Practice and Explore), in `position` order |
 | GET | `/papers?field=&q=&interests=true&sort=trend\|newest` | Default order is the trend rank kept by the worker. `q` searches title, authors and the cards' questions and key idea in English and Bangla |
+| GET | `/papers/search?q=&field=&exact=true&limit=&cursor=` | Paper search by meaning and words, English and Bangla: typos corrected (applied only when the query as typed finds nothing; `exact=true` searches as typed), words widened by family, acronyms, synonyms and the model's nearest words. Each item is a paper card plus `match: { kind: exact\|related\|meaning, highlight }`; `query` says what was searched: `{ text, original, corrected, did_you_mean, related: [{ term, from, source }], semantic }`. `q` up to 200 characters (`-word` excludes). Cursor pages through one ranking kept for a minute. 60 a minute per user (a new query runs the model) |
+| GET | `/papers/search/suggest?q=&field=` | As-you-type: `{ completions: [{ text, kind: phrase\|word\|correction }], papers: [{ id, title, field }], correction }`. `q` 2–100 characters; a trailing space means the last word is finished. From memory, no model call |
 | GET | `/papers/:id` | Adds `cards` (`en`, `bn`: `{ source, updated_at, sections, figures }`), `links` (`open_url`, `pdf_url`, `code_url`), metadata, and `my_reading` (step and private note) |
 | GET | `/papers/:id/learn-first` | `ready` / `total`, `ai_suggested`, and per topic `label`, `why`, `link` (lesson, note, quiz or reel), `known`, `done` |
 | GET | `/papers/:id/related`, `/papers/:id/lineage?limit=3` | Related by shared topics; lineage = `builds_on` and `built_on_by` with citation `intent` |
@@ -234,7 +239,7 @@ Every endpoint that can pay XP returns `xp: { awarded, total, level, level_up }`
 | --- | --- | --- |
 | GET | `/notifications`, `/notifications/unread-count` | |
 | POST | `/notifications/:id/read` | |
-| GET | `/search?q=&type=&limit=` | Grouped; private posts, drafts and blocked users are never included. The last word also matches as a prefix (`atten` finds "Attention"), except in a quoted phrase, an `or` or a `-word` search. Topics and courses carry their learn area `field` |
+| GET | `/search?q=&type=&limit=` | Grouped; private posts, drafts and blocked users are never included. The last word also matches as a prefix (`atten` finds "Attention"), except in a quoted phrase, an `or` or a `-word` search. Topics and courses carry their learn area `field`. Papers come from the paper search engine, so 60 a minute per user |
 | GET | `/search/suggest?q=` | Autocomplete, at least 2 characters. Topics, papers and courses carry their area's slug as `field` |
 | GET | `/app/config` | `{ min_version: { android, ios } }`, no sign-in needed |
 

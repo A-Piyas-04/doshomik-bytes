@@ -1,6 +1,7 @@
 import { buildApp } from './app';
 import { env } from './config/env';
 import { db } from './db';
+import { warmUpPaperSearch } from './modules/search/papers/paper-search';
 
 const app = await buildApp();
 
@@ -20,3 +21,7 @@ try {
   app.log.error(error);
   process.exit(1);
 }
+
+// Paper search: load the embedding model and the index now, so the first search doesn't wait.
+// Search works without them (full text alone) if this fails.
+warmUpPaperSearch().catch((error: unknown) => app.log.warn({ err: error }, 'Paper search warm-up failed; searching on full text until the model loads'));

@@ -172,7 +172,7 @@ export const en = {
   'research.sortNewest': 'Newest',
   'research.sortLabel': 'Order: {order}',
   'research.searchPapers': 'Search papers',
-  'research.searchPlaceholder': 'Title, author or question',
+  'research.searchPlaceholder': 'Topics, ideas, titles or authors',
   'research.noPapers': 'No papers here yet.',
   'research.noResults': 'No papers match “{q}”. Try fewer or broader words.',
   'research.citations': '{n} citations',
@@ -182,6 +182,19 @@ export const en = {
   'research.savedToast': 'Saved to your library',
   'research.recent': 'Recent',
 
+
+  // ----- Paper search (opens in place in the Research header) -----
+  'paperSearch.hint': 'Describe what you are after in your own words, in English or Bangla.',
+  'paperSearch.close': 'Close search',
+  'paperSearch.fill': 'Edit “{q}” in the search box',
+  'paperSearch.showingFor': 'Showing results for {q}',
+  'paperSearch.searchInstead': 'Search instead for {q}',
+  'paperSearch.didYouMean': 'Did you mean {q}?',
+  'paperSearch.alsoSearched': 'Also searched',
+  'paperSearch.matchWords': 'Matches {words}',
+  'paperSearch.matchMeaning': 'Close in meaning',
+  'paperSearch.noResults': 'No papers match {q}.',
+  'paperSearch.noResultsHint': 'Try other words for the same idea, or fewer words.',
   // ----- Paper -----
   'paper.title': 'Paper',
   'paper.onlyEnglish': 'This card is in English',

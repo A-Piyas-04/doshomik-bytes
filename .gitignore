@@ -6,3 +6,4 @@ coverage/
 .schema-guide/facts.prev.json
 apps/api/demo/.work/
 videoes-archive/
+apps/api/.models/

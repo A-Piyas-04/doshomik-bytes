@@ -170,7 +170,7 @@ export const bn: Record<MessageKey, string> = {
   'research.sortNewest': 'নতুন',
   'research.sortLabel': 'ক্রম: {order}',
   'research.searchPapers': 'পেপার খুঁজুন',
-  'research.searchPlaceholder': 'শিরোনাম, লেখক বা প্রশ্ন',
+  'research.searchPlaceholder': 'বিষয়, ধারণা, শিরোনাম বা লেখক',
   'research.noPapers': 'এখানে এখনো কোনো পেপার নেই।',
   'research.noResults': '“{q}”-এর সাথে মেলে এমন পেপার নেই। কম বা আরও সাধারণ শব্দ দিয়ে খুঁজুন।',
   'research.citations': '{n} সাইটেশন',
@@ -180,6 +180,19 @@ export const bn: Record<MessageKey, string> = {
   'research.savedToast': 'লাইব্রেরিতে সেভ হয়েছে',
   'research.recent': 'সাম্প্রতিক',
 
+
+  // ----- Paper search -----
+  'paperSearch.hint': 'যা খুঁজছেন নিজের ভাষায় লিখুন, ইংরেজি বা বাংলায়।',
+  'paperSearch.close': 'সার্চ বন্ধ করুন',
+  'paperSearch.fill': '“{q}” সার্চ বক্সে বসান',
+  'paperSearch.showingFor': '{q}-এর ফলাফল দেখানো হচ্ছে',
+  'paperSearch.searchInstead': 'এর বদলে {q} খুঁজুন',
+  'paperSearch.didYouMean': 'আপনি কি {q} খুঁজছেন?',
+  'paperSearch.alsoSearched': 'সাথে খোঁজা হয়েছে',
+  'paperSearch.matchWords': 'মিলেছে: {words}',
+  'paperSearch.matchMeaning': 'অর্থে কাছাকাছি',
+  'paperSearch.noResults': '{q}-এর সাথে মেলে এমন পেপার নেই।',
+  'paperSearch.noResultsHint': 'একই ধারণার অন্য শব্দ দিয়ে, বা কম শব্দে খুঁজুন।',
   // ----- Paper -----
   'paper.title': 'পেপার',
   'paper.onlyEnglish': 'এই কার্ডটি ইংরেজিতে',

@@ -8,6 +8,7 @@ export { ArrowLeftIcon as ArrowLeft } from 'phosphor-react-native/src/icons/Arro
 export { ArrowsDownUpIcon as ArrowsDownUp } from 'phosphor-react-native/src/icons/ArrowsDownUp';
 export { ArrowRightIcon as ArrowRight } from 'phosphor-react-native/src/icons/ArrowRight';
 export { ArrowUpIcon as ArrowUp } from 'phosphor-react-native/src/icons/ArrowUp';
+export { ArrowUpLeftIcon as ArrowUpLeft } from 'phosphor-react-native/src/icons/ArrowUpLeft';
 export { ArrowUpRightIcon as ArrowUpRight } from 'phosphor-react-native/src/icons/ArrowUpRight';
 export { ArticleIcon as Article } from 'phosphor-react-native/src/icons/Article';
 export { BellIcon as Bell } from 'phosphor-react-native/src/icons/Bell';

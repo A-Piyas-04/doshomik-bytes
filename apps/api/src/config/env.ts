@@ -79,6 +79,21 @@ const EnvSchema = z.object({
   OPENALEX_MAILTO: z.string().default(''),
   SEMANTIC_SCHOLAR_API_KEY: z.string().default(''),
 
+  /**
+   * Paper search by meaning (modules/search/papers). A local embedding model, downloaded once
+   * from Hugging Face into SEARCH_MODEL_DIR (about 120 MB, kept out of git); the worker embeds
+   * the papers, and the API embeds each query. Off, search still corrects spelling and expands
+   * words, on Postgres full text alone. Changing the model or its precision re-embeds everything.
+   */
+  SEARCH_SEMANTIC_ENABLED: z.stringbool().default(true),
+  SEARCH_MODEL: z.string().default('Xenova/multilingual-e5-small'),
+  SEARCH_MODEL_DTYPE: z.enum(['fp32', 'fp16', 'q8', 'int8', 'uint8', 'q4']).default('q8'),
+  SEARCH_MODEL_DIR: z.string().default('.models'),
+  /** Off: only a model already in SEARCH_MODEL_DIR is used (`pnpm search:model` fetches it at deploy time). */
+  SEARCH_MODEL_DOWNLOAD: z.stringbool().default(true),
+  /** How often the API checks whether papers or their vectors changed (ms). */
+  SEARCH_INDEX_CHECK_MS: z.coerce.number().int().min(0).default(10_000),
+
   ACCOUNT_PURGE_DAYS: z.coerce.number().int().positive().default(30),
   /** Used to count practice streaks in the users' local days. */
   APP_TIMEZONE: z.string().default('Asia/Dhaka'),
