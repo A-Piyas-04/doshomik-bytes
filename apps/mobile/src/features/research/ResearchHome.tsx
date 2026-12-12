@@ -1,24 +1,17 @@
-import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
-import { useFields, useInterests, usePapers, useReadingStats, useToggleSave, useUpNext } from '@/api/research';
-import type { PaperCard } from '@/api/types';
+import { forwardRef, useImperativeHandle, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFields, useInterests, useReadingStats, useUpNext } from '@/api/research';
 import { useLang, useT } from '@/i18n';
-import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
-import { showActions } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
-import { ListFooter, NavRow, SectionLabel } from '@/ui/Bits';
-import { ArrowRight, ArrowsDownUp, Books, CaretRight, FileText, MapTrifold, Path, type IconComponent } from '@/ui/icons';
+import { NavRow, SectionLabel } from '@/ui/Bits';
+import { ArrowRight, Books, CaretRight, MapTrifold, Path, type IconComponent } from '@/ui/icons';
 import { Bone, Pulse } from '@/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/ui/States';
-import { Tap } from '@/ui/Tap';
-import { ALL, FieldChips, FOR_YOU, fieldName, InterestsSheet } from '../fields';
+import { fieldName, InterestsSheet } from '../fields';
 import { paperMeta } from './paper-text';
-import { PaperCardsSkeleton, PaperRow } from './PaperRow';
 import { RaisedTap, Sheet } from '@/ui/Raised';
 
 export interface ScrollableHandle {
@@ -26,93 +19,28 @@ export interface ScrollableHandle {
 }
 
 /**
- * The Research tab's page. Three zones, top to bottom, so the first view never offers more than a
- * handful of choices:
- *   1. Your desk: exactly one row that depends on where the user is (up next, this month,
+ * The Research tab's Roadmaps pane (owner, 12 Dec 2026: the tab splits into Papers and Roadmaps;
+ * Papers is V2's Explore, see ResearchTab). Two zones, so the first view offers only a few choices:
+ *   1. Reading paths: Roadmaps (staff, by field) and Trails (made by people).
+ *   2. Your desk: exactly one row that depends on where the user is (up next, this month,
  *      pick your fields, or start a roadmap), plus the way into the Library.
- *   2. Reading paths: Roadmaps (staff, by field) and Trails (made by people).
- *   3. Papers: one row of area chips and a quiet sort switch, then the list. Search is the tab's
- *      header glyph.
  */
 export const ResearchHome = forwardRef<ScrollableHandle>(function ResearchHome(_props, ref) {
   const t = useT();
   const colors = useColors();
-  const interests = useInterests();
-  const hasInterests = (interests.data?.length ?? 0) > 0;
-  const [chip, setChip] = useState<string>(ALL);
-  const [sort, setSort] = useState<'trend' | 'newest'>('trend');
-  const filter = useMemo(
-    () => ({ sort, field: chip !== ALL && chip !== FOR_YOU ? chip : undefined, interests: chip === FOR_YOU ? true : undefined }),
-    [chip, sort],
-  );
-  const papers = usePapers(filter);
-  const toggleSave = useToggleSave();
-  const listRef = useRef<FlashListRef<PaperCard>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  useImperativeHandle(ref, () => ({ scrollToTop: () => listRef.current?.scrollToOffset({ offset: 0, animated: true }) }), []);
+  useImperativeHandle(ref, () => ({ scrollToTop: () => scrollRef.current?.scrollTo({ y: 0, animated: true }) }), []);
 
-  const onToggleSave = useCallback((id: string, save: boolean) => toggleSave.mutate({ id, save }), [toggleSave]);
-  const renderItem = useCallback(
-    ({ item }: { item: PaperCard }) => <PaperRow paper={item} onOpen={go.paper} onToggleSave={onToggleSave} />,
-    [onToggleSave],
-  );
-
-  const chooseSort = () =>
-    showActions({
-      title: t('research.papers'),
-      actions: [
-        { label: t('research.sortTrending'), onPress: () => setSort('trend') },
-        { label: t('research.sortNewest'), onPress: () => setSort('newest') },
-      ],
-    });
-
-  const header = (
-    <View>
-      <Desk />
-      <SectionLabel label={t('research.paths')} />
+  return (
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>
+      <SectionLabel label={t('research.paths')} style={styles.firstLabel} />
       <View style={styles.paths}>
         <PathTile icon={MapTrifold} title={t('research.roadmaps')} hint={t('research.roadmapsHint')} color={colors.accent} ink={colors.accent} onPress={() => go.roadmaps()} />
         <PathTile icon={Path} title={t('research.trails')} hint={t('research.trailsHint')} color={colors.highlight} ink={colors.highlightText} onPress={go.trails} />
       </View>
-
-      <View style={styles.papersHeader}>
-        <AppText variant="meta" tone="textTertiary" accessibilityRole="header" style={styles.flex}>
-          {t('research.papers')}
-        </AppText>
-        <Tap onPress={chooseSort} style={styles.sort} accessibilityLabel={t('research.sortLabel', { order: t(sort === 'trend' ? 'research.sortTrending' : 'research.sortNewest') })}>
-          <ArrowsDownUp size={16} color={colors.textSecondary} />
-          <AppText variant="label" tone="textSecondary">
-            {t(sort === 'trend' ? 'research.sortTrending' : 'research.sortNewest')}
-          </AppText>
-        </Tap>
-      </View>
-      <FieldChips value={chip} onChange={setChip} forYou={hasInterests} style={styles.chips} />
-    </View>
-  );
-
-  let empty: React.ReactElement | null = null;
-  if (papers.isPending) empty = <PaperCardsSkeleton />;
-  else if (papers.isError) empty = <ErrorState onRetry={() => void papers.refetch()} />;
-  else empty = <EmptyState icon={FileText} message={t('research.noPapers')} />;
-
-  return (
-    <FlashList
-      ref={listRef}
-      data={papers.items}
-      renderItem={renderItem}
-      keyExtractor={(item) => item.id}
-      ListHeaderComponent={header}
-      ListEmptyComponent={empty}
-      ItemSeparatorComponent={CardGap}
-      onEndReached={papers.loadMore}
-      onEndReachedThreshold={1}
-      ListFooterComponent={<ListFooter loading={papers.isFetchingNextPage} done={!papers.hasNextPage && papers.items.length > 6} doneLabel={t('common.endOfList')} />}
-      refreshControl={<RefreshControl refreshing={papers.isRefetching && !papers.isFetchingNextPage} onRefresh={() => {
-            tick();
-            void papers.refetch();
-          }} tintColor={colors.accent} colors={[colors.accent]} />}
-      keyboardShouldPersistTaps="handled"
-    />
+      <Desk />
+    </ScrollView>
   );
 });
 
@@ -209,7 +137,7 @@ function Desk() {
   const onSurface = !upNext.data;
   return (
     <View>
-      <SectionLabel label={t('research.library')} action={t('common.seeAll')} onAction={go.library} style={styles.deskLabel} />
+      <SectionLabel label={t('research.library')} action={t('common.seeAll')} onAction={go.library} />
       {onSurface ? <Sheet>{row}</Sheet> : row}
       <InterestsSheet visible={picking} onClose={() => setPicking(false)} onSaved={(picked) => picked[0] && go.roadmaps(picked[0])} />
     </View>
@@ -218,7 +146,8 @@ function Desk() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  deskLabel: { paddingTop: space.lg },
+  scroll: { paddingBottom: space.x5 },
+  firstLabel: { paddingTop: space.lg },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: layout.screenPadding, padding: space.lg },
   cardGap: { height: space.md },
   // The tiles line up with the paper cards and the banner, at the screen margin.
@@ -227,8 +156,4 @@ const styles = StyleSheet.create({
   pathText: { gap: 2 },
   pathArrow: { position: 'absolute', top: space.lg, right: space.lg },
   deskSkeleton: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.sm },
-  // The sort switch's own 8 dp padding puts its text on the 16 dp edge.
-  papersHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: layout.screenPadding, paddingRight: layout.screenPadding - space.sm, paddingTop: space.xxl },
-  sort: { flexDirection: 'row', alignItems: 'center', gap: space.xs, height: 44, paddingHorizontal: space.sm },
-  chips: { flexGrow: 0, paddingBottom: space.md },
 });

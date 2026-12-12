@@ -65,7 +65,8 @@ export function related(paper: RxPaper, papers: RxPaper[], limit = 6): RxPaper[]
 
 export interface ExploreFilters {
   q: string;
-  domain: string | null;
+  /** Any of these domains; empty means every domain. */
+  domains: string[];
   difficulty: Difficulty | null;
   application: Application | null;
 }
@@ -74,7 +75,7 @@ export interface ExploreFilters {
 export function explore(papers: RxPaper[], filters: ExploreFilters, topicName: (slug: string) => string): RxPaper[] {
   const words = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
   return papers.filter((p) => {
-    if (filters.domain && p.domain !== filters.domain) return false;
+    if (filters.domains.length && !filters.domains.includes(p.domain)) return false;
     if (filters.difficulty && p.difficulty !== filters.difficulty) return false;
     if (filters.application && !p.applications.includes(filters.application)) return false;
     if (!words.length) return true;

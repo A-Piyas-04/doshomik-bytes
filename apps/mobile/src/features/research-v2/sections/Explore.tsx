@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { useTopics } from '@/api/learn';
+import { tick } from '@/lib/haptics';
 import { useArea, useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SectionLabel, SectionTitle } from '@/ui/Bits';
 import { ChipRow, type ChipOption } from '@/ui/Chips';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { ArrowLeft, ArrowRight, Compass, MagnifyingGlass, X } from '@/ui/icons';
+import { ArrowLeft, ArrowRight, CheckCircle, Circle, Compass, FunnelSimple, MagnifyingGlass, X } from '@/ui/icons';
 import { RaisedTap } from '@/ui/Raised';
+import { Tap } from '@/ui/Tap';
 import { EmptyState } from '@/ui/States';
 import { AreaGlyph } from '../../fields';
 import { FollowChip, RxPaperCard, Shelf, useDomainName, useTopicNames } from '../components';
@@ -22,12 +27,28 @@ import { useRxT, type RxKey } from '../strings';
 
 const ANY = 'any' as const;
 
+export interface ExploreHandle {
+  scrollToTop: () => void;
+}
+
+interface ExploreProps {
+  /** Bump to put the cursor in the search box with the keyboard up. */
+  focusSignal?: number;
+  /**
+   * `inline` (V2): domain tiles and both filter rows on the page; a tile opens its domain in place.
+   * `sheet` (V1, owner 12 Dec 2026): a filter button beside the search box opens the three filters
+   * in a sheet. Domains there are multiple-choice; difficulty and "used for" are one each.
+   */
+  filterMode?: 'inline' | 'sheet';
+}
+
 /**
  * Explore: active exploration. One search box over the whole collection, domain tiles to browse
  * (a domain opens in place: its topics, each followable, and its papers), and difficulty and
- * application filters. Browsing a domain never requires following it.
+ * application filters. Browsing a domain never requires following it. Shared by V2's Explore
+ * section and V1's Papers sub-tab; the papers are a virtualised list under everything else.
  */
-export function ExploreSection({ focusSignal }: { focusSignal: number }) {
+export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function ExploreSection({ focusSignal = 0, filterMode = 'inline' }, ref) {
   const t = useRxT();
   const colors = useColors();
   const catalog = useRxCatalog();
@@ -35,10 +56,15 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
   const domainName = useDomainName();
   const history = useRx((s) => s.history);
   const [q, setQ] = useState('');
-  const [domain, setDomain] = useState<Domain | null>(null);
+  // Inline mode holds at most one (the domain opened in place); the filter sheet, any number.
+  const [domains, setDomains] = useState<Domain[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty | typeof ANY>(ANY);
   const [application, setApplication] = useState<Application | typeof ANY>(ANY);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const listRef = useRef<FlashListRef<RxPaper>>(null);
+
+  useImperativeHandle(ref, () => ({ scrollToTop: () => listRef.current?.scrollToOffset({ offset: 0, animated: true }) }), []);
 
   // The header's search glyph lands here with the keyboard up.
   useEffect(() => {
@@ -46,10 +72,24 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
   }, [focusSignal]);
 
   const results = useMemo(
-    () => explore(catalog.papers, { q, domain, difficulty: difficulty === ANY ? null : difficulty, application: application === ANY ? null : application }, topicName),
-    [catalog.papers, q, domain, difficulty, application, topicName],
+    () => explore(catalog.papers, { q, domains, difficulty: difficulty === ANY ? null : difficulty, application: application === ANY ? null : application }, topicName),
+    [catalog.papers, q, domains, difficulty, application, topicName],
   );
-  const filtering = q.trim().length > 0 || domain !== null || difficulty !== ANY || application !== ANY;
+  const activeFilters = domains.length + (difficulty !== ANY ? 1 : 0) + (application !== ANY ? 1 : 0);
+  const filtering = q.trim().length > 0 || activeFilters > 0;
+  const sheet = filterMode === 'sheet';
+  const domain = !sheet ? (domains[0] ?? null) : null;
+  const nameOf = (slug: Domain) => domainName(slug, catalog.papers.find((p) => p.domain === slug)?.domainName);
+  const countOf = (slug: Domain) => catalog.papers.filter((p) => p.domain === slug).length;
+  const toggleDomain = (slug: Domain) => {
+    tick();
+    setDomains((list) => (list.includes(slug) ? list.filter((d) => d !== slug) : [...list, slug]));
+  };
+  const clearFilters = () => {
+    setDomains([]);
+    setDifficulty(ANY);
+    setApplication(ANY);
+  };
 
   // "Related to what you read": papers sharing topics with the last few you opened.
   const relatedToReading = useMemo(() => {
@@ -63,8 +103,11 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
   const difficultyOptions: ChipOption<Difficulty | typeof ANY>[] = [{ value: ANY, label: t('rx.all') }, ...DIFFICULTIES.map((d) => ({ value: d, label: t(`rx.diff.${d}` as RxKey) }))];
   const applicationOptions: ChipOption<Application | typeof ANY>[] = [{ value: ANY, label: t('rx.all') }, ...APPLICATIONS.map((a) => ({ value: a, label: t(`rx.app.${a}` as RxKey) }))];
 
-  return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+  const renderItem = useCallback(({ item }: { item: RxPaper }) => <RxPaperCard paper={item} onOpen={rxGo.paper} />, []);
+
+  const top = (
+    <View>
+      <View style={styles.searchRow}>
       <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <MagnifyingGlass size={18} color={colors.textSecondary} />
         <TextInput
@@ -79,10 +122,23 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
         />
         {q ? <IconButton icon={X} size={18} label={t('rx.clear')} onPress={() => setQ('')} /> : null}
       </View>
+        {sheet ? <FilterButton count={activeFilters} onPress={() => setSheetOpen(true)} /> : null}
+      </View>
 
-      {domain ? <DomainHead domain={domain} name={domainName(domain, catalog.papers.find((p) => p.domain === domain)?.domainName)} onBack={() => setDomain(null)} /> : null}
+      {sheet && activeFilters > 0 ? (
+        <ActiveFilters
+          items={[
+            ...domains.map((d) => ({ key: d, label: nameOf(d), remove: () => toggleDomain(d) })),
+            ...(difficulty !== ANY ? [{ key: 'difficulty', label: t(`rx.diff.${difficulty}` as RxKey), remove: () => setDifficulty(ANY) }] : []),
+            ...(application !== ANY ? [{ key: 'application', label: t(`rx.app.${application}` as RxKey), remove: () => setApplication(ANY) }] : []),
+          ]}
+          onClear={clearFilters}
+        />
+      ) : null}
 
-      {!domain && !q.trim() ? (
+      {domain ? <DomainHead domain={domain} name={nameOf(domain)} onBack={() => setDomains([])} /> : null}
+
+      {!sheet && !domain && !q.trim() ? (
         <>
           <SectionTitle icon={Compass} color={colors.accent} title={t('rx.browse')} />
           <View style={styles.grid}>
@@ -90,19 +146,23 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
               <DomainTile
                 key={slug}
                 slug={slug}
-                name={domainName(slug, catalog.papers.find((p) => p.domain === slug)?.domainName)}
-                count={catalog.papers.filter((p) => p.domain === slug).length}
-                onPress={() => setDomain(slug)}
+                name={nameOf(slug)}
+                count={countOf(slug)}
+                onPress={() => setDomains([slug])}
               />
             ))}
           </View>
         </>
       ) : null}
 
-      <SectionLabel label={t('rx.difficulty')} />
-      <ChipRow options={difficultyOptions} value={difficulty} onChange={setDifficulty} style={styles.chips} />
-      <SectionLabel label={t('rx.applications')} />
-      <ChipRow options={applicationOptions} value={application} onChange={setApplication} style={styles.chips} />
+      {!sheet ? (
+        <>
+          <SectionLabel label={t('rx.difficulty')} />
+          <ChipRow options={difficultyOptions} value={difficulty} onChange={setDifficulty} style={styles.chips} />
+          <SectionLabel label={t('rx.applications')} />
+          <ChipRow options={applicationOptions} value={application} onChange={setApplication} style={styles.chips} />
+        </>
+      ) : null}
 
       {!filtering && relatedToReading.length ? (
         <>
@@ -116,17 +176,68 @@ export function ExploreSection({ focusSignal }: { focusSignal: number }) {
       ) : null}
 
       <SectionLabel label={results.length === 1 ? t('rx.resultOne') : t('rx.results', { n: results.length })} style={styles.count} />
-      {results.length ? (
-        <View style={styles.list}>
-          {results.map((p) => (
-            <RxPaperCard key={p.key} paper={p} onOpen={rxGo.paper} />
-          ))}
-        </View>
-      ) : (
-        <EmptyState icon={MagnifyingGlass} message={t('rx.noResults')} />
-      )}
-    </ScrollView>
+
+      {sheet ? (
+        <BottomSheet
+          visible={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          title={t('rx.filters')}
+          footer={
+            <View style={styles.sheetFooter}>
+              <Button label={t('rx.reset')} kind="ghost" onPress={clearFilters} disabled={activeFilters === 0} />
+              <Button
+                label={results.length === 1 ? t('rx.showResultOne') : t('rx.showResults', { n: results.length })}
+                onPress={() => setSheetOpen(false)}
+                style={styles.flex}
+              />
+            </View>
+          }
+        >
+          <SheetLabel label={t('rx.domain')} hint={t('rx.pickAny')} first />
+          <View style={styles.sheetGrid}>
+            {DOMAINS.map((slug) => (
+              <DomainOption key={slug} slug={slug} name={nameOf(slug)} count={countOf(slug)} selected={domains.includes(slug)} onPress={() => toggleDomain(slug)} />
+            ))}
+          </View>
+          <SheetLabel label={t('rx.difficulty')} hint={t('rx.pickOne')} />
+          <ChipRow options={difficultyOptions} value={difficulty} onChange={setDifficulty} wrap style={styles.sheetChips} />
+          <SheetLabel label={t('rx.applications')} hint={t('rx.pickOne')} />
+          <ChipRow options={applicationOptions} value={application} onChange={setApplication} wrap style={styles.sheetChips} />
+        </BottomSheet>
+      ) : null}
+    </View>
   );
+
+  return (
+    <FlashList
+      ref={listRef}
+      data={results}
+      renderItem={renderItem}
+      keyExtractor={paperKey}
+      ListHeaderComponent={top}
+      ListEmptyComponent={<EmptyState icon={MagnifyingGlass} message={t('rx.noResults')} />}
+      ItemSeparatorComponent={Gap}
+      ListFooterComponent={<View style={styles.end} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={catalog.isRefetching}
+          onRefresh={() => {
+            tick();
+            void catalog.refetch();
+          }}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+        />
+      }
+      keyboardShouldPersistTaps="handled"
+    />
+  );
+});
+
+const paperKey = (paper: RxPaper) => paper.key;
+
+function Gap() {
+  return <View style={styles.gap} />;
 }
 
 function DomainTile({ slug, name, count, onPress }: { slug: string; name: string; count: number; onPress: () => void }) {
@@ -142,6 +253,107 @@ function DomainTile({ slug, name, count, onPress }: { slug: string; name: string
       <AppText variant="caption" tone="textSecondary">
         {t('rx.results', { n: count })}
       </AppText>
+    </RaisedTap>
+  );
+}
+
+/**
+ * The filter button beside the search box (sheet mode): the search box's own white and hairline
+ * while no filter is on; filled with ink, like a chosen chip, with the number on, once any is.
+ */
+function FilterButton({ count, onPress }: { count: number; onPress: () => void }) {
+  const t = useRxT();
+  const colors = useColors();
+  const on = count > 0;
+  return (
+    <Tap
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={on ? t('rx.filtersOn', { n: count }) : t('rx.filters')}
+      style={[styles.filterButton, { backgroundColor: on ? colors.inverse : colors.surface, borderColor: on ? colors.inverse : colors.border }]}
+    >
+      <FunnelSimple size={20} weight={on ? 'fill' : 'bold'} color={on ? colors.onInverse : colors.text} />
+      {on ? (
+        <AppText variant="label" weight="semibold" style={{ color: colors.onInverse }}>
+          {count}
+        </AppText>
+      ) : null}
+    </Tap>
+  );
+}
+
+/** A filter group's name in the sheet, with how many may be chosen across from it. */
+function SheetLabel({ label, hint, first }: { label: string; hint: string; first?: boolean }) {
+  return (
+    <View style={[styles.sheetLabel, first ? styles.sheetLabelFirst : null]}>
+      <AppText variant="meta" tone="textTertiary" accessibilityRole="header">
+        {label}
+      </AppText>
+      <AppText variant="caption" tone="textTertiary">
+        {hint}
+      </AppText>
+    </View>
+  );
+}
+
+/** What is filtering the list, each removable on its own, and Clear all. */
+function ActiveFilters({ items, onClear }: { items: { key: string; label: string; remove: () => void }[]; onClear: () => void }) {
+  const t = useRxT();
+  const colors = useColors();
+  return (
+    <View style={styles.active}>
+      {items.map((item) => (
+        <Tap
+          key={item.key}
+          onPress={item.remove}
+          accessibilityRole="button"
+          accessibilityLabel={t('rx.removeFilter', { name: item.label })}
+          style={[styles.activeChip, { backgroundColor: colors.inverse }]}
+        >
+          <AppText variant="label" weight="semibold" numberOfLines={1} style={{ color: colors.onInverse }}>
+            {item.label}
+          </AppText>
+          <X size={14} weight="bold" color={colors.onInverse} />
+        </Tap>
+      ))}
+      <Tap onPress={onClear} hitSlop={8} accessibilityRole="button" style={styles.clearAll}>
+        <AppText variant="label" tone="accent">
+          {t('rx.clearAll')}
+        </AppText>
+      </Tap>
+    </View>
+  );
+}
+
+/**
+ * A domain in the filter sheet, chosen alongside others: white with a hollow ring while off; washed
+ * in the domain's colour on its own ledge, with a filled check, while on.
+ */
+function DomainOption({ slug, name, count, selected, onPress }: { slug: Domain; name: string; count: number; selected: boolean; onPress: () => void }) {
+  const t = useRxT();
+  const colors = useColors();
+  const area = useArea(slug);
+  const { face, edge } = useWashBlock()(area.solid);
+  return (
+    <RaisedTap
+      onPress={onPress}
+      face={selected ? face : colors.surface}
+      edge={selected ? edge : colors.edge}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={name}
+      style={styles.option}
+    >
+      <AreaGlyph slug={slug} size={20} weight="bold" color={area.ink} />
+      <View style={styles.flex}>
+        <AppText variant="label" weight="semibold" numberOfLines={2}>
+          {name}
+        </AppText>
+        <AppText variant="caption" tone="textSecondary">
+          {t('rx.results', { n: count })}
+        </AppText>
+      </View>
+      {selected ? <CheckCircle size={20} weight="fill" color={area.ink} /> : <Circle size={20} color={colors.textTertiary} />}
     </RaisedTap>
   );
 }
@@ -172,13 +384,13 @@ function DomainHead({ domain, name, onBack }: { domain: Domain; name: string; on
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { paddingBottom: space.x5 },
+  end: { height: space.x5 },
+  searchRow: { flexDirection: 'row', gap: space.sm, marginHorizontal: layout.screenPadding, marginTop: space.md },
   search: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    marginHorizontal: layout.screenPadding,
-    marginTop: space.md,
     paddingLeft: space.md,
     height: 44,
     borderRadius: radius.sm,
@@ -188,8 +400,18 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingHorizontal: layout.screenPadding },
   tile: { width: '47%', flexGrow: 1, padding: space.lg, gap: space.xs, minHeight: 112 },
   chips: { flexGrow: 0 },
+  filterButton: { minWidth: 44, height: 44, paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  active: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingTop: space.md },
+  activeChip: { height: 32, paddingHorizontal: space.md, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  clearAll: { height: 32, justifyContent: 'center', paddingHorizontal: space.xs },
+  sheetLabel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, paddingTop: space.xxl, paddingBottom: space.sm },
+  sheetLabelFirst: { paddingTop: space.xs },
+  sheetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: layout.screenPadding },
+  option: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, minHeight: 64 },
+  sheetChips: { paddingHorizontal: layout.screenPadding },
+  sheetFooter: { flexDirection: 'row', gap: space.sm },
   count: { paddingTop: space.xl },
-  list: { gap: space.md },
+  gap: { height: space.md },
   domainHead: { paddingTop: space.sm },
   domainTitle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: layout.screenPadding - 10 },
   topicWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: layout.screenPadding },

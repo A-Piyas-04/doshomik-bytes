@@ -6,8 +6,8 @@ import { VersionSwitch } from './VersionSwitch';
 import { RESEARCH_V2_ENABLED, useResearchVersion, type ResearchVersion } from './version';
 
 /**
- * The Research tab while two designs are compared. V1 is the original page, unchanged except for
- * the switch in its header; V2 is the experiment. Each version mounts on first view and then stays
+ * The Research tab while two designs are compared. V1 is the original page with the switch in its
+ * header and, since 12 Dec 2026, V2's Explore as its Papers sub-tab; V2 is the experiment. Each version mounts on first view and then stays
  * mounted while hidden, so switching back keeps its scroll position and state. In a release build
  * this is just V1.
  */

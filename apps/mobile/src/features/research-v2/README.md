@@ -12,7 +12,7 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 | `ResearchVersions.tsx` | The tab's root while comparing: mounts V1 and V2 once each, hides the other |
 | `VersionSwitch.tsx`, `version.ts` | The dev-only switch and its remembered choice |
 | `ResearchV2.tsx` | V2's header and its four sections: Discover, Explore, Trails, Library |
-| `sections/` | The four sections |
+| `sections/` | The four sections. `Explore.tsx` is also V1's Papers sub-tab (below) |
 | `screens/` | Paper, trail and collection pages (routes in `app/(tabs)/(research)/rx/`) |
 | `components.tsx`, `sheets.tsx` | V2's cards, tags, follow chips, trail tiles; note and collection sheets |
 | `data.ts` | One catalog for every V2 screen: real API papers merged with the mock catalog; all actions |
@@ -20,6 +20,17 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 | `store.ts` | **Mock persistence**: follows, collections, notes, history, trails, mock papers' state |
 | `mock/` | **Mock data**: editorial fields for the real papers, 20 sample papers, learning and evolution trails |
 | `strings.ts` | V2's own English and Bangla strings |
+
+## V1 uses V2's Explore
+
+Since 12 Dec 2026 (owner's request) V1's Research tab has two sub-tabs, Papers and Roadmaps.
+Papers is `sections/Explore.tsx`, the same component, with `filterMode="sheet"`: its domain,
+difficulty and "used for" filters sit behind a filter button (domains multiple-choice, the other
+two one each). V2 keeps `filterMode="inline"`. Its cards open V2's paper page (`/rx/paper/[key]`).
+So V1, which release builds show, now depends on this folder: `sections/Explore.tsx`, `components.tsx`, `data.ts`, `model.ts`,
+`recommend.ts`, `nav.ts`, `store.ts`, `strings.ts`, `sheets.tsx`, `mock/`, `screens/RxPaperScreen.tsx`
+and `screens/RxTrailScreen.tsx` (a paper lists its trails), and the `rx/paper` and `rx/trail`
+routes. The mock catalog reaches release builds through it.
 
 ## Real data and integrations reused
 
@@ -46,8 +57,11 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 ## Removing it
 
 **Keep V1 only:** in `app/(tabs)/(research)/research.tsx`, export `ResearchTab` from
-`@/features/research/ResearchTab` again, then delete `app/(tabs)/(research)/rx/` and this folder.
-The `leading` prop on `ResearchTab` can stay (unused) or be removed.
+`@/features/research/ResearchTab` again, and delete `ResearchV2.tsx`, `ResearchVersions.tsx`,
+`VersionSwitch.tsx`, `version.ts`, the other three sections and the Discover-only pieces. Keep
+everything V1's Papers sub-tab uses (the list above) until Explore's editorial fields are real columns;
+then move those files into `features/research/` and drop the mock catalog. The `leading` prop on
+`ResearchTab` can stay (unused) or be removed.
 
 **Keep V2:** move the pieces you want out of this folder, replace the mock fields with real columns
 or endpoints (headline, difficulty, reading time, topic follows, collections), and drop `version.ts`,

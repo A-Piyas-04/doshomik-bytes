@@ -676,3 +676,41 @@ Files: `features/research/search/ResearchSearch.tsx` (the header that opens in p
 - Android back closing the search first, then leaving the tab.
 - Bangla typing and Bangla results; Bangla's longer placeholder in the field.
 
+
+## 23. V1's Research tab: Papers (V2's Explore, with a filter sheet) and Roadmaps (12 Dec 2026)
+
+Three requests from the owner on 12 Dec 2026, one after another:
+1. On V1's Research page, keep the Library and Reading paths, and replace the Papers zone with V2's Explore section.
+2. In V1 only, put Explore's three filters (domain, difficulty, used for) behind a filter button. Several domains can be chosen; difficulty and "used for" take one each, and a new choice replaces the old.
+3. Split V1's Research tab into two sub-tabs: **Papers** (the papers section) and **Roadmaps** (Roadmaps, Trails and the Library).
+
+Files: `features/research/ResearchTab.tsx` (the two sub-tabs), `features/research/ResearchHome.tsx` (now the Roadmaps pane), `features/research-v2/sections/Explore.tsx` (a ref, `filterMode`, the filter button, the active-filter chips and the filter sheet; a FlashList now), `features/research-v2/recommend.ts` (`explore()` takes a list of domains), `features/research-v2/strings.ts` (`rx.filters`, `rx.filtersOn`, `rx.domain`, `rx.pickAny`, `rx.pickOne`, `rx.reset`, `rx.showResults`, `rx.showResultOne`, `rx.clearAll`, `rx.removeFilter`, in English and Bangla), `features/research-v2/ResearchVersions.tsx` (comment) and `features/research-v2/README.md`.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Sub-tabs Papers · Roadmaps** under the tab's header, with the shared `SegmentedTabs`. Papers opens first. A pane mounts when first opened and stays mounted while hidden | The owner's split. Papers first because reading papers is what the tab is for. Staying mounted keeps each pane's scroll position and filters | Tapping the Research tab again scrolls the pane in front to the top. The header search (§22) covers both panes |
+| **Roadmaps pane: Reading paths first (Roadmaps, Trails tiles), then Library** (the desk row: up next, this month, pick fields or start a roadmap, with See all) | The pane is named after roadmaps, so they lead | Same tiles and desk as before, in a plain ScrollView |
+| **Papers pane is V2's `ExploreSection`, the same component, not a copy** | The owner asked for V2's Explore as it is. One component means a fix shows in both versions and they can't drift apart | V1, which release builds show, now imports from `research-v2/`. The README lists what it needs and no longer says "delete this folder" for "Keep V1 only" |
+| **`filterMode="sheet"` (V1 only).** A filter button sits beside the search box, white with a hairline like the box while no filter is on. Once any filter is on, it is filled with ink like a chosen chip and shows the number on. Under the box, each active filter is an ink chip with ✕, then "Clear all" | The owner asked for a proper filter button. The chips show what is narrowing the list without opening the sheet, and remove one filter in one tap | V2 keeps `filterMode="inline"` (tiles and chip rows on the page; a tile opens its domain in place with topics to follow). V1 has no domain-in-place view and no topic follows on this page |
+| **The filter sheet:** *Domain* ("Choose any") as two-column tiles, each white with a hollow ring while off, and washed in the domain's colour on its own ledge with a filled check while on (`accessibilityRole="checkbox"`). *Difficulty* and *Used for* ("Choose one") are single-choice chip rows with All. Footer: Reset, and "Show N papers" | It keeps the colour of the old domain tiles, while the ring and check say "several allowed" where the chips say "one". Choices apply as they are made, so the button's count is always the true result | Closing the sheet any way keeps the choices. Reset clears all three |
+| **Explore is a virtualised list.** The papers are a FlashList's rows; everything above them is its header. Before, it was a ScrollView that drew every card | The collection will grow. V2's Explore gets the same list, unchanged to the eye | The search box keeps focus while results change (checked at each keystroke). Pull to refresh refetches the papers (new for V2's Explore too) |
+| **Cards open V2's paper page** (`/rx/paper/[key]`) | 20 of the 28 papers are V2's sample papers, which exist only on the device and only that page can open. That page also records the history behind "Related to what you read" | V1's own paper page is still where Up next, the Library, Roadmaps, Trails and the header search lead. Saves and reading steps of real papers go to the server either way |
+| **V1's old area chips (All · For you · each field) and its Trending / Newest sort are gone** | The filter sheet does that job | The "For you" (interests) filter is no longer on this page; interests still choose the desk row. `research.sortTrending`, `research.sortNewest`, `research.sortLabel` and `research.noPapers` are now unused and left in `en.ts` / `bn.ts` |
+| **Two searches, two jobs.** The header glyph is the full search by meaning (§22); the Papers box filters the list below it, on the device | As V2 already had it | If the owner wants one search, drop the Papers box, since the header search finds more |
+
+**Checked (12 Dec 2026).**
+- `tsc` and `eslint` are clean.
+- Web app at 390 px against the dev API, in headless Chrome:
+  - Papers (default): the search box with the filter button, "28 papers", the cards. Typing "vision" keeps the field focused at every letter and gives 8 papers.
+  - Filter sheet: Computer vision and LLMs chosen together (both washed with a check), then Beginner, then Intermediate. Intermediate replaced Beginner, the button read "Filters, 3 on", and "Show 7 papers" closed the sheet onto 7 papers. The chips read Computer vision ✕, LLMs ✕, Intermediate ✕, Clear all.
+  - Roadmaps: Reading paths tiles, then Library with Up next.
+  - V2's Explore, switched to with the V1/V2 chip, looks as before.
+  - No console errors or warnings.
+
+**Still to check on a phone:**
+- The filter sheet's height on a short screen (it scrolls inside its 85% cap).
+- The keyboard over the list while typing.
+- Pull to refresh.
+- The Bangla labels in the sheet.
+
+**Follow-up (before a release build):** V1 now shows V2's mock catalog to everyone: 20 sample papers, and draft headlines, difficulty, reading times and "used for" tags that are not reviewed content. Before release, these need real columns and endpoints (difficulty and "used for" drive the filter sheet), and the sample papers need to be removed or replaced with real ones.
