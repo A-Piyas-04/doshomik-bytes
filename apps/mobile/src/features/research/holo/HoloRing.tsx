@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import * as THREE from 'three';
 import type { Field } from '@/api/types';
 import { useLang } from '@/i18n';
@@ -11,7 +11,7 @@ import { fieldName } from '../../fields';
 import { Canvas, useFrame, useThree } from './fiber';
 import { HOLO_TINT } from './materials';
 import { RingController } from './ring';
-import { buildStage } from './stage';
+import { buildStage, slot } from './stage';
 
 /**
  * The Roadmaps pane's field picker, as a real 3D hologram (owner, 12 Dec 2026: "a realistic
@@ -25,11 +25,20 @@ import { buildStage } from './stage';
  * passing the front as you drag.
  *
  * Touch is read by an invisible layer above the canvas (Gesture Handler), never by the canvas, so
- * swipes and taps behave the same on every platform. The ring's physics live in a RingController
+ * swipes and taps behave the same on every platform. The neighbours on either side carry their name,
+ * faint, over their model, so the next field either way is never a guess. The ring's physics live in a RingController
  * outside React, so a frame never waits on a render. The renderer stops when `active` is false.
  */
 
 const STAGE_H = 380;
+const LABEL_W = 170;
+
+/** A field's name over its model: screen position and how visible it is. */
+interface LabelSpot {
+  x: number;
+  y: number;
+  o: number;
+}
 
 export interface HoloRingHandle {
   spinTo: (slug: string) => void;
@@ -51,6 +60,7 @@ export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fi
   const [ring] = useState(() => new RingController(n, Math.max(0, fields.findIndex((f) => f.slug === initial))));
   const [passing, setPassing] = useState(ring.passingIndex());
   const slugs = useMemo(() => fields.map((f) => f.slug), [fields]);
+  const labels = useSharedValue<LabelSpot[]>(fields.map(() => ({ x: 0, y: 0, o: 0 })));
 
   // The controller calls back into React only when a field passes the front or the ring settles.
   useEffect(() => {
@@ -102,7 +112,7 @@ export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fi
           camera.lookAt(0, 0.98, 0);
         }}
       >
-        <HoloScene slugs={slugs} ring={ring} reduced={reduced} />
+        <HoloScene slugs={slugs} ring={ring} reduced={reduced} labels={labels} />
       </Canvas>
 
       <GestureDetector gesture={gesture}>
@@ -118,6 +128,9 @@ export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fi
             else onOpen(front.slug);
           }}
         >
+          {fields.map((field, i) => (
+            <SideLabel key={field.slug} index={i} name={fieldName(field, lang)} labels={labels} />
+          ))}
           <View pointerEvents="none" style={styles.caption}>
             <Animated.View key={front.slug} entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={styles.captionInner}>
               <AppText variant="meta" style={[styles.index, { color: HOLO_TINT[front.slug] ?? '#6FE7FF' }]}>
@@ -134,10 +147,31 @@ export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fi
   );
 });
 
-function HoloScene({ slugs, ring, reduced }: { slugs: string[]; ring: RingController; reduced: boolean }) {
+/**
+ * A neighbour's name, faint grey, centred over its model. It follows the model every frame and
+ * shows only while the model stands at either side: it fades out towards the front (the caption
+ * names that one) and towards the back.
+ */
+function SideLabel({ index, name, labels }: { index: number; name: string; labels: SharedValue<LabelSpot[]> }) {
+  const style = useAnimatedStyle(() => {
+    const spot = labels.get()[index];
+    if (!spot) return { opacity: 0 };
+    return { opacity: spot.o, transform: [{ translateX: spot.x - LABEL_W / 2 }, { translateY: spot.y }] };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[styles.sideLabel, style]}>
+      <AppText variant="label" weight="semibold" numberOfLines={1} style={styles.sideText}>
+        {name}
+      </AppText>
+    </Animated.View>
+  );
+}
+
+function HoloScene({ slugs, ring, reduced, labels }: { slugs: string[]; ring: RingController; reduced: boolean; labels: SharedValue<LabelSpot[]> }) {
   const stage = useMemo(() => buildStage(slugs), [slugs]);
   const { camera, size } = useThree();
   const scratch = useMemo(() => new THREE.Vector3(), []);
+  const n = slugs.length;
 
   useEffect(() => () => stage.dispose(), [stage]);
 
@@ -152,6 +186,19 @@ function HoloScene({ slugs, ring, reduced }: { slugs: string[]; ring: RingContro
         return { x: ((scratch.x + 1) / 2) * size.width, y: ((1 - scratch.y) / 2) * size.height };
       }),
     );
+    // The neighbours' names, just above their models. A side slot sits at cos 72° ≈ 0.31.
+    labels.set(
+      stage.items.map((item, i) => {
+        const { c } = slot(i, pos, n);
+        const side = Math.max(0, 1 - Math.abs(c - 0.31) / 0.42);
+        scratch.copy(item.anchor.position);
+        scratch.y += 0.66 * item.anchor.scale.y + 0.1;
+        scratch.project(camera);
+        // Kept inside the stage, so a long name at the edge is never cut off.
+        const x = Math.min(size.width - LABEL_W / 2 - 6, Math.max(LABEL_W / 2 + 6, ((scratch.x + 1) / 2) * size.width));
+        return { x, y: ((1 - scratch.y) / 2) * size.height - 22, o: side * side * 0.5 };
+      }),
+    );
   });
 
   // eslint-disable-next-line react/no-unknown-property -- a React Three Fiber element, not DOM
@@ -164,4 +211,6 @@ const styles = StyleSheet.create({
   captionInner: { alignItems: 'center', gap: 4 },
   index: { letterSpacing: 3 },
   name: { color: '#F2F8FF', letterSpacing: 0.5 },
+  sideLabel: { position: 'absolute', left: 0, top: 0, width: LABEL_W, alignItems: 'center' },
+  sideText: { color: '#C3CEDC', letterSpacing: 0.3 },
 });
