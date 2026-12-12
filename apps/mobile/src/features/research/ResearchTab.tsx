@@ -14,7 +14,7 @@ import { ResearchSearch } from './search/ResearchSearch';
 
 type Pane = 'papers' | 'roadmaps';
 
-/** V1's paper page for real papers; sample papers exist only in V2's catalog, so only V2's page has them. */
+/** V1's paper page, with the 11 parts: every paper in the list is a library paper with an id. */
 const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxGo.paper(paper.key));
 
 /**
@@ -22,8 +22,8 @@ const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxG
  * in Reels' old place). The title at the height of every other tab's header, paper search on the
  * right, then two sub-tabs (owner, 12 Dec 2026):
  *   - Papers: V2's Explore, the same component, with its filters behind a filter button
- *     (domains multiple-choice; difficulty and "used for" one each). A real paper opens V1's own
- *     paper page, with its 11-part summary tree; a sample paper (on the device only) opens V2's.
+ *     (domains multiple-choice; difficulty and "used for" one each). Every paper is from the app's
+ *     library and opens V1's own paper page, with its 11-part summary tree.
  *   - Roadmaps (ResearchHome): the Library in an ink block with Trails beside its heading, then the
  *     fields as 3D holograms on a ring (holo/HoloRing) and the front field's roadmap.
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts

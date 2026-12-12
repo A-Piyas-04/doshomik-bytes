@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useKnowTopic, useLearnFirst, usePaper } from '@/api/research';
+import { useKnowTopic, useLearnFirst } from '@/api/research';
 import type { Prerequisite } from '@/api/types';
 import { useT } from '@/i18n';
 import { openExternal } from '@/lib/share';
@@ -16,6 +16,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { usePaperDetail } from './library';
 
 const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Article, quiz: Exam, reel: FilmSlate };
 
@@ -31,7 +32,7 @@ const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Art
 export function LearnFirstScreen({ id }: { id: string }) {
   const t = useT();
   const colors = useColors();
-  const paper = usePaper(id);
+  const paper = usePaperDetail(id);
   const data = useLearnFirst(id);
   const know = useKnowTopic();
   const lf = data.data;

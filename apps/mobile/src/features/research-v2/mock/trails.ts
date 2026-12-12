@@ -1,12 +1,12 @@
 import type { TrailDef } from '../model';
 
 /**
- * MOCK DATA for Research V2 (experimental). Not production content.
+ * Editorial data for Research V2. The trails are drafts, not reviewed team content.
  *
  * Learning trails: an ordered path that builds understanding of one area step by step. Evolution
  * trails: selected historical milestones of one technology, in order. Milestones are chosen for the
- * story, not because each paper cites the one before it. Steps point at catalog keys
- * (mock/catalog.ts). The team's real roadmaps (`/v1/fields/:slug/roadmap`) are added to the learning
+ * story, not because each paper cites the one before it. Steps point at library keys
+ * (@doshomik/shared/papers). The team's real roadmaps (`/v1/fields/:slug/roadmap`) are added to the learning
  * trails at run time (data.ts).
  */
 export const MOCK_TRAILS: TrailDef[] = [
@@ -19,12 +19,11 @@ export const MOCK_TRAILS: TrailDef[] = [
     summary: 'From reading handwritten digits to transformers that see: the five papers that explain how machines understand images.',
     domain: 'computer-vision',
     difficulty: 'beginner',
-    outcomes: ['Explain how a CNN turns pixels into features', 'Say why very deep networks needed shortcuts', 'Tell image classification from object detection', 'See how transformers reached vision'],
+    outcomes: ['Explain how a CNN turns pixels into features', 'Say why very deep networks needed shortcuts', 'See how transformers reached vision'],
     steps: [
       { paper: 'lenet', note: 'Understanding digital images: pixels, filters and the first CNN' },
       { paper: 'alexnet', note: 'Introduction to deep CNNs: what scale and GPUs changed' },
       { paper: 'resnet', note: 'Image classification at depth: residual connections' },
-      { paper: 'yolo', note: 'Object detection: finding many things in one image' },
       { paper: 'vit', note: 'Vision transformers: images as sequences of patches' },
     ],
   },
@@ -33,15 +32,15 @@ export const MOCK_TRAILS: TrailDef[] = [
     kind: 'learning',
     source: 'mock',
     title: { en: 'Your first machine learning papers', bn: 'আপনার প্রথম মেশিন লার্নিং পেপার' },
-    summary: 'Short, readable classics on the models that still win on tables of data, plus the optimizer that trains neural networks.',
+    summary: 'Short, readable classics on the models that still win on tables of data, the optimizer that trains neural networks, and an agent that learns from rewards.',
     domain: 'ml-fundamentals',
     difficulty: 'beginner',
-    outcomes: ['Explain ensembles and why voting reduces errors', 'Compare bagging and boosting', 'Describe what a margin is', 'Know what an optimizer does'],
+    outcomes: ['Explain ensembles and why voting reduces errors', 'Compare bagging and boosting', 'Know what an optimizer does', 'Describe learning from rewards'],
     steps: [
       { paper: 'randomforest', note: 'Ensembles: many trees voting' },
       { paper: 'xgboost', note: 'Boosting: each tree fixes the last one’s mistakes' },
-      { paper: 'svm', note: 'Margins and kernels: a different way to separate classes' },
       { paper: 'adam', note: 'How models actually learn: adaptive gradient descent' },
+      { paper: 'dqn', note: 'Reinforcement learning: an agent that learns from its score' },
     ],
   },
   {
@@ -82,16 +81,14 @@ export const MOCK_TRAILS: TrailDef[] = [
     kind: 'learning',
     source: 'mock',
     title: { en: 'How LLMs learned to follow you', bn: 'LLM যেভাবে আপনার কথা মানতে শিখল' },
-    summary: 'From a giant text predictor to an assistant that reasons, follows instructions and looks things up.',
+    summary: 'From a giant text predictor to an assistant that follows instructions.',
     domain: 'llms',
     difficulty: 'intermediate',
-    outcomes: ['Explain in-context learning', 'Use chain-of-thought prompting', 'Describe RLHF', 'Know when to fine-tune and when to retrieve'],
+    outcomes: ['Explain in-context learning', 'Describe the text-to-text idea', 'Describe RLHF'],
     steps: [
+      { paper: 't5', note: 'Every task as text in, text out' },
       { paper: 'gpt3', note: 'Scale and few-shot prompting' },
-      { paper: 'cot', note: 'Reasoning step by step' },
       { paper: 'instructgpt', note: 'Following instructions with human feedback' },
-      { paper: 'lora', note: 'Cheap fine-tuning' },
-      { paper: 'rag', note: 'Answering from documents' },
     ],
   },
 
@@ -108,7 +105,6 @@ export const MOCK_TRAILS: TrailDef[] = [
     steps: [
       { paper: 'lenet', year: 1998, note: 'LeNet: a small CNN reads handwritten digits' },
       { paper: 'alexnet', year: 2012, note: 'AlexNet: GPUs, ReLU and dropout win ImageNet' },
-      { paper: 'vgg', year: 2014, note: 'VGG: deeper, with tiny 3×3 filters' },
       { paper: 'resnet', year: 2015, note: 'ResNet: skip connections allow 152 layers' },
       { paper: 'vit', year: 2020, note: 'Vision Transformer: images as patches, no convolutions' },
     ],
@@ -146,7 +142,7 @@ export const MOCK_TRAILS: TrailDef[] = [
       { paper: 'adam', year: 2014, note: 'Adam: adaptive optimisation' },
       { paper: 'batchnorm', year: 2015, note: 'Batch norm: stable activations' },
       { paper: 'resnet', year: 2015, note: 'Residual learning: depth without collapse' },
-      { paper: 'lora', year: 2021, note: 'LoRA: fine-tune giants cheaply' },
+      { paper: 'flashattention', year: 2022, note: 'FlashAttention: attention fast enough for long inputs' },
     ],
   },
 ];

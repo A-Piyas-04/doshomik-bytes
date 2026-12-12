@@ -8,11 +8,10 @@ import argon2 from 'argon2';
 import { sql } from 'kysely';
 import { db, type Db } from '../db';
 import { slugify } from '../lib/validation';
-import { writeCardSections } from '../modules/research/cards';
-import { createPaperCompanions } from '../modules/research/research.service';
 import { backfillXp } from '../modules/xp/xp.backfill';
 import { seedDemoContent } from './demo-content';
 import { seedDemoFigures } from './demo-figures';
+import { libraryPaperIds, syncPaperLibrary } from './paper-library';
 import { ensureChapterQuizzes, ensureCourseExams } from './practice-seed';
 import * as data from './seed-data';
 
@@ -140,79 +139,14 @@ async function seedContent(trx: Db, adminId: number) {
       .execute();
     quizRows.push(row);
   }
-  const quizId = lookup(quizRows);
   // Every starter course gets an exam built from the questions on its concepts, and a quiz after
   // each chapter.
   await ensureCourseExams(trx, adminId);
   await ensureChapterQuizzes(trx, adminId);
 
-  // Each paper with its companion rows and its Paper Cards (English always, Bangla for some).
-  const paperRows: { id: number; key: string }[] = [];
-  for (const paper of data.papers) {
-    const row = await trx
-      .insertInto('papers')
-      .values({
-        ...live,
-        field_id: fieldId(paper.field),
-        title: paper.title,
-        authors: paper.authors,
-        year: paper.year,
-        venue: paper.venue,
-        published_on: paper.published_on,
-        paper_url: paper.paper_url,
-        pdf_url: paper.pdf_url,
-        code_url: paper.code_url,
-      })
-      .returning(['id', 'title as key'])
-      .executeTakeFirstOrThrow();
-    await createPaperCompanions(trx, row.id, { arxiv_id: paper.arxiv_id });
-    for (const [lang, card] of [['en', paper.en], ['bn', paper.bn]] as const) {
-      if (!card) continue;
-      await writeCardSections(trx, row.id, lang, { sections: data.cardSections(card) }, adminId);
-    }
-    paperRows.push(row);
-  }
-  const paperId = lookup(paperRows);
-  await sql`SELECT refresh_paper_search(id) FROM papers`.execute(trx);
-
-  await trx
-    .insertInto('paper_prerequisites')
-    .values(
-      data.papers.flatMap((paper) =>
-        paper.prerequisites.map((pre, index) => ({
-          paper_id: paperId(paper.title),
-          topic_id: topicId(pre.topic),
-          position: index + 1,
-          label: pre.label ?? null,
-          why: pre.why,
-          learn_item_id: pre.lesson ? itemId(pre.lesson) : null,
-          quiz_id: pre.quiz ? quizId(pre.quiz) : null,
-        })),
-      ),
-    )
-    .execute();
-
-  await trx
-    .insertInto('paper_edges')
-    .values(
-      data.edges.map((edge) => ({
-        citing_paper_id: paperId(edge.citing),
-        cited_paper_id: paperId(edge.cited),
-        intent: edge.intent,
-        is_influential: edge.influential ?? false,
-        source: 'staff',
-      })),
-    )
-    .execute();
-
-  await trx
-    .insertInto('roadmap_steps')
-    .values(
-      Object.entries(data.roadmaps).flatMap(([field, steps]) =>
-        steps.map((step, index) => ({ field_id: fieldId(field), position: index + 1, paper_id: paperId(step.paper), note: step.note })),
-      ),
-    )
-    .execute();
+  // The paper library, under the ids the app uses, with Learn first, lineage and roadmaps.
+  await syncPaperLibrary(trx, adminId, { roadmaps: true });
+  const paperId = await libraryPaperIds(trx);
 
   console.log(
     `Seeded ${data.fields.length} learn areas, ${data.topics.length} topics, ${data.learnItems.length} learn items, ` +
@@ -424,6 +358,12 @@ async function main() {
     });
   }
 
+  // The paper library, on a database seeded before it existed or before its latest papers: same
+  // ids as the app, cards as the library has them. Roadmaps are replaced only outside production.
+  const library = await db.transaction().execute((trx) => syncPaperLibrary(trx, adminId, { roadmaps: !isProduction }));
+  const libraryChanges = Object.entries(library).filter(([, count]) => count > 0);
+  if (libraryChanges.length) console.log(`Paper library: ${libraryChanges.map(([what, count]) => `${count} ${what}`).join(', ')}.`);
+
   // Safe to repeat, so it also runs on a database seeded before the demo content existed.
   if (!isProduction) {
     const demo = await db.transaction().execute((trx) => seedDemoContent(trx, adminId));
@@ -433,8 +373,8 @@ async function main() {
       );
     }
     const figures = await db.transaction().execute((trx) => seedDemoFigures(trx, adminId));
-    if (figures.figures + figures.sections > 0) {
-      console.log(`Demo papers: ${figures.figures} figures and ${figures.sections} card sections added or refreshed.`);
+    if (figures.figures > 0) {
+      console.log(`Demo papers: ${figures.figures} figures added or refreshed.`);
     }
   }
 }

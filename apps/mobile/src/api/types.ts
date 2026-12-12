@@ -301,6 +301,8 @@ export interface PaperFigure {
   url: string | null;
   thumbnail_url: string | null;
   full_url: string | null;
+  /** Where the figure is in the paper itself (its PDF page), when the app shows no image of it. */
+  source_url?: string | null;
   width: number | null;
   height: number | null;
   caption: string;

@@ -4,6 +4,7 @@ import { patchEverywhere, restore } from '@/api/cache';
 import { api } from '@/api/client';
 import { keys, queryClient } from '@/api/query';
 import { useFields, usePapers } from '@/api/research';
+import { LIBRARY_FIELDS, PAPER_LIBRARY } from '@doshomik/shared/papers';
 import type { PaperCard, PaperDetail, Roadmap } from '@/api/types';
 import { translate } from '@/i18n';
 import { success, tick } from '@/lib/haptics';
@@ -15,16 +16,19 @@ import { useRx } from './store';
 import { translateRx } from './strings';
 
 /**
- * Research V2's data layer: one catalog of papers for every V2 screen, so a save, a status change
- * or a note shows up everywhere at once.
+ * Research V2's data layer: one catalog of papers for every V2 screen (and V1's Papers pane), so a
+ * save, a status change or a note shows up everywhere at once.
  *
- * Real papers come from the same `/v1/papers` query V1 uses (one shared cache): their id, metadata,
- * save state and reading step are the server's, and V2 writes saves and steps back through the same
- * endpoints. Editorial fields come from the mock catalog. Mock papers live only on the device.
+ * The papers are the app's library (@doshomik/shared/papers): title, authors, area and links come
+ * from the code, never from a request, so the list is complete offline. Editorial fields come from
+ * mock/catalog.ts. Only the student's state (saved, reading step) comes from the server, from the
+ * same `/v1/papers` query V1 uses (one shared cache), and V2 writes saves and steps back through
+ * the same endpoints.
  */
 
 const MAX_PAGES = 5;
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const FIELD_NAME = new Map(LIBRARY_FIELDS.map((field) => [field.slug, field.name]));
+const EDITORIAL = new Map(CATALOG.map((entry) => [entry.key, entry]));
 
 function statusFromStep(step: number): RxStatus {
   if (step >= 2) return 'completed';
@@ -37,106 +41,66 @@ function editorialOf(entry: CatalogEntry) {
   return { headline, simple, why, problem, idea, method, findings, limitations };
 }
 
-/** A real paper with no catalog entry still shows in V2, with neutral defaults. */
-function fromApiOnly(card: PaperCard, domainName: string | null): RxPaper {
-  return {
-    key: `api-${card.id}`,
-    source: 'api',
-    apiId: card.id,
-    title: card.title,
-    authors: card.authors,
-    year: card.year,
-    venue: card.venue,
-    domain: card.field.slug,
-    domainName,
-    difficulty: 'intermediate' as Difficulty,
-    minutes: 25,
-    topics: [],
-    applications: [],
-    classic: (card.year ?? 9999) <= 2015,
-    curious: false,
-    editorial: null,
-    citations: card.citation_count,
-    url: null,
-    code: null,
-    saved: card.saved_by_me,
-    status: statusFromStep(card.my_step),
-    apiStep: card.my_step,
-  };
-}
-
 export function useRxCatalog() {
   const hydrate = useRx((s) => s.hydrate);
-  const mockSaved = useRx((s) => s.mockSaved);
-  const mockStatus = useRx((s) => s.mockStatus);
-  const fields = useFields();
-  // The same query as V1's default list, so both versions share one cache.
-  const real = usePapers({ sort: 'trend' });
+  // The student's state for the library's papers: the same query as V1's default list.
+  const state = usePapers({ sort: 'trend' });
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
   // The collection is small: read all of it (a few pages at most).
-  const pages = real.data?.pages.length ?? 0;
+  const pages = state.data?.pages.length ?? 0;
   useEffect(() => {
-    if (real.hasNextPage && !real.isFetchingNextPage && pages < MAX_PAGES) real.loadMore();
-  }, [real, pages]);
-
-  const fieldNames = useMemo(() => new Map((fields.data ?? []).map((f) => [f.slug, f.name])), [fields.data]);
+    if (state.hasNextPage && !state.isFetchingNextPage && pages < MAX_PAGES) state.loadMore();
+  }, [state, pages]);
 
   const papers = useMemo(() => {
-    const realByTitle = new Map(real.items.map((p) => [norm(p.title), p]));
-    const used = new Set<string>();
-    const list: RxPaper[] = CATALOG.map((entry) => {
-      let card: PaperCard | undefined;
-      if (entry.match) {
-        const wanted = norm(entry.match);
-        card = realByTitle.get(wanted) ?? real.items.find((p) => norm(p.title).startsWith(wanted));
-      }
-      if (card) used.add(card.id);
-      const mockStep = mockStatus[entry.key] ?? 'none';
+    const mine = new Map(state.items.map((card) => [card.id, card]));
+    return PAPER_LIBRARY.map((paper): RxPaper => {
+      const entry = EDITORIAL.get(paper.key);
+      const card = mine.get(paper.id);
+      const step = card?.my_step ?? 0;
       return {
-        key: entry.key,
-        source: card ? 'api' : 'mock',
-        apiId: card?.id ?? null,
-        title: card?.title ?? entry.title,
-        authors: card?.authors ?? entry.authors,
-        year: card?.year ?? entry.year,
-        venue: card?.venue ?? entry.venue,
-        domain: card?.field.slug ?? entry.domain,
-        domainName: fieldNames.get(card?.field.slug ?? entry.domain) ?? null,
-        difficulty: entry.difficulty,
-        minutes: entry.minutes,
-        topics: entry.topics,
-        applications: entry.applications,
-        classic: !!entry.classic,
-        curious: !!entry.curious,
-        editorial: editorialOf(entry),
-        citations: card?.citation_count ?? null,
-        url: entry.url,
-        code: entry.code ?? null,
-        saved: card ? card.saved_by_me : mockSaved.includes(entry.key),
-        status: card ? statusFromStep(card.my_step) : mockStep,
-        apiStep: card?.my_step ?? 0,
-      } satisfies RxPaper;
+        key: paper.key,
+        source: 'api',
+        apiId: paper.id,
+        title: paper.title,
+        authors: paper.authors,
+        year: paper.year,
+        venue: paper.venue,
+        domain: paper.field,
+        domainName: FIELD_NAME.get(paper.field) ?? null,
+        difficulty: entry?.difficulty ?? ('intermediate' as Difficulty),
+        minutes: entry?.minutes ?? 25,
+        topics: entry?.topics ?? [],
+        applications: entry?.applications ?? [],
+        classic: entry ? !!entry.classic : paper.year <= 2015,
+        curious: !!entry?.curious,
+        editorial: entry ? editorialOf(entry) : null,
+        citations: null,
+        url: paper.paper_url,
+        code: paper.code_url,
+        saved: card?.saved_by_me ?? false,
+        status: statusFromStep(step),
+        apiStep: step,
+      };
     });
-    for (const card of real.items) if (!used.has(card.id)) list.push(fromApiOnly(card, fieldNames.get(card.field.slug) ?? null));
-    return list;
-  }, [real.items, mockSaved, mockStatus, fieldNames]);
+  }, [state.items]);
 
   const byKey = useMemo(() => new Map(papers.map((p) => [p.key, p])), [papers]);
-  const byApiId = useMemo(() => new Map(papers.filter((p) => p.apiId).map((p) => [p.apiId!, p])), [papers]);
+  const byApiId = useMemo(() => new Map(papers.map((p) => [p.apiId!, p])), [papers]);
 
   return {
     papers,
     byKey,
     byApiId,
-    // Mock papers always exist, so V2 has content even while the API loads or is unreachable.
-    isLoading: real.isPending,
-    apiError: real.isError,
-    refetch: () => real.refetch(),
-    isRefetching: real.isRefetching,
+    // The papers are in the app, so nothing waits for the server.
+    isLoading: false,
+    apiError: state.isError,
+    refetch: () => state.refetch(),
+    isRefetching: state.isRefetching,
   };
 }
 

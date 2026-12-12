@@ -5,13 +5,16 @@ import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { openExternal } from '@/lib/share';
+import { ArrowUpRight } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
 
 /** Tall figures (an architecture diagram) are capped, so the text under them stays in view. */
 const MAX_HEIGHT = 420;
 
 /**
- * One figure from the paper: the image as the paper printed it, on white with a hairline (figures
+ * One figure from the paper: the image as the paper printed it (when the app may show it; else a
+ * link to its page in the paper), on white with a hairline (figures
  * are drawn for white paper, so they keep it in the dark theme too), then its label, the caption
  * and what it shows. A tap opens the zoom viewer.
  */
@@ -39,6 +42,19 @@ export function FigureView({ figure, onOpen }: { figure: PaperFigure; onOpen: (u
         </AppText>
         <AppText variant="bodyStrong">{figure.caption}</AppText>
         {figure.explanation ? <AppText variant="reading">{figure.explanation}</AppText> : null}
+        {!url && figure.source_url ? (
+          <Tap
+            onPress={() => void openExternal(figure.source_url!)}
+            accessibilityRole="link"
+            accessibilityHint={t('common.opensOutside')}
+            style={styles.source}
+          >
+            <AppText variant="label" weight="semibold" tone="text">
+              {t('part.seeInPaper')}
+            </AppText>
+            <ArrowUpRight size={12} color={colors.text} weight="bold" />
+          </Tap>
+        ) : null}
       </View>
     </View>
   );
@@ -50,4 +66,5 @@ const styles = StyleSheet.create({
   frame: { backgroundColor: '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, overflow: 'hidden', alignItems: 'center' },
   image: { width: '100%', maxHeight: MAX_HEIGHT },
   text: { gap: space.xs },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 36, alignSelf: 'flex-start' },
 });

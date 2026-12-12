@@ -1,6 +1,5 @@
 // Puts the demo paper figures (demo/figures, cut from the real papers by `pnpm demo:figures`) into
-// a development database, and fills card sections that the seed papers gained since the database
-// was seeded (research gap, contributions, applications…).
+// a development database. The cards themselves come from the paper library (paper-library.ts).
 //
 // Every figure is stored with reuse_basis 'demo_only', so the API never serves it in production.
 // Matched on re-runs by `media_assets.provider_asset_id` ("demo-figure:<paper>/<file>"): an image
@@ -18,9 +17,7 @@ import sharp from 'sharp';
 import { env } from '../config/env';
 import type { Db } from '../db';
 import { storage } from '../lib/storage';
-import { writeCardSections } from '../modules/research/cards';
 import { processedPrefix, writeImageVariants } from '../worker/media';
-import { cardSections, papers as seedPapers } from './seed-data';
 
 const FIGURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../demo/figures');
 
@@ -34,8 +31,6 @@ interface ManifestPaper {
 export interface DemoFiguresResult {
   /** Figures added, or whose image changed. */
   figures: number;
-  /** Card sections that were empty and are now filled from seed-data.ts. */
-  sections: number;
 }
 
 async function readManifest(): Promise<ManifestPaper[]> {
@@ -58,30 +53,8 @@ async function placeFigureFiles(file: string, prefix: string): Promise<void> {
   }
 }
 
-/** Fills the sections a seed paper's card has in seed-data.ts but not yet in the database. */
-async function fillCardSections(trx: Db, adminId: number): Promise<number> {
-  let filled = 0;
-  for (const paper of seedPapers) {
-    const row = await trx.selectFrom('papers').select('id').where('title', '=', paper.title).executeTakeFirst();
-    if (!row) continue;
-    for (const [lang, card] of [['en', paper.en], ['bn', paper.bn]] as const) {
-      if (!card) continue;
-      const present = new Set(
-        (await trx.selectFrom('paper_card_entries').select('section').distinct().where('paper_id', '=', row.id).where('lang', '=', lang).execute()).map(
-          (entry) => entry.section,
-        ),
-      );
-      const missing = Object.fromEntries(Object.entries(cardSections(card)).filter(([key, items]) => !present.has(key) && items?.length));
-      if (Object.keys(missing).length === 0) continue;
-      await writeCardSections(trx, row.id, lang, { sections: missing }, adminId);
-      filled += Object.keys(missing).length;
-    }
-  }
-  return filled;
-}
-
 export async function seedDemoFigures(trx: Db, adminId: number): Promise<DemoFiguresResult> {
-  const result: DemoFiguresResult = { figures: 0, sections: await fillCardSections(trx, adminId) };
+  const result: DemoFiguresResult = { figures: 0 };
   // Positions are rewritten in place below, so uniqueness is checked when the transaction ends.
   await sql`SET CONSTRAINTS paper_figures_paper_position_key DEFERRED`.execute(trx);
 

@@ -246,6 +246,7 @@ export const bn: Record<MessageKey, string> = {
   'part.howMeasured': 'কীভাবে মাপা হয়েছে',
   'part.figurePage': '{label} · পৃষ্ঠা {page}',
   'part.zoomHint': 'ফিগারটি পুরো স্ক্রিনে খোলে',
+  'part.seeInPaper': 'পেপারে দেখুন',
   'part.keyIdea': 'মূল ধারণা',
   'part.keyIdeaGuide': 'গবেষণার কেন্দ্রীয় ধারণা, 2–3 বাক্যে।',
   'part.problem': 'সমস্যার বিবরণ',

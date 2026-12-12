@@ -1,7 +1,7 @@
 /**
- * Research V2 (experimental): the shapes the new Research experience works with. A paper here is
- * the real API paper (when one matches) enriched with editorial fields the API does not have yet
- * (curiosity headline, difficulty, reading time, plain-language explanation), or a mock paper.
+ * Research V2 (experimental): the shapes the new Research experience works with. A paper here is a
+ * paper of the app's library (@doshomik/shared/papers) with V2's editorial fields (curiosity
+ * headline, difficulty, reading time, plain-language explanation) and the student's state.
  */
 
 export type Domain = 'ml-fundamentals' | 'deep-learning' | 'computer-vision' | 'transformers' | 'llms';
@@ -29,15 +29,9 @@ export interface Editorial {
   limitations: string;
 }
 
-/** One catalog entry (mock/catalog.ts). `match` is the real paper's title when the API has it. */
+/** One catalog entry (mock/catalog.ts): the editorial layer over the library paper with this key. */
 export interface CatalogEntry extends Editorial {
   key: string;
-  match?: string;
-  title: string;
-  authors: string;
-  year: number;
-  venue: string;
-  domain: Domain;
   difficulty: Difficulty;
   minutes: number;
   topics: string[];
@@ -45,16 +39,18 @@ export interface CatalogEntry extends Editorial {
   classic?: boolean;
   /** "Fascinating discoveries" on Discover. */
   curious?: boolean;
-  url: string;
-  code?: string;
 }
 
 /** A paper as V2 shows it, whatever its source. */
 export interface RxPaper {
-  /** Stable V2 id: the catalog key, or `api-<uuid>` for a real paper with no editorial entry. */
+  /** Stable V2 id: the library key (resnet). */
   key: string;
+  /**
+   * 'api': a library paper, which the server has under the same id, so saves and reading steps
+   * sync. 'mock' (a paper only on the device) is no longer used since the library (12 Dec 2026).
+   */
   source: 'api' | 'mock';
-  /** The real paper's id (source `api`), for the API calls and the V1 screens. */
+  /** The paper's id (the library's, the same on the server), for the API calls and the V1 screens. */
   apiId: string | null;
   title: string;
   authors: string | null;
@@ -74,7 +70,7 @@ export interface RxPaper {
   code: string | null;
   saved: boolean;
   status: RxStatus;
-  /** The API's reading step (0–3) for real papers; 0 for mock ones. */
+  /** The server's reading step (0–3); 0 until it is known. */
   apiStep: number;
 }
 

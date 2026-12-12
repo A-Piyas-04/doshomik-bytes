@@ -1,6 +1,5 @@
 import { useMemo, useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { usePaper } from '@/api/research';
 import { useLang, useT } from '@/i18n';
 import type { Lang } from '@/lib/prefs';
 import { go } from '@/shell/nav';
@@ -13,6 +12,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { FileText } from '@/ui/icons';
+import { usePaperDetail } from '../library';
 import { pickCard } from '../paper-text';
 import { PartsList } from './PartsList';
 import { PART_COUNT, PARTS, partNumber } from './sections';
@@ -26,7 +26,7 @@ export function SummaryAllScreen({ id, lang: wanted }: { id: string; lang?: Lang
   const t = useT();
   const appLang = useLang();
   const colors = useColors();
-  const paper = usePaper(id);
+  const paper = usePaperDetail(id);
   const area = useArea(paper.data?.field.slug);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const offsets = useRef<number[]>([]);

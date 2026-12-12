@@ -17,8 +17,8 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 | `components.tsx`, `sheets.tsx` | V2's cards, tags, follow chips, trail tiles; note and collection sheets |
 | `data.ts` | One catalog for every V2 screen: real API papers merged with the mock catalog; all actions |
 | `recommend.ts` | Discover ranking, Explore search and filters, related papers (on the device) |
-| `store.ts` | **Mock persistence**: follows, collections, notes, history, trails, mock papers' state |
-| `mock/` | **Mock data**: editorial fields for the real papers, 20 sample papers, learning and evolution trails |
+| `store.ts` | **Mock persistence**: follows, collections, notes, history, trails |
+| `mock/` | **Editorial drafts**: headlines, difficulty, reading time and plain explanations for the 20 library papers, learning and evolution trails |
 | `strings.ts` | V2's own English and Bangla strings |
 
 ## V1 uses V2's Explore
@@ -26,9 +26,14 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 Since 12 Dec 2026 (owner's request) V1's Research tab has two sub-tabs, Papers and Roadmaps.
 Papers is `sections/Explore.tsx`, the same component, with `filterMode="sheet"`: its domain,
 difficulty and "used for" filters sit behind a filter button (domains multiple-choice, the other
-two one each). V2 keeps `filterMode="inline"`. V1 passes `onOpenPaper`: a real paper (with `apiId`) opens V1's own
-paper page (`/paper/[id]`, the 11-part summary), a sample paper V2's page (`/rx/paper/[key]`). V2 passes
-nothing, so all its cards open V2's page.
+two one each). V2 keeps `filterMode="inline"`. V1 passes `onOpenPaper`, so every card opens V1's own paper page
+(`/paper/[id]`, the 11-part summary); V2 passes nothing, so its cards open V2's page.
+
+Since 12 Dec 2026 (owner's request) every paper is from the app's **paper library**
+(`packages/shared/src/papers/`, imported as `@doshomik/shared/papers`): 20 papers, four per area, each
+with all 11 parts in its code. The catalog (`data.ts`) is built from it with no request; only the
+student's saved state and reading step come from the server, which has the same papers under the
+same ids. There are no sample (device-only) papers any more.
 So V1, which release builds show, now depends on this folder: `sections/Explore.tsx`, `components.tsx`, `data.ts`, `model.ts`,
 `recommend.ts`, `nav.ts`, `store.ts`, `strings.ts`, `sheets.tsx`, `mock/`, `screens/RxPaperScreen.tsx`
 and `screens/RxTrailScreen.tsx` (a paper lists its trails), and the `rx/paper` and `rx/trail`
@@ -49,11 +54,9 @@ routes. The mock catalog reaches release builds through it.
 ## Mock data and mock persistence
 
 - `mock/catalog.ts`: curiosity headlines, difficulty, reading time and plain-language explanations
-  (drafts for testing, not reviewed content) for the 8 real papers, plus 20 sample papers that exist
-  only on the device (marked **Sample** on their page).
+  (drafts for testing, not reviewed content) for the 20 library papers, by library key.
 - `mock/trails.ts`: 5 learning trails and 3 evolution trails.
-- Topic follows, collections, notes, reading history, started trails and the save and reading state
-  of sample papers live in one device key, `research-v2:mock:v1`. No database writes, no migrations,
+- Topic follows, collections, notes, reading history and started trails live in one device key, `research-v2:mock:v1`. No database writes, no migrations,
   no new API endpoints, no new dependencies.
 
 ## Removing it

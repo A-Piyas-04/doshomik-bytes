@@ -248,6 +248,7 @@ export const en = {
   'part.howMeasured': 'How it was measured',
   'part.figurePage': '{label} · page {page}',
   'part.zoomHint': 'Opens the figure full screen',
+  'part.seeInPaper': 'See it in the paper',
   'part.keyIdea': 'Key Idea',
   'part.keyIdeaGuide': 'The central idea of the research in 2–3 sentences.',
   'part.problem': 'Problem Statement',
