@@ -25,29 +25,48 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
-  const washBlock = useWashBlock();
   const fields = useFields();
   const interests = useInterests();
   const [picked, setPicked] = useState<string | undefined>(initialField);
   const field = picked ?? interests.data?.[0]?.slug ?? fields.data?.[0]?.slug;
-  const roadmap = useRoadmap(field);
 
   const palette = useAreaPalette();
-  const area = useArea(field);
-  const head = washBlock(area.solid);
   const options = (fields.data ?? []).map((f) => {
     const c = palette(f.slug);
     return { value: f.slug, label: fieldName(f, lang), icon: areaIcon(f.slug), color: { solid: c.solid, on: c.on } };
   });
-  const steps = roadmap.data?.steps ?? [];
-  const progress = pathProgress(steps);
-  const current = fields.data?.find((f) => f.slug === field);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('roadmap.title')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {field ? <ChipRow options={options} value={field} onChange={setPicked} style={styles.chips} /> : null}
+        <RoadmapBody field={field} />
+      </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * One field's roadmap: its head (a block washed in the field's colour, its glyph, what it is, how
+ * far you are) and its papers in reading order on a rail. Shared by the Roadmaps screen and the
+ * Research tab's Roadmaps pane.
+ */
+export function RoadmapBody({ field }: { field: string | undefined }) {
+  const t = useT();
+  const lang = useLang();
+  const colors = useColors();
+  const washBlock = useWashBlock();
+  const fields = useFields();
+  const roadmap = useRoadmap(field);
+  const area = useArea(field);
+  const head = washBlock(area.solid);
+  const steps = roadmap.data?.steps ?? [];
+  const progress = pathProgress(steps);
+  const current = fields.data?.find((f) => f.slug === field);
+
+  return (
+    <View>
         {current ? (
           <View style={[styles.intro, block(head.face, head.edge)]}>
             <AreaGlyph slug={field} size={112} weight="fill" color={area.solid} style={styles.glyph} />
@@ -74,7 +93,6 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
         {roadmap.isError ? <ErrorState onRetry={() => void roadmap.refetch()} /> : null}
         {roadmap.data && !steps.length ? <EmptyState icon={MapTrifold} message={t('roadmap.empty')} /> : null}
         {steps.length ? <Timeline steps={steps} /> : null}
-      </ScrollView>
     </View>
   );
 }

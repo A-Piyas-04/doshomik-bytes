@@ -165,6 +165,8 @@ export const en = {
   'research.paths': 'Reading paths',
   'research.roadmaps': 'Roadmaps',
   'research.roadmapsHint': 'Start a field from its first paper',
+  'research.ringHint': 'Swipe to turn the ring. Tap a field to open its roadmap.',
+  'research.openLibrary': 'Open your library',
   'research.trails': 'Trails',
   'research.trailsHint': 'Reading paths made by people',
   'research.papers': 'Papers',

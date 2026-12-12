@@ -163,6 +163,8 @@ export const bn: Record<MessageKey, string> = {
   'research.paths': 'পড়ার পথ',
   'research.roadmaps': 'রোডম্যাপ',
   'research.roadmapsHint': 'একটি বিষয় তার প্রথম পেপার থেকে শুরু করুন',
+  'research.ringHint': 'রিংটি ঘোরাতে পাশে সোয়াইপ করুন। রোডম্যাপ খুলতে একটি ক্ষেত্রে ট্যাপ করুন।',
+  'research.openLibrary': 'আপনার লাইব্রেরি খুলুন',
   'research.trails': 'ট্রেইল',
   'research.trailsHint': 'মানুষের বানানো পড়ার পথ',
   'research.papers': 'পেপার',

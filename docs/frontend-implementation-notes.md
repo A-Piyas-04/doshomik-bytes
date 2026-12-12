@@ -714,3 +714,84 @@ Files: `features/research/ResearchTab.tsx` (the two sub-tabs), `features/researc
 - The Bangla labels in the sheet.
 
 **Follow-up (before a release build):** V1 now shows V2's mock catalog to everyone: 20 sample papers, and draft headlines, difficulty, reading times and "used for" tags that are not reviewed content. Before release, these need real columns and endpoints (difficulty and "used for" drive the filter sheet), and the sample papers need to be removed or replaced with real ones.
+
+## 24. The Roadmaps pane: the Library in ink, Trails beside it, the fields on a 3D ring (12 Dec 2026)
+
+The owner on 12 Dec 2026 redesigned the Roadmaps sub-tab (§23):
+- At the top, the Library section in a colour of its own, with a larger "Library" heading and a raised Trails button (icon and small label) on the same line, at the right.
+- Below that, a divider, then Roadmaps: no Roadmaps button. Instead, "a 3D holographic, horizontally scrollable" ring of the five fields: you swipe sideways to turn it, and a field shows its roadmap. It must be smooth, with no stutter.
+
+This supersedes §23's Roadmaps pane (reading-path tiles first, then the Library).
+
+Files: `features/research/ResearchHome.tsx` (the pane), `features/research/RoadmapRing.tsx` (new: the ring), `features/research/RoadmapsScreen.tsx` (its field head and timeline are now `RoadmapBody`, shared with the pane), `i18n/en.ts` / `bn.ts` (`research.ringHint`, `research.openLibrary`).
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **The Library is the page's one ink block** (`banner` / `bannerEdge`: ink in the light theme, deep teal in the dark), with the one desk row inside it and "Open your library →" under a faint rule. The heading "Library" is `display` (26), outside the block | "Differently colour coded": the banner tokens already mean "your own reading" (Home's Up next), and one ink block per screen is the rule | The desk rows are drawn for ink (`bannerAccent` labels, `onBanner` text). "Start the … roadmap" now turns the ring to that field and scrolls to it, instead of opening the Roadmaps screen |
+| **Trails is a raised button** on the heading's line: the amber wash Trails always had, its glyph and "Trails", on its ledge, pressing in (`RaisedTap`) | The owner asked for a proper 3D button that is easy to see | Trails' one-line hint moved to the button's accessibility hint |
+| **The ring.** Five cards on a circle, seen from a little above. The front card is full size. The side cards turn away (`rotateY`), shrink and stand slightly higher. The far ones are faint behind them. Swipe to turn; it lands on the nearest field. Tap a side card to turn it to the front; tap the front card to scroll down to its roadmap | The owner's design. Snapping to a field means the ring always rests with exactly one field in front, so "which roadmap is showing" is never ambiguous | The front field's roadmap (`RoadmapBody`) shows under the ring and changes, with a 240 ms fade, when the ring settles on another field. The ring opens on the user's first field, or else the first field |
+| **Smoothness: all motion on the UI thread.** The finger drives `progress` (in fields) directly. On release, its speed goes into a spring (`damping 20, stiffness 150`, carrying the release velocity) that lands on a whole field, at most two past where the swipe began. Every card, beam and floor ring is a pure function of `progress` in a worklet. React hears only when the ring settles (`scheduleOnRN`). A light haptic tick marks each field passing the front | No JS work per frame, so nothing on the JS thread can make it stutter | Checked in headless Chrome with a frame timer during a swipe and a tap-to-turn: 89 frames each, none over 25 ms (max 10.5 ms). On a real low-end Android this is still to check |
+| **"Holographic", made from the app's own parts.** Each card is its field's wash block on its ledge, with a faint scanline grain. One white light band sweeps the front card every few seconds. The front card floats ±3 dp. Under the ring is a projector: a filled pad, two ellipses and a slowly turning dashed ring, casting a beam of the front field's colour up to the card. The beam fades from its colour to nothing. Beam and pad cross-fade between fields as the ring turns | The owner asked for holographic motion graphics. Building them from the area colours, ledges and single-hue fades keeps them in the app's visual language instead of neon, rainbow or glass | **An owner exception** to the standing ban on holographic and glow effects, for this ring only. No neon glow, no multi-colour gradients, no glass. Reduced motion keeps the turning and drops the sweep, the float and the floor spin |
+| **Cards are solid from the sides forward;** only the far cards are faint | The first build made the side cards translucent, and the far cards' names showed through them | Card width 166 and padding 14, so the longest names ("ML fundamentals", "Transformers") wrap between words |
+
+**Checked (12 Dec 2026).**
+- `tsc` and `eslint` are clean.
+- Web app at 390 px against the dev API, in headless Chrome, captured at each stage:
+  - Library heading with the Trails button, then the ink Library block (Up next, Open your library).
+  - The divider, Roadmaps and its hint, the ring with LLMs in front.
+  - A touch swipe left turned it to ML fundamentals, then on to Deep learning, and the roadmap below became Deep learning (2 of 4 read).
+  - Tapping the right-hand card turned Computer vision to the front, and its roadmap showed (0 of 2 read).
+  - No console errors.
+
+**Still to check on a phone:**
+- Feel and frame rate on a low-end Android.
+- The haptic ticks.
+- The swipe beside vertical scrolling (the ring claims horizontal drags only).
+- The dark theme (deep teal Library block; the projector on the ink page).
+- Bangla's longer hint.
+
+## 25. The roadmap ring rebuilt as a real 3D hologram (12 Dec 2026)
+
+The owner rejected §24's ring: it looked like "the squared banner put on semi-3D paper", not a 3D model. They asked for it to be redesigned from scratch as a realistic holographic 3D model: side-scrollable, interactive and clickable. They also said to forget the app's design rules and patterns, **for this piece only**.
+
+§24's card ring (`RoadmapRing.tsx`) is deleted. The Library block, the Trails button and the roadmap below the ring stay as in §24.
+
+**New dependencies:** `three`, `@react-three/fiber` and `expo-gl` (installed with `expo install`), plus `@types/three` (dev).
+- `expo-gl` is a native module. The Android development build must be rebuilt (`eas build --profile development`) before this screen works on a phone.
+- The web build works now.
+
+**Files:**
+- `features/research/holo/`:
+  - `HoloRing.tsx`: the stage, the touch layer, the caption.
+  - `ring.ts`: `RingController`, the physics and hit-testing.
+  - `stage.ts`: the three.js scene.
+  - `models.ts`: the five models.
+  - `materials.ts`: the shaders.
+  - `fiber.ts` / `fiber.native.ts`: the web or expo-gl renderer.
+- `features/research/ResearchHome.tsx` and `ResearchTab.tsx`: an `active` flag, so the renderer stops when the pane is hidden or the tab loses focus.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Real WebGL with three.js through React Three Fiber**, not transformed views | Only a real renderer gives perspective, depth, lighting, additive light and models you can turn | About 1 MB of JS for three. The scene is built once in plain three.js (`buildStage`) and mounted as one `<primitive>`; React never re-renders it per frame |
+| **One model per field, built from geometry, no assets:** <ul><li>ML fundamentals: a loss surface with a ball spiralling down to the minimum, leaving a trail;</li><li>Deep learning: a 3-5-5-3 network in 3D with signals flowing along its links;</li><li>Computer vision: an eye with iris and pupil, gyro rings, and a scan ring sliding over it;</li><li>Transformers: four layers with tokens on top, attention arcs between them, and data rising through;</li><li>LLMs: a double helix of tokens with a wave of "writing" running up it.</li></ul> | Each field reads at a glance, and the models stay small (no downloads) | Models are about 1.3 units tall, centred, and each has its own idle motion (`update`) |
+| **The hologram look.** A shader with rim light (faces seen edge-on glow), fine scanlines drifting up, one bright band sweeping through, and a slight irregular flicker. Drawn edges on every model. Additive light on a near-black stage (`#02050b`). Each model has its own glow and a floor marker | What makes a projection read as light rather than a solid | One tint per field (`HOLO_TINT`), brighter than the app's area colours because it is light on black |
+| **The stage:** <ul><li>a machined metal projector under the front slot, lit by a key light and a tinted point light;</li><li>a glowing emitter and rings, and a beam widening upwards with streaks;</li><li>150 particles rising in the beam;</li><li>a polar grid floor fading into the dark, the orbit ring and a dashed track that turns with the ring;</li><li>a starfield behind.</li></ul> The beam, particles, floor and rings take the front field's colour, blended as the ring turns | Grounds the models in a place and gives depth cues (floor, scale, parallax of the stars) | Particles are placed with a hash. The first version used golden-ratio steps for angle and height, which locked them onto one spiral |
+| **Interaction, outside React.** `RingController` holds the ring position. A drag follows the finger, smoothed. Release hands its speed to a critically damped spring (k 70) that lands on a whole field, at most two past the start. A tap picks the model nearest the touch on screen (positions projected each frame), favouring the one in front: a side model turns to the front, and the front one scrolls to its roadmap. Each field passing the front gives a haptic tick and updates the caption. Settling updates the roadmap below | Touch is read by an invisible Gesture Handler layer above the canvas, so it behaves the same on web and native, and vertical page scrolling still works (horizontal drags only). Accessibility: the stage is "adjustable", with increment/decrement and activate | The frame loop runs on the JS thread (React Three Fiber). It is light (one scene, about 60 draw calls), but a low-end Android is the real test |
+| **Caption:** "01 / 05" in the field's tint over its name, at the top of the stage, fading as it changes | The name must be readable without reading the model | Replaces §24's names on cards |
+| **Stops when unseen.** `frameloop` is `never` while the Roadmaps pane is hidden or the Research tab is not focused | No battery or GPU spent on an invisible scene | Still renders when the pane is scrolled so the stage is off screen; a follow-up could pause on scroll |
+
+**Checked (12 Dec 2026).**
+- `tsc` and `eslint` are clean.
+- Web app at 390 px against the dev API, in headless Chrome with software WebGL (SwiftShader):
+  - all five models render, with the beam, particles, floor, stars and caption;
+  - a touch swipe turned the ring and the roadmap below followed;
+  - a tap on a side model turned it to the front.
+- The only console message is a deprecation warning (`THREE.Clock`) from inside React Three Fiber.
+- Frame times under software rendering (about 47 ms) say nothing about a phone's GPU and were not used as a measure.
+
+**Still to check on a phone (after the dev build is rebuilt):**
+- Frame rate and feel on a low-end Android.
+- Taps on the side models.
+- The haptic ticks.
+- Vertical scrolling past the stage.
+- Battery while the pane is open.

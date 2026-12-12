@@ -17,7 +17,8 @@ type Pane = 'papers' | 'roadmaps';
  * right, then two sub-tabs (owner, 12 Dec 2026):
  *   - Papers: V2's Explore, the same component, with its filters behind a filter button
  *     (domains multiple-choice; difficulty and "used for" one each). Its cards open V2's paper page.
- *   - Roadmaps: the reading paths (Roadmaps, Trails) and the Library desk (ResearchHome).
+ *   - Roadmaps (ResearchHome): the Library in an ink block with Trails beside its heading, then the
+ *     fields as 3D holograms on a ring (holo/HoloRing) and the front field's roadmap.
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts
  * the first time it is opened and then stays mounted while hidden, so it keeps its scroll and
  * filters. Tapping the tab again scrolls the pane in front to the top.
@@ -60,7 +61,7 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
         ) : null}
         {opened.roadmaps ? (
           <View style={[styles.flex, pane !== 'roadmaps' && styles.hidden]}>
-            <ResearchHome ref={roadmapsRef} />
+            <ResearchHome ref={roadmapsRef} active={pane === 'roadmaps'} />
           </View>
         ) : null}
       </ResearchSearch>
