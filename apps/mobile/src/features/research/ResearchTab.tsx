@@ -5,18 +5,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { go } from '@/shell/nav';
+import type { RxPaper } from '../research-v2/model';
+import { rxGo } from '../research-v2/nav';
 import { ExploreSection, type ExploreHandle } from '../research-v2/sections/Explore';
 import { ResearchHome, type ScrollableHandle } from './ResearchHome';
 import { ResearchSearch } from './search/ResearchSearch';
 
 type Pane = 'papers' | 'roadmaps';
 
+/** V1's paper page for real papers; sample papers exist only in V2's catalog, so only V2's page has them. */
+const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxGo.paper(paper.key));
+
 /**
  * The Research tab (owner, 5 Dec 2026: Research moved from a sub-tab of Home into the bottom bar,
  * in Reels' old place). The title at the height of every other tab's header, paper search on the
  * right, then two sub-tabs (owner, 12 Dec 2026):
  *   - Papers: V2's Explore, the same component, with its filters behind a filter button
- *     (domains multiple-choice; difficulty and "used for" one each). Its cards open V2's paper page.
+ *     (domains multiple-choice; difficulty and "used for" one each). A real paper opens V1's own
+ *     paper page, with its 11-part summary tree; a sample paper (on the device only) opens V2's.
  *   - Roadmaps (ResearchHome): the Library in an ink block with Trails beside its heading, then the
  *     fields as 3D holograms on a ring (holo/HoloRing) and the front field's roadmap.
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts
@@ -56,7 +63,7 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
         />
         {opened.papers ? (
           <View style={[styles.flex, pane !== 'papers' && styles.hidden]}>
-            <ExploreSection ref={papersRef} filterMode="sheet" />
+            <ExploreSection ref={papersRef} filterMode="sheet" onOpenPaper={openPaper} />
           </View>
         ) : null}
         {opened.roadmaps ? (

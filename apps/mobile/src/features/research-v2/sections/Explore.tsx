@@ -40,6 +40,11 @@ interface ExploreProps {
    * in a sheet. Domains there are multiple-choice; difficulty and "used for" are one each.
    */
   filterMode?: 'inline' | 'sheet';
+  /**
+   * What a tap on a paper opens. V2's paper page by default. V1 opens its own paper page (the
+   * 11-part summary tree) for real papers (owner, 12 Dec 2026).
+   */
+  onOpenPaper?: (paper: RxPaper) => void;
 }
 
 /**
@@ -48,7 +53,7 @@ interface ExploreProps {
  * application filters. Browsing a domain never requires following it. Shared by V2's Explore
  * section and V1's Papers sub-tab; the papers are a virtualised list under everything else.
  */
-export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function ExploreSection({ focusSignal = 0, filterMode = 'inline' }, ref) {
+export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function ExploreSection({ focusSignal = 0, filterMode = 'inline', onOpenPaper }, ref) {
   const t = useRxT();
   const colors = useColors();
   const catalog = useRxCatalog();
@@ -103,7 +108,15 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
   const difficultyOptions: ChipOption<Difficulty | typeof ANY>[] = [{ value: ANY, label: t('rx.all') }, ...DIFFICULTIES.map((d) => ({ value: d, label: t(`rx.diff.${d}` as RxKey) }))];
   const applicationOptions: ChipOption<Application | typeof ANY>[] = [{ value: ANY, label: t('rx.all') }, ...APPLICATIONS.map((a) => ({ value: a, label: t(`rx.app.${a}` as RxKey) }))];
 
-  const renderItem = useCallback(({ item }: { item: RxPaper }) => <RxPaperCard paper={item} onOpen={rxGo.paper} />, []);
+  const openKey = useCallback(
+    (key: string) => {
+      const paper = catalog.byKey.get(key);
+      if (paper && onOpenPaper) onOpenPaper(paper);
+      else rxGo.paper(key);
+    },
+    [catalog.byKey, onOpenPaper],
+  );
+  const renderItem = useCallback(({ item }: { item: RxPaper }) => <RxPaperCard paper={item} onOpen={openKey} />, [openKey]);
 
   const top = (
     <View>
@@ -169,7 +182,7 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
           <SectionTitle icon={ArrowRight} color={colors.accent} title={t('rx.relatedToReading')} />
           <Shelf>
             {relatedToReading.map((p) => (
-              <RxPaperCard key={p.key} paper={p} variant="rail" onOpen={rxGo.paper} />
+              <RxPaperCard key={p.key} paper={p} variant="rail" onOpen={openKey} />
             ))}
           </Shelf>
         </>

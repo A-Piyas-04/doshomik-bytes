@@ -26,7 +26,9 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 Since 12 Dec 2026 (owner's request) V1's Research tab has two sub-tabs, Papers and Roadmaps.
 Papers is `sections/Explore.tsx`, the same component, with `filterMode="sheet"`: its domain,
 difficulty and "used for" filters sit behind a filter button (domains multiple-choice, the other
-two one each). V2 keeps `filterMode="inline"`. Its cards open V2's paper page (`/rx/paper/[key]`).
+two one each). V2 keeps `filterMode="inline"`. V1 passes `onOpenPaper`: a real paper (with `apiId`) opens V1's own
+paper page (`/paper/[id]`, the 11-part summary), a sample paper V2's page (`/rx/paper/[key]`). V2 passes
+nothing, so all its cards open V2's page.
 So V1, which release builds show, now depends on this folder: `sections/Explore.tsx`, `components.tsx`, `data.ts`, `model.ts`,
 `recommend.ts`, `nav.ts`, `store.ts`, `strings.ts`, `sheets.tsx`, `mock/`, `screens/RxPaperScreen.tsx`
 and `screens/RxTrailScreen.tsx` (a paper lists its trails), and the `rx/paper` and `rx/trail`
