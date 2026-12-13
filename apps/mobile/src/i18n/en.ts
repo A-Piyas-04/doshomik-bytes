@@ -397,6 +397,8 @@ export const en = {
   'learn.completed': 'Completed',
   'learn.empty': 'Nothing here yet for this area.',
   'learn.start': 'Start',
+  'learn.startLesson': 'Start lesson {n}',
+  'learn.continueLesson': 'Continue lesson {n}',
   'learn.watchOn': 'Watch on {site}',
   'learn.openLink': 'Open on {site}',
   'learn.markDone': 'Mark as done',

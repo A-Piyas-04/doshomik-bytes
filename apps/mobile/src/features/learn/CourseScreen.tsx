@@ -1,29 +1,28 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useCourse, usePracticeTopics } from '@/api/learn';
 import type { CourseDetail } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
-import { useT } from '@/i18n';
+import { useLang, useT } from '@/i18n';
 import { go } from '@/shell/nav';
+import { useArea, useAreaPalette, useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ArrowRight, Check, Exam, Question, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { BLOCK } from '@/ui/Raised';
+import { SmoothHeight } from '@/ui/Reveal';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
+import { AreaGlyph, fieldName } from '../fields';
 import { ChapterQuizStop, ExamStop } from './exam';
-import { type Chapter, ChapterMark, chaptersOf, JourneyStep, MilestoneIndicator, type StepState } from './journey';
-import { LessonTypeIndicator } from './kinds';
+import { type Chapter, ChapterBand, chaptersOf, JourneyCard, JourneyStep, MilestoneIndicator, type StepState } from './journey';
 import { OutsideCourse } from './OutsideCourseScreen';
-import { AreaName, useCourseXp } from './rows';
-import { EDGE, SheetGap } from '@/ui/Raised';
-import { Wash } from '@/ui/Wash';
-import { useArea } from '@/theme/area';
-import { SmoothHeight } from '@/ui/Reveal';
+import { useCourseXp } from './rows';
 
 /** A course: ours shows its steps; a free outside course gets its own page (OutsideCourse). */
 export function CourseScreen({ id }: { id: string }) {
@@ -44,24 +43,38 @@ export function CourseScreen({ id }: { id: string }) {
 type Entry =
   | { kind: 'step'; item: CourseDetail['items'][number]; state: StepState; passed: boolean }
   | { kind: 'milestone'; key: string; label: string; xp: number; passed: boolean }
-  | { kind: 'chapter'; chapter: Chapter; passed: boolean }
-  | { kind: 'quiz'; chapter: Chapter; quiz: NonNullable<Chapter['quiz']>; passed: boolean }
-  | { kind: 'exam'; exam: NonNullable<CourseDetail['exam']>; passed: boolean };
+  | { kind: 'quiz'; chapter: Chapter; quiz: NonNullable<Chapter['quiz']>; passed: boolean };
+
+/** One card on the page: a chapter (or, in a course without chapters, all the steps) and its rail. */
+interface Group {
+  chapter: Chapter | null;
+  entries: Entry[];
+}
+
+const entryKey = (entry: Entry) => (entry.kind === 'step' ? entry.item.id : entry.kind === 'quiz' ? `quiz-${entry.quiz.id}` : entry.key);
 
 /**
- * One of our courses, as a journey: what it is and how far you got (with what it can still pay),
- * then the steps on a rail, headed by chapter wherever the concept changes (watch, work it through,
- * try it, one concept at a time), each chapter ending on its quiz, with the two XP moments (halfway
- * and finish) where they happen, and the course's exam as the last stop (open at any time). The bar
- * at the bottom names the next lesson and continues it, or, right after a chapter whose quiz you
- * haven't taken, offers that quiz first; once the course is done it offers the exam and practice.
+ * One of our courses, laid out like the paper page (owner, 14 Dec 2026: "match the research
+ * tab's paper view"). First what it is, on one solid block washed in the course's area colour that
+ * carries on from the header and stands on a ledge of that colour: the area, the title, the
+ * description, and how far you got (with what it can still pay) on a crisp raised tile. Then one
+ * raised card per chapter on the page (watch, work it through, try it, one concept at a time),
+ * each headed by its band and holding its steps on a rail, ending on the chapter's quiz, with the
+ * two XP moments (halfway and finish) where they happen. The course's exam is a card of its own
+ * at the end (open at any time). The bar at the bottom holds one button: the next lesson, or, right
+ * after a chapter whose quiz you haven't taken, that quiz first; once the course is done, the exam
+ * and practice.
  */
 function OurCourse({ course }: { course: CourseDetail }) {
   const t = useT();
+  const lang = useLang();
   const colors = useColors();
   const xpOf = useRuleXp();
   const courseXp = useCourseXp();
   const area = useArea(course.field?.slug);
+  const areaOf = useAreaPalette();
+  const washBlock = useWashBlock();
+  const { face: heroFace, edge: heroEdge } = washBlock(area.solid);
   const [expanded, setExpanded] = useState(false);
   // A chapter quiz skipped from the bar on this visit: the bar goes on to the next lesson instead.
   const [skippedQuiz, setSkippedQuiz] = useState<string | null>(null);
@@ -81,19 +94,19 @@ function OurCourse({ course }: { course: CourseDetail }) {
     if (item) go.lesson(item.id, { id: course.id, step });
   };
 
-  // The rail in order: each step under its chapter's heading, with the bonuses placed after the
-  // step that earns them and the chapter's quiz after its last step and bonuses. A chapter counts
-  // as passed once you've reached its first step, so the rail stays teal as far as you've come.
+  // The cards in order: each chapter's steps, with the bonuses placed after the step that earns
+  // them and the chapter's quiz after its last step and bonuses.
   const { chapters, headed } = chaptersOf(course);
   const startsAt = new Map(headed ? chapters.map((chapter) => [chapter.first, chapter]) : []);
   const quizAfter = new Map(chapters.flatMap((chapter) => (chapter.quiz ? [[chapter.last, chapter] as const] : [])));
   // Just finished a chapter whose quiz you haven't taken: the bar offers the quiz before going on.
   const quizNext = !done && reached > 0 ? quizAfter.get(reached) : undefined;
   const pendingQuiz = quizNext?.quiz && !quizNext.quiz.my_best && quizNext.quiz.id !== skippedQuiz ? quizNext : undefined;
-  const entries: Entry[] = [];
+  const groups: Group[] = [];
   for (const item of course.items) {
     const chapter = startsAt.get(item.step);
-    if (chapter) entries.push({ kind: 'chapter', chapter, passed: done || reached >= chapter.first - 1 });
+    if (chapter || !groups.length) groups.push({ chapter: chapter ?? null, entries: [] });
+    const entries = groups[groups.length - 1]!.entries;
     const passed = done || item.step <= reached;
     entries.push({ kind: 'step', item, passed, state: passed ? 'done' : item.step === reached + 1 ? 'current' : 'upcoming' });
     if (item.step === halfwayAfter && xpOf('course.halfway')) {
@@ -105,113 +118,103 @@ function OurCourse({ course }: { course: CourseDetail }) {
     const ending = quizAfter.get(item.step);
     if (ending?.quiz) entries.push({ kind: 'quiz', chapter: ending, quiz: ending.quiz, passed: done || reached >= ending.last });
   }
-  if (exam) entries.push({ kind: 'exam', exam, passed: examPassed });
-  // Each chapter is its own sheet (owner, 5 Dec 2026: sections must tell apart), so the entries
-  // split wherever a chapter starts; the bonuses and the exam stay in the sheet they follow.
-  const groups: { start: number; end: number }[] = [];
-  entries.forEach((entry, i) => {
-    if (i === 0 || entry.kind === 'chapter') groups.push({ start: i, end: i });
-    else groups[groups.length - 1]!.end = i;
-  });
-  const starts = new Set(groups.map((group) => group.start));
-  const ends = new Set(groups.map((group) => group.end));
-  // A segment of the rail is teal once the entry above it has been passed. The rail stops at a
-  // sheet's edge.
-  const above = (i: number) => (starts.has(i) ? null : entries[i - 1]!.passed);
-  const below = (i: number) => (ends.has(i) ? null : entries[i]!.passed);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader />
+      <ScreenHeader tint={{ bg: heroFace, fg: colors.text }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.intro}>
-          <Wash color={area.solid} until={1} />
-          <AreaName slug={course.field?.slug} variant="label" />
-          <AppText variant="paperTitle" accessibilityRole="header">
+        <View style={[styles.hero, { backgroundColor: heroFace, borderBottomColor: heroEdge }]}>
+          {course.field ? (
+            <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
+              <AreaGlyph slug={course.field.slug} size={13} weight="fill" color={area.ink} />
+              <AppText variant="micro" tone="text">
+                {fieldName(course.field, lang)}
+              </AppText>
+            </View>
+          ) : null}
+          <AppText variant="headline" accessibilityRole="header">
             {course.title}
           </AppText>
           {course.description ? (
-            <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityHint={t('common.more')}>
+            <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityState={{ expanded }} accessibilityHint={t('common.more')}>
               <SmoothHeight>
-                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 3}>
+                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 2}>
                   {course.description}
                 </AppText>
               </SmoothHeight>
             </Tap>
           ) : null}
-          <View style={styles.status}>
-            {done ? (
-              <View style={styles.doneLine}>
-                <Check size={16} weight="bold" color={colors.accent} />
-                <AppText variant="label" weight="semibold" tone="accent">
-                  {t('learn.courseDone')}
+          {/* How far you got, on a crisp raised tile: a white face on an ink rim and ledge, like the paper's "Before you read". */}
+          <View style={[styles.progress, { backgroundColor: colors.surface, borderColor: colors.text }]}>
+            <View style={styles.status}>
+              {done ? (
+                <View style={styles.doneLine}>
+                  <Check size={16} weight="bold" color={colors.accent} />
+                  <AppText variant="label" weight="bold" tone="accent">
+                    {t('learn.courseDone')}
+                  </AppText>
+                </View>
+              ) : (
+                <AppText variant="label" weight="bold">
+                  {t('learn.lessonsDone', { done: reached, total })}
                 </AppText>
-              </View>
-            ) : (
-              <AppText variant="label" weight="semibold">
-                {t('learn.lessonsDone', { done: reached, total })}
-              </AppText>
-            )}
-            {!done && courseXp(total) ? (
-              <AppText variant="label" weight="semibold" style={{ color: colors.highlightText }}>
-                {t('learn.upToXp', { n: courseXp(total) })}
-              </AppText>
-            ) : null}
+              )}
+              {!done && courseXp(total) ? (
+                <AppText variant="label" weight="bold" style={{ color: colors.highlightText }}>
+                  {t('learn.upToXp', { n: courseXp(total) })}
+                </AppText>
+              ) : null}
+            </View>
+            <ProgressBar value={done ? 1 : total ? reached / total : 0} height={8} />
           </View>
-          <ProgressBar value={done ? 1 : total ? reached / total : 0} />
         </View>
 
-        {groups.map((group, g) => (
-          <Fragment key={group.start}>
-            {g > 0 ? <SheetGap /> : null}
-            <View
-              style={[
-                styles.steps,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                g === 0 ? styles.firstSheet : null,
-                g === groups.length - 1 ? { borderBottomColor: colors.edge, borderBottomWidth: EDGE.bottom } : null,
-              ]}
-            >
-              {entries.slice(group.start, group.end + 1).map((entry, k) => {
-                const i = group.start + k;
-                return (
-                  <Fragment
-                    key={
-                      entry.kind === 'step'
-                        ? entry.item.id
-                        : entry.kind === 'exam'
-                          ? 'exam'
-                          : entry.kind === 'chapter'
-                            ? `chapter-${entry.chapter.n}`
-                            : entry.kind === 'quiz'
-                              ? `quiz-${entry.quiz.id}`
-                              : entry.key
-                    }
-                  >
+        <View style={styles.cards}>
+          {groups.map((group, g) => {
+            // A chapter's card in its concept's area colour; a course without chapters in its own.
+            const { face, edge } = washBlock(areaOf(group.chapter?.field ?? course.field?.slug).solid);
+            const last = group.entries.length - 1;
+            // A segment of the rail is teal once the entry above it has been passed; the rail stops at the card's edge.
+            const above = (k: number) => (k === 0 ? null : group.entries[k - 1]!.passed);
+            const below = (k: number) => (k === last ? null : group.entries[k]!.passed);
+            return (
+              <JourneyCard key={group.chapter ? `chapter-${group.chapter.n}` : 'steps'} edge={edge} order={g}>
+                {group.chapter ? (
+                  // Complete once its steps are done and its quiz (if it has one) is passed.
+                  <ChapterBand
+                    chapter={group.chapter}
+                    face={face}
+                    edge={edge}
+                    complete={(done || reached >= group.chapter.last) && (!group.chapter.quiz || !!group.chapter.quiz.my_best?.passed)}
+                  />
+                ) : null}
+                {group.entries.map((entry, k) => (
+                  <View key={entryKey(entry)}>
                     {entry.kind === 'step' ? (
-                      <JourneyStep item={entry.item} state={entry.state} above={above(i)} below={below(i)} onPress={() => open(entry.item.step)} />
-                    ) : entry.kind === 'chapter' ? (
-                      <ChapterMark chapter={entry.chapter} above={above(i)} below={below(i)} />
+                      <JourneyStep item={entry.item} state={entry.state} above={above(k)} below={below(k)} onPress={() => open(entry.item.step)} />
                     ) : entry.kind === 'quiz' ? (
                       <ChapterQuizStop
                         quiz={entry.quiz}
                         n={entry.chapter.n}
                         chapterDone={entry.passed}
-                        above={above(i)}
-                        below={below(i)}
+                        above={above(k)}
+                        below={below(k)}
                         onPress={() => go.exam(entry.quiz.id)}
                       />
-                    ) : entry.kind === 'exam' ? (
-                      <ExamStop exam={entry.exam} courseDone={done} onPress={() => go.exam(entry.exam.id)} />
                     ) : (
-                      <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(i)} below={below(i)} />
+                      <MilestoneIndicator label={entry.label} xp={entry.xp} reached={entry.passed} above={above(k)} below={below(k)} />
                     )}
-                  </Fragment>
-                );
-              })}
-            </View>
-          </Fragment>
-        ))}
+                  </View>
+                ))}
+              </JourneyCard>
+            );
+          })}
+          {exam ? (
+            <JourneyCard edge={colors.practiceEdge} order={groups.length}>
+              <ExamStop exam={exam} courseDone={done} onPress={() => go.exam(exam.id)} />
+            </JourneyCard>
+          ) : null}
+        </View>
       </ScrollView>
       {next ? (
         <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
@@ -235,7 +238,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
                 <Button kind="secondary" label={t('learn.reviewShort')} onPress={() => open(next.step)} />
               </>
             ) : (
-              <Button block kind="secondary" label={t('learn.reviewCourse')} onPress={() => open(next.step)} />
+              <Button block kind="secondary" label={t('learn.reviewCourse')} style={styles.flex} onPress={() => open(next.step)} />
             )
           ) : pendingQuiz?.quiz ? (
             // The chapter you just finished has a quiz you haven't taken: it comes before the next lesson.
@@ -258,15 +261,14 @@ function OurCourse({ course }: { course: CourseDetail }) {
               />
             </>
           ) : (
-            <>
-              <View style={styles.nextText}>
-                <LessonTypeIndicator kind={next.kind} extra={t('learn.lessonN', { n: next.step })} />
-                <AppText variant="bodyStrong" numberOfLines={1}>
-                  {next.title}
-                </AppText>
-              </View>
-              <Button label={reached > 0 ? t('learn.continue') : t('learn.start')} trailingIcon={ArrowRight} onPress={() => open(next.step)} />
-            </>
+            // One button, like the paper's "Open paper": the step it opens is marked on its card above.
+            <Button
+              label={reached > 0 ? t('learn.continueLesson', { n: next.step }) : t('learn.startLesson', { n: next.step })}
+              trailingIcon={ArrowRight}
+              accessibilityHint={next.title}
+              style={styles.flex}
+              onPress={() => open(next.step)}
+            />
           )}
         </View>
       ) : null}
@@ -276,23 +278,15 @@ function OurCourse({ course }: { course: CourseDetail }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingBottom: space.x4 },
-  // The area's colour washes down the head and fades into the page.
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, overflow: 'hidden' },
-  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
-  doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  // A chapter's sheet. The first starts on a hairline under the intro; the gaps between sheets
-  // (SheetGap) draw their own edges; the last ends on the ledge.
-  steps: { paddingBottom: space.xs },
-  firstSheet: { borderTopWidth: StyleSheet.hairlineWidth },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  nextText: { flex: 1, gap: space.xxs },
   flex: { flex: 1 },
+  scroll: { paddingBottom: space.x4 },
+  // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
+  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
+  areaPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
+  progress: { marginTop: space.sm, padding: space.md, gap: space.sm, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 4 },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // The cards on the page, apart; each wrapper reserves its own back layer's offset.
+  cards: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.lg },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

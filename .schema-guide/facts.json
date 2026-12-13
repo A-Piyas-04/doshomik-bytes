@@ -4,7 +4,7 @@
     "kind": "postgres",
     "name": "doshomik_guide",
     "server": "PostgreSQL 18.1",
-    "readAt": "2026-12-11T21:16:57.525Z"
+    "readAt": "2026-12-13T19:06:06.248Z"
   },
   "tables": [
     {
@@ -1633,6 +1633,10 @@
           "type": "timestamptz",
           "notNull": true,
           "default": "now()"
+        },
+        {
+          "name": "explainer_media_id",
+          "type": "bigint"
         }
       ],
       "primaryKey": [
@@ -1641,6 +1645,17 @@
       ],
       "uniques": [],
       "foreignKeys": [
+        {
+          "name": "paper_cards_explainer_media_id_fkey",
+          "columns": [
+            "explainer_media_id"
+          ],
+          "table": "media_assets",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "setnull"
+        },
         {
           "name": "paper_cards_paper_id_fkey",
           "columns": [
@@ -1786,6 +1801,87 @@
           "name": "paper_edges_source_check",
           "expr": "source = ANY (ARRAY['semantic_scholar'::text, 'openalex'::text, 'staff'::text])",
           "column": "source"
+        }
+      ]
+    },
+    {
+      "name": "paper_embeddings",
+      "columns": [
+        {
+          "name": "paper_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "chunk",
+          "type": "smallint",
+          "notNull": true
+        },
+        {
+          "name": "lang",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "en",
+            "bn"
+          ]
+        },
+        {
+          "name": "part",
+          "type": "text",
+          "notNull": true,
+          "values": [
+            "head",
+            "problem",
+            "approach",
+            "results",
+            "abstract",
+            "body"
+          ]
+        },
+        {
+          "name": "embedding",
+          "type": "real[]",
+          "notNull": true
+        }
+      ],
+      "primaryKey": [
+        "paper_id",
+        "chunk"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "paper_embeddings_paper_id_fkey",
+          "columns": [
+            "paper_id"
+          ],
+          "table": "paper_search_docs",
+          "refColumns": [
+            "paper_id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "paper_embeddings_chunk_check",
+          "expr": "chunk >= 0 AND chunk <= 31"
+        },
+        {
+          "name": "paper_embeddings_embedding_check",
+          "expr": "array_ndims(embedding) = 1 AND cardinality(embedding) >= 8 AND cardinality(embedding) <= 4096"
+        },
+        {
+          "name": "paper_embeddings_lang_check",
+          "expr": "lang = ANY (ARRAY['en'::text, 'bn'::text])",
+          "column": "lang"
+        },
+        {
+          "name": "paper_embeddings_part_check",
+          "expr": "part = ANY (ARRAY['head'::text, 'problem'::text, 'approach'::text, 'results'::text, 'abstract'::text, 'body'::text])",
+          "column": "part"
         }
       ]
     },
@@ -2379,6 +2475,60 @@
         }
       ],
       "checks": []
+    },
+    {
+      "name": "paper_search_docs",
+      "columns": [
+        {
+          "name": "paper_id",
+          "type": "bigint",
+          "notNull": true
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "embedded_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "paper_id"
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "paper_search_docs_paper_id_fkey",
+          "columns": [
+            "paper_id"
+          ],
+          "table": "papers",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "paper_search_docs_content_hash_check",
+          "expr": "content_hash ~ '^[0-9a-f]{32}$'::text"
+        },
+        {
+          "name": "paper_search_docs_model_check",
+          "expr": "char_length(model) >= 1 AND char_length(model) <= 200"
+        }
+      ]
     },
     {
       "name": "paper_sync",
@@ -3929,6 +4079,52 @@
         }
       ],
       "checks": []
+    },
+    {
+      "name": "search_terms",
+      "columns": [
+        {
+          "name": "term",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "notNull": true
+        },
+        {
+          "name": "embedding",
+          "type": "real[]",
+          "notNull": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "term"
+      ],
+      "uniques": [],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "search_terms_embedding_check",
+          "expr": "array_ndims(embedding) = 1 AND cardinality(embedding) >= 8 AND cardinality(embedding) <= 4096"
+        },
+        {
+          "name": "search_terms_model_check",
+          "expr": "char_length(model) >= 1 AND char_length(model) <= 200"
+        },
+        {
+          "name": "search_terms_term_check",
+          "expr": "term = lower(term) AND char_length(term) >= 2 AND char_length(term) <= 64"
+        }
+      ]
     },
     {
       "name": "sessions",

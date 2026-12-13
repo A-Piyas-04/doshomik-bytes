@@ -395,6 +395,8 @@ export const bn: Record<MessageKey, string> = {
   'learn.completed': 'সম্পন্ন',
   'learn.empty': 'এই বিভাগে এখনো কিছু নেই।',
   'learn.start': 'শুরু করুন',
+  'learn.startLesson': 'পাঠ {n} শুরু করুন',
+  'learn.continueLesson': 'পাঠ {n} চালিয়ে যান',
   'learn.watchOn': '{site}-এ দেখুন',
   'learn.openLink': '{site}-এ খুলুন',
   'learn.markDone': 'সম্পন্ন হিসেবে চিহ্নিত করুন',

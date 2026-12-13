@@ -1039,3 +1039,19 @@ The owner: "Remove this mark read button and the mechanism behind it completely.
 - On phones, row fill and ledge presses stay instant, as the platforms' own controls are.
 
 Reduce motion turns every one of these into a plain switch.
+
+## 34. Dark mode in pure black, and the course page in the paper page's language (14 Dec 2026)
+
+**Dark mode (owner):** the ink page (`#151820`) and slate cards read navy. The owner wants a pure black dark mode like X's "Lights out" and Instagram's, with the white text standing out. The page is now `#000000`, cards and sheets are `#0F0F0F`, pressed states and skeletons are `#1F1F1F`, borders are X's greys (`#2F3336` / `#202327`) and the ledge is `#3A3D41`. Text is `#F7F9F9`, and the greys under it are neutral (secondary 9.5:1 and tertiary 6.0:1 on the page). Text on teal and yellow fills is black, and the ink control face is a neutral charcoal. The native root window is black (`app.json`). The splash, loader and app icon keep the ink, because the logo art has it baked in; making those black needs the art re-exported. Values are in `docs/project-context.md`.
+
+**The course page (owner):** "the research tab's paper view is easy to read and simple, and everything stands out; the course page is not." Keep the course's structure (chapters of three steps, a quiz each) and give it the paper page's look.
+
+| Part | Before | Now |
+|---|---|---|
+| **Head** | The area's colour as a gradient fading into the page under a plain header; a serif title; a bare bar. | One solid block in the area's wash that carries on from the header (`ScreenHeader tint`), on a 4 dp ledge of its colour, as on the paper page. The area tag (glyph and name, like the paper's), the title in the sans `headline`, the description at 2 lines (tap for more), then progress and XP on a raised tile: a white face on a 2 dp ink rim and ledge, like "Before you read". |
+| **Chapters** | Full-width sheets whose heads faded from the area colour; a tick on the rail. | One raised card per chapter on the page (`JourneyCard`, `journey.tsx`), with the paper brief's layered depth in the chapter's area colour: a 2 dp rim, a 5 dp ledge and a solid back layer 6 dp down and right. The card is headed by a band (`ChapterBand`): "CHAPTER 2" in mono caps, then the concept's name centred in the display face with a hard coloured emboss. A teal check sits in the corner once the chapter's steps are done and its quiz is passed. The cards rise in one after another. |
+| **Rows** | The current step and the next quiz were washed teal and pale yellow, which read murky, worst in dark. | No row washes. Done steps step back to secondary text. The current step keeps its outlined play marker and gets a small raised teal arrow button on the right. A quiz or exam that comes next gets a filled yellow marker. |
+| **Exam** | The last row of the last chapter's sheet, with a rail line from nowhere. | Its own card, rimmed in Practice's yellow, with no rail. |
+| **Bottom bar** | The lesson's kind, number and title beside a Start button. | One full-width button, "Start lesson 1" / "Continue lesson 3", like "Open paper". The step it opens is the one marked on its card. The quiz-first, exam and practice endings are unchanged. |
+
+**Not done:** the outside-course and topic pages keep their own layouts.

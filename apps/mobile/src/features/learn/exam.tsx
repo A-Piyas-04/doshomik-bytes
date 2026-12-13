@@ -4,7 +4,7 @@ import type { Quiz, QuizBest, QuizKind } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
 import { countKey, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowRight, Check, Exam, Question } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -91,11 +91,10 @@ export function ScoreBar({ share, passPercent, passed, from, delay }: { share: n
 const RAIL = 24;
 
 /**
- * The course's exam as the last stop on the course's rail, under the finish line. The marker is a
- * square like a step's, in Practice's yellow: outlined with the exam glyph until passed, filled
- * with a check after. Once the course is done and the exam not yet passed, the row is washed pale
- * yellow, as the current step is washed teal: it is what comes next. Below the title, the facts,
- * then your record or what passing pays.
+ * The course's exam, alone in its own yellow-rimmed card under the chapters (CourseScreen). The
+ * marker is a square like a step's, in Practice's yellow: outlined with the exam glyph until the
+ * course is done, then filled (it is what comes next), and filled with a check once passed. Below
+ * the title, the facts, then your record or what passing pays.
  */
 export const ExamStop = memo(function ExamStop({ exam, courseDone, onPress }: { exam: Quiz; courseDone: boolean; onPress: () => void }) {
   const t = useT();
@@ -112,19 +111,21 @@ export const ExamStop = memo(function ExamStop({ exam, courseDone, onPress }: { 
       onPress={onPress}
       accessibilityLabel={`${t('exam.courseExam')}. ${facts(exam)}`}
       accessibilityState={{ checked: passed }}
-      style={[styles.stop, next ? { backgroundColor: colors.practiceWash } : null]}
+      style={styles.stop}
     >
       <View style={styles.rail}>
-        <View style={[styles.line, { backgroundColor: courseDone ? colors.accent : colors.border }]} />
         <View
           style={[
             styles.marker,
-            passed ? { backgroundColor: colors.practice, borderColor: colors.practice } : { backgroundColor: colors.surface, borderColor: colors.practiceDeep },
+            passed || next ? { backgroundColor: colors.practice, borderColor: colors.practice } : { backgroundColor: colors.surface, borderColor: colors.practiceDeep },
           ]}
         >
-          {passed ? <Check size={14} weight="bold" color={colors.onPractice} /> : <Exam size={14} weight="bold" color={colors.practiceText} />}
+          {passed ? (
+            <Check size={14} weight="bold" color={colors.onPractice} />
+          ) : (
+            <Exam size={14} weight="bold" color={next ? colors.onPractice : colors.practiceText} />
+          )}
         </View>
-        <View style={styles.line} />
       </View>
       <View style={styles.text}>
         <AppText variant="body" weight="bold">
@@ -152,10 +153,10 @@ export const ExamStop = memo(function ExamStop({ exam, courseDone, onPress }: { 
 });
 
 /**
- * A chapter's quiz, the last stop in its chapter's sheet, on the same rail as the steps. The marker
- * is a step's square in Practice's yellow: outlined with a question mark until passed, filled with
- * a check after. Once the chapter's steps are done and the quiz not yet passed, the row is washed
- * pale yellow, as the current step is washed teal: it is what comes next. Under "Chapter 2 quiz",
+ * A chapter's quiz, the last stop in its chapter's card, on the same rail as the steps. The marker
+ * is a step's square in Practice's yellow: outlined with a question mark ahead of you, filled once
+ * the chapter's steps are done (it is what comes next), and filled with a check once passed. No row
+ * wash (owner, 14 Dec 2026). Under "Chapter 2 quiz",
  * the facts (the time only when timed), then your record or what passing pays. A tap opens the
  * quiz's page (what it asks, the rules, your attempts) with Start at its foot.
  */
@@ -195,16 +196,20 @@ export const ChapterQuizStop = memo(function ChapterQuizStop({
       onPress={onPress}
       accessibilityLabel={`${label}. ${facts}`}
       accessibilityState={{ checked: passed }}
-      style={[styles.quizStop, next ? { backgroundColor: colors.practiceWash } : null]}
+      style={styles.quizStop}
     >
       <Rail above={above} below={below}>
         <View
           style={[
             styles.marker,
-            passed ? { backgroundColor: colors.practice, borderColor: colors.practice } : { backgroundColor: colors.surface, borderColor: colors.practiceDeep },
+            passed || next ? { backgroundColor: colors.practice, borderColor: colors.practice } : { backgroundColor: colors.surface, borderColor: colors.practiceDeep },
           ]}
         >
-          {passed ? <Check size={14} weight="bold" color={colors.onPractice} /> : <Question size={14} weight="bold" color={colors.practiceText} />}
+          {passed ? (
+            <Check size={14} weight="bold" color={colors.onPractice} />
+          ) : (
+            <Question size={14} weight="bold" color={next ? colors.onPractice : colors.practiceText} />
+          )}
         </View>
       </Rail>
       <View style={styles.text}>
@@ -233,15 +238,14 @@ export const ChapterQuizStop = memo(function ChapterQuizStop({
 });
 
 const styles = StyleSheet.create({
-  quizStop: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 72 },
+  quizStop: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: space.lg, minHeight: 72 },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   // Room under the bar for the pass-mark label.
   scoreBar: { paddingTop: space.xs, paddingBottom: space.lg + space.xxs, justifyContent: 'center' },
   tick: { position: 'absolute', top: 0, width: 2, height: 16, marginLeft: -1, borderRadius: 1 },
   tickLabel: { position: 'absolute', bottom: 0, marginLeft: -2 },
-  stop: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: layout.screenPadding, minHeight: 76 },
-  rail: { width: RAIL, alignItems: 'center' },
-  line: { width: 2, flex: 1 },
+  stop: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: space.lg, minHeight: 76 },
+  rail: { width: RAIL, alignItems: 'center', justifyContent: 'center' },
   marker: { width: RAIL, height: RAIL, borderRadius: radius.xs, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, justifyContent: 'center', gap: space.xxs, paddingVertical: space.md },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },

@@ -1,7 +1,7 @@
 {
   "project": {
     "name": "Doshomik",
-    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all thirteen)",
+    "source": "the SQL migrations in `apps/api/migrations/` (read from a database migrated with all seventeen)",
     "code": [
       "sql",
       "kysely"
@@ -113,7 +113,10 @@
         "trail_items",
         "roadmap_steps",
         "user_papers",
-        "user_fields"
+        "user_fields",
+        "paper_search_docs",
+        "paper_embeddings",
+        "search_terms"
       ]
     },
     {
@@ -4080,12 +4083,14 @@
     "paper_cards": {
       "purpose": "One row per paper and language: the header of its Paper Card.",
       "columns": {
-        "source": "staff · ai"
+        "source": "staff · ai",
+        "explainer_media_id": "The card's explainer video, a ready `learn` [[media_assets]] row. NULL for a card without one; set to NULL if the video is deleted, and the Video tab goes back to \"coming soon\""
       },
       "notes": [
         "The card's text is in [[paper_card_entries]], one row per paragraph or list item, and the paper's figures are in [[paper_figures]] (migration 013).",
         "Migration 013 moved the old wide columns into [[paper_card_entries]]. The retired `takeaway` and `glossary`, and the old jsonb `figures` (bare URLs with no recorded right to reuse), are kept in [[audit_log]] (action `paper.card_migration`); the down migration restores them.",
-        "The Prototype 2 summary fields of the paper APIs (`research_questions`, `main_idea`, `results`…) read and write the English card's sections."
+        "The Prototype 2 summary fields of the paper APIs (`research_questions`, `main_idea`, `results`…) read and write the English card's sections.",
+        "A video is narrated in one language, so it belongs to that language's card (migration 016). The paper page shows it only once the upload is `ready`."
       ],
       "examples": {
         "intro": "A Paper Card: one paper explained in one language. One row per paper and language, English or Bangla, and a paper may have one, both or neither. Since migration 013 this row is only the card's header; its text is in [[paper_card_entries]]. The ingestion worker never writes here, only staff and the AI tools do.",
@@ -4125,6 +4130,34 @@
                   "lang": "en",
                   "source": "staff",
                   "updated_by": 12
+                }
+              }
+            ]
+          },
+          {
+            "name": "Its explainer video",
+            "columns": {
+              "explainer_media_id": {
+                "means": "The short video that explains this paper, played on the paper page's Video tab. It points at a [[media_assets]] row: the finished MP4 and its poster image. NULL for a card with no video, which is most of them.",
+                "examples": [
+                  [
+                    "4120",
+                    "the English explainer of one paper"
+                  ],
+                  [
+                    "null",
+                    "no video yet: the Video tab says \"coming soon\""
+                  ]
+                ]
+              }
+            },
+            "scenarios": [
+              {
+                "title": "The video is deleted",
+                "text": "The video's upload is removed. The card stays; only its link to the video is cleared, and the Video tab shows \"coming soon\" again.",
+                "values": {
+                  "lang": "en",
+                  "explainer_media_id": null
                 }
               }
             ]
@@ -6051,6 +6084,220 @@
       "notes": [
         "The app shows a figure inside each part it is tagged with, and every figure in part 09."
       ]
+    },
+    "paper_search_docs": {
+      "purpose": "One row per paper embedded for search by meaning: which model made its vectors, and from what text.",
+      "columns": {
+        "model": "The model and its precision, as `Xenova/multilingual-e5-small@q8`. A different model means every vector must be made again",
+        "content_hash": "md5 of everything search reads about the paper (title, authors, abstract, year, area, TLDR, both cards' text, Learn first concepts). When the current text hashes differently, the worker re-embeds the paper",
+        "embedded_at": "When the vectors were last made"
+      },
+      "notes": [
+        "Derived data, written only by the worker's `search` loop (every 30 s) and `pnpm search:index`. Deleting the rows only makes the worker rebuild them.",
+        "No write path has to ask for re-embedding: the worker compares this hash and model with the paper's current ones. Only published papers are embedded.",
+        "Its vectors are in [[paper_embeddings]], deleted with this row."
+      ]
+    },
+    "paper_embeddings": {
+      "purpose": "One row per part of a paper: the vector search compares with a query to match by meaning.",
+      "columns": {
+        "chunk": "The part's place in the paper's list, from 0. A paper has up to 7 parts today; the database allows 32",
+        "lang": "The language of the part's text",
+        "part": "Which part of the paper the text came from",
+        "embedding": "The vector: 384 numbers from `multilingual-e5-small`. A plain `real[]`, not pgvector; the API loads every vector into memory and compares them there"
+      },
+      "notes": [
+        "A paper is re-embedded as a whole: the worker deletes its rows and writes the new ones in one transaction with [[paper_search_docs]].",
+        "A paper is scored by its best-matching part; parts other than `head` count slightly less."
+      ],
+      "examples": {
+        "intro": "Search by meaning cuts each published paper into a few parts and turns each into a vector: a list of numbers that places the text by what it means, so texts about the same thing get similar numbers. One row is one part. English and Bangla share the same space, so a Bangla query can find an English part.",
+        "groups": [
+          {
+            "name": "Which paper, and which part",
+            "text": "The English card gives up to five parts and a Bangla card two more. A part that would be only the title is left out, and the parts after it move up a place.",
+            "columns": {
+              "paper_id": "The paper these vectors belong to. It points at [[paper_search_docs]], so the vectors go when that row goes.",
+              "chunk": {
+                "means": "The part's place in the paper's list, counting from 0. With `paper_id` it is the primary key.",
+                "examples": [
+                  [
+                    "0",
+                    "always the English head"
+                  ],
+                  [
+                    "5",
+                    "the Bangla head, when every English part exists"
+                  ]
+                ]
+              },
+              "lang": {
+                "means": "The language the part is written in.",
+                "examples": {
+                  "en": "English: the title, the English card, the abstract",
+                  "bn": "Bangla: the Bangla card"
+                }
+              },
+              "part": {
+                "means": "Which pieces of the paper went into the text.",
+                "examples": {
+                  "head": "what the paper is about: title, area, Learn first concepts, questions, key idea and TLDR (Bangla: title, questions, key idea)",
+                  "problem": "the problem and the research gap",
+                  "approach": "contributions, method and data",
+                  "results": "findings, evaluation, limitations and applications",
+                  "abstract": "the abstract",
+                  "body": "every other Bangla card section"
+                }
+              }
+            },
+            "table": {
+              "head": [
+                "chunk",
+                "lang",
+                "part"
+              ],
+              "rows": [
+                [
+                  "0",
+                  "en",
+                  "head"
+                ],
+                [
+                  "1",
+                  "en",
+                  "problem"
+                ],
+                [
+                  "2",
+                  "en",
+                  "approach"
+                ],
+                [
+                  "3",
+                  "en",
+                  "results"
+                ],
+                [
+                  "4",
+                  "en",
+                  "abstract"
+                ],
+                [
+                  "5",
+                  "bn",
+                  "head"
+                ],
+                [
+                  "6",
+                  "bn",
+                  "body"
+                ]
+              ]
+            }
+          },
+          {
+            "name": "The vector",
+            "columns": {
+              "embedding": {
+                "means": "The numbers the model gives for the part's text: 384 of them with `multilingual-e5-small` (the examples here are shortened). The database only checks that it is one flat list of 8 to 4,096 numbers."
+              }
+            }
+          }
+        ],
+        "records": [
+          {
+            "name": "The English head",
+            "text": "Part 0 of every paper: what the paper is about. Most matches come from here.",
+            "values": {
+              "paper_id": 42,
+              "chunk": 0,
+              "lang": "en",
+              "part": "head",
+              "embedding": [
+                0.031,
+                -0.012,
+                0.047,
+                0.005,
+                -0.028,
+                0.019,
+                0.044,
+                -0.007
+              ]
+            }
+          },
+          {
+            "name": "The results",
+            "text": "A query about what a paper found matches this part even when the head says nothing about it.",
+            "values": {
+              "paper_id": 42,
+              "chunk": 3,
+              "lang": "en",
+              "part": "results",
+              "embedding": [
+                0.022,
+                -0.035,
+                0.041,
+                0.013,
+                -0.019,
+                0.008,
+                0.037,
+                -0.024
+              ]
+            }
+          },
+          {
+            "name": "The Bangla body",
+            "text": "Only papers with a Bangla card have Bangla parts.",
+            "values": {
+              "paper_id": 42,
+              "chunk": 6,
+              "lang": "bn",
+              "part": "body",
+              "embedding": [
+                0.027,
+                -0.009,
+                0.052,
+                -0.004,
+                -0.031,
+                0.016,
+                0.039,
+                -0.015
+              ]
+            }
+          }
+        ],
+        "scenarios": [
+          {
+            "title": "Staff edit a Paper Card",
+            "text": [
+              "A staff member rewrites the method section of a paper's English card.",
+              "Within about 30 seconds the worker sees that the paper's text no longer matches the hash in [[paper_search_docs]]. It deletes the paper's vectors, writes new ones for every part, and saves the new hash, all in one transaction."
+            ],
+            "steps": [
+              "card saved",
+              "hash differs",
+              "parts embedded again"
+            ],
+            "values": {
+              "paper_id": 42,
+              "chunk": 2,
+              "part": "approach"
+            }
+          }
+        ]
+      }
+    },
+    "search_terms": {
+      "purpose": "One row per word the paper collection uses: its vector, so a query word can bring in words that mean nearly the same.",
+      "columns": {
+        "term": "Lower case. 3 letters or more in English, 2 or more in Bangla",
+        "model": "The model that made the vector, as in [[paper_search_docs]]",
+        "embedding": "The word's vector, 384 numbers with `multilingual-e5-small`"
+      },
+      "notes": [
+        "Derived data: the worker adds the collection's new words, most used first, and deletes words no paper uses any more.",
+        "A neighbour word is added to a search only when the model is very sure of it, and only if the collection uses it; most synonyms come from a hand-kept list in code."
+      ]
     }
   },
   "badges": {
@@ -6066,6 +6313,23 @@
       "flow": true,
       "hints": {
         "published": "visible in the app"
+      }
+    },
+    "paper_embeddings.part": {
+      "values": [
+        "head",
+        "problem",
+        "approach",
+        "results",
+        "abstract",
+        "body"
+      ],
+      "hints": {
+        "head": "what the paper is about",
+        "problem": "problem and research gap",
+        "approach": "contributions, method, data",
+        "results": "findings to applications",
+        "body": "the rest of the Bangla card"
       }
     }
   },
@@ -6164,7 +6428,14 @@
     "quizzes_pass_percent_range": "Pass marks run from 1% to 100%",
     "quizzes_time_limit_range": "Time limits run from 1 minute to 3 hours",
     "quiz_attempts_passed_set": "Pass or fail is set exactly when a run is finished",
-    "quiz_attempts_deadline_after_start": "A run's deadline comes after it started"
+    "quiz_attempts_deadline_after_start": "A run's deadline comes after it started",
+    "paper_search_docs_model_check": "A model id is 1 to 200 characters",
+    "paper_search_docs_content_hash_check": "A text hash is an md5 in hex",
+    "paper_embeddings_chunk_check": "A paper has at most 32 embedded parts",
+    "paper_embeddings_embedding_check": "A vector is one list of 8 to 4,096 numbers",
+    "search_terms_term_check": "A search word is lower case, 2 to 64 characters",
+    "search_terms_model_check": "A word's model id is 1 to 200 characters",
+    "search_terms_embedding_check": "A word vector is one list of 8 to 4,096 numbers"
   },
   "joinExample": [
     "users",
@@ -6172,8 +6443,8 @@
   ],
   "highlight": {
     "label": "new",
-    "short": "added in migration 005 to 013",
-    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, by XP, levels and aliases in `…008`, or by the Paper Card in 11 parts in `…013`.",
+    "short": "added in migration 005 to 016",
+    "note": "Added for the Research tab (Group A) in migration `…005`, by the database refactoring in `…006`, by learn areas in `…007`, by XP, levels and aliases in `…008`, or by the Paper Card in 11 parts in `…013`. Migration `…015` added the paper search vectors, and `…016` the explainer video on a Paper Card.",
     "tables": [
       "paper_cards",
       "paper_edges",
@@ -6198,7 +6469,10 @@
       "paper_card_entries",
       "paper_figures",
       "paper_figure_texts",
-      "paper_figure_sections"
+      "paper_figure_sections",
+      "paper_search_docs",
+      "paper_embeddings",
+      "search_terms"
     ],
     "columns": [
       "fields.position",
@@ -6220,7 +6494,8 @@
       "paper_prerequisites.reel_post_id",
       "paper_prerequisites.suggested_by",
       "notifications.title_id",
-      "question_attempts.quiz_attempt_id"
+      "question_attempts.quiz_attempt_id",
+      "paper_cards.explainer_media_id"
     ],
     "indexes": [
       "paper_metrics_trend_idx",
@@ -6395,7 +6670,8 @@
       "text": [
         "Staff import a paper by arXiv id or DOI. The worker fills its metadata from OpenAlex, Semantic Scholar and Hugging Face, and ranks the list.",
         "Each paper has a Paper Card per language, and citation lineage to other papers in the collection.",
-        "Outside ids, metrics and the ingestion queue sit in three one-to-one tables beside [[papers]], so each changes on its own schedule."
+        "Outside ids, metrics and the ingestion queue sit in three one-to-one tables beside [[papers]], so each changes on its own schedule.",
+        "For search by meaning, the worker turns each published paper into a few vectors, in [[paper_search_docs]] and [[paper_embeddings]]. They are derived and can always be rebuilt."
       ],
       "tables": [
         "fields",
@@ -6406,7 +6682,9 @@
         "paper_cards",
         "paper_card_entries",
         "paper_figures",
-        "paper_edges"
+        "paper_edges",
+        "paper_search_docs",
+        "paper_embeddings"
       ]
     },
     {
@@ -6660,7 +6938,7 @@
     {
       "id": "migrations",
       "title": "Migrations",
-      "desc": "The thirteen SQL files and the rules for adding more",
+      "desc": "The seventeen SQL files and the rules for adding more",
       "sections": [
         {
           "table": {
@@ -6720,6 +6998,22 @@
               [
                 "`…012_learn-board-kind.sql`",
                 "A third HTML lesson kind, `board`: a worked example on a sheet of paper"
+              ],
+              [
+                "`…013_paper-summary-normalized.sql`",
+                "The Paper Card in 11 parts: `summary_sections`, `paper_card_entries` and figures stored once per paper (`paper_figures`, `paper_figure_texts`, `paper_figure_sections`); the old wide card columns are kept in `audit_log`"
+              ],
+              [
+                "`…014_chapter-quizzes.sql`",
+                "Chapter quizzes: `quizzes.kind` (`concept`, `chapter`, `course`), one live quiz per chapter, and the XP rule `chapter_quiz.passed`"
+              ],
+              [
+                "`…015_paper-search-embeddings.sql`",
+                "Paper search by meaning: `paper_search_docs`, `paper_embeddings` and `search_terms`; full text also reads every card section, the abstract and the TLDR"
+              ],
+              [
+                "`…016_paper-explainer-video.sql`",
+                "A Paper Card can have an explainer video: `paper_cards.explainer_media_id`"
               ]
             ],
             "prose": [
