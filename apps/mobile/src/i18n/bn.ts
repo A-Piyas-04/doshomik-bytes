@@ -154,8 +154,6 @@ export const bn: Record<MessageKey, string> = {
   // ----- Research home -----
   'research.library': 'লাইব্রেরি',
   'research.upNext': 'এরপর পড়ুন',
-  'research.monthStats': 'এই মাসে: {explored}টি দেখা · {studied}টি পড়া',
-  'research.monthStatsHint': 'যা পড়েছেন আর সেভ করেছেন, দেখুন',
   'research.pickFields': 'আপনার পছন্দের বিষয় বেছে নিন',
   'research.pickFieldsHint': 'কোথা থেকে শুরু করবেন, আমরা জানিয়ে দেব।',
   'research.startRoadmap': '{field} রোডম্যাপ শুরু করুন',
@@ -215,7 +213,6 @@ export const bn: Record<MessageKey, string> = {
   'paper.abstractPage': 'অ্যাবস্ট্রাক্ট পেজ',
   'paper.pdf': 'PDF',
   'paper.code': 'কোড',
-  'paper.markRead': 'পড়া হয়েছে',
   'paper.buildsOn': 'যার ওপর দাঁড়িয়ে',
   'paper.builtOnBy': 'যারা এর ওপর দাঁড়িয়েছে',
   'paper.similar': 'একই ধরনের পেপার',
@@ -288,21 +285,11 @@ export const bn: Record<MessageKey, string> = {
   'part.applicationsGuide': 'বাস্তব জগতে কোথায় ও কীভাবে এটি কাজে লাগে।',
 
   // ----- Reading tracker -----
-  'reading.title': 'আপনার পড়া',
-  'reading.notStarted': 'শুরু হয়নি',
-  'reading.step1': 'দেখা হয়েছে',
-  'reading.step2': 'পড়া হয়েছে',
-  'reading.step3': 'রিপ্রোডিউস',
-  'reading.step1Hint': 'অ্যাবস্ট্রাক্ট, ফিগার আর উপসংহারে চোখ বুলিয়েছি',
-  'reading.step2Hint': 'পুরোটা পড়েছি, পদ্ধতিটা বুঝেছি',
-  'reading.step3Hint': 'কোড চালিয়েছি বা একটি অংশ নিজে বানিয়েছি',
-  'reading.resetHint': 'এই পেপারে আপনার অগ্রগতি মুছে দিন',
   'reading.note': 'ব্যক্তিগত নোট',
   'reading.noteHint': 'শুধু আপনি দেখতে পাবেন।',
   'reading.notePlaceholder': 'কী মনে রাখবেন, কী আবার পড়বেন…',
   'reading.saveNote': 'নোট সংরক্ষণ',
   'reading.noteSaved': 'নোট সংরক্ষিত হয়েছে',
-  'reading.stepLabel': 'পড়ার অগ্রগতি: {label}',
 
   // ----- Learn first -----
   'lf.title': 'পড়ার আগে',
@@ -387,13 +374,9 @@ export const bn: Record<MessageKey, string> = {
 
   // ----- Library -----
   'lib.title': 'লাইব্রেরি',
-  'lib.thisMonth': 'এই মাসে',
-  'lib.allTime': 'সব মিলিয়ে',
   'lib.saved': 'সেভ করা',
-  'lib.read': 'পড়া',
   'lib.myTrails': 'আমার ট্রেইল',
   'lib.savedEmpty': 'যে পেপার পড়তে চান, সেভ করে রাখুন। সেগুলো এখানে অপেক্ষা করবে।',
-  'lib.readEmpty': 'পড়া হয়েছে বলে চিহ্নিত পেপার এখানে দেখাবে।',
   'lib.trailsEmpty': 'ভালো লাগা পেপারগুলো দিয়ে অন্যদের জন্য পড়ার পথ বানান।',
   'lib.statusPublished': 'প্রকাশিত',
   'lib.statusDraft': 'খসড়া',
@@ -766,10 +749,8 @@ export const bn: Record<MessageKey, string> = {
   'profile.noPosts': 'এখনো কোনো পোস্ট নেই।',
   'profile.noPostsMine': 'যা শিখছেন শেয়ার করুন। আপনার পোস্ট এখানে দেখাবে।',
   'profile.noPostsTitle': 'এখনো কোনো পোস্ট নেই',
-  'profile.monthGain': 'এই মাসে +{n}',
   'profile.private': 'এই অ্যাকাউন্টটি প্রাইভেট',
   'profile.privateBody': 'তাদের পোস্ট আর পড়া দেখতে ফলো করুন।',
-  'profile.reading': 'পড়া',
   'profile.trails': 'ট্রেইল',
   'profile.noTrails': 'এখনো কোনো প্রকাশিত ট্রেইল নেই।',
   'profile.settings': 'সেটিংস',

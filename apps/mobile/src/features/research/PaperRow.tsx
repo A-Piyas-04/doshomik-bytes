@@ -15,7 +15,6 @@ import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { areaIcon, fieldName } from '../fields';
 import { paperQuestion, shortAuthors } from './paper-text';
-import { ReadingDots, STEP_LABEL } from './ReadingDots';
 
 interface PaperRowProps {
   paper: PaperCard;
@@ -115,21 +114,11 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
             {authors}
           </AppText>
         ) : null}
-        {paper.my_step > 0 || metrics.length ? (
+        {metrics.length ? (
           <View style={styles.footer}>
-            {paper.my_step > 0 ? (
-              <View style={styles.step}>
-                <ReadingDots step={paper.my_step} />
-                <AppText variant="caption" weight="semibold" tone="accent">
-                  {t(STEP_LABEL[paper.my_step as 1 | 2 | 3])}
-                </AppText>
-              </View>
-            ) : null}
-            {metrics.length ? (
-              <AppText variant="caption" tone="textTertiary" numberOfLines={1}>
-                {metrics.join(' · ')}
-              </AppText>
-            ) : null}
+            <AppText variant="caption" tone="textTertiary" numberOfLines={1}>
+              {metrics.join(' · ')}
+            </AppText>
           </View>
         ) : null}
       </Tap>
@@ -205,6 +194,5 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   when: { flexShrink: 1 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 2, flexWrap: 'wrap' },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   save: { position: 'absolute', top: space.xs, right: space.xs },
 });

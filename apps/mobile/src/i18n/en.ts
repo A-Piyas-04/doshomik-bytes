@@ -156,8 +156,6 @@ export const en = {
   // ----- Research home -----
   'research.library': 'Library',
   'research.upNext': 'Up next',
-  'research.monthStats': 'This month: {explored} explored · {studied} studied',
-  'research.monthStatsHint': 'See what you’ve read and saved',
   'research.pickFields': 'Pick the fields you care about',
   'research.pickFieldsHint': 'We’ll suggest where to start.',
   'research.startRoadmap': 'Start the {field} roadmap',
@@ -217,7 +215,6 @@ export const en = {
   'paper.abstractPage': 'Abstract page',
   'paper.pdf': 'PDF',
   'paper.code': 'Code',
-  'paper.markRead': 'Mark read',
   'paper.buildsOn': 'Builds on',
   'paper.builtOnBy': 'Built on by',
   'paper.similar': 'Similar papers',
@@ -290,21 +287,11 @@ export const en = {
   'part.applicationsGuide': 'Where and how the research can be used in the real world.',
 
   // ----- Reading tracker -----
-  'reading.title': 'Your reading',
-  'reading.notStarted': 'Not started',
-  'reading.step1': 'Explored',
-  'reading.step2': 'Studied',
-  'reading.step3': 'Reproduced',
-  'reading.step1Hint': 'Skimmed the abstract, figures and conclusion',
-  'reading.step2Hint': 'Read it through and understood the method',
-  'reading.step3Hint': 'Ran the code or rebuilt a part of it',
-  'reading.resetHint': 'Clear your progress on this paper',
   'reading.note': 'Private note',
   'reading.noteHint': 'Only you can see this.',
   'reading.notePlaceholder': 'What to remember, what to re-read…',
   'reading.saveNote': 'Save note',
   'reading.noteSaved': 'Note saved',
-  'reading.stepLabel': 'Reading progress: {label}',
 
   // ----- Learn first -----
   'lf.title': 'Before you read',
@@ -389,13 +376,9 @@ export const en = {
 
   // ----- Library -----
   'lib.title': 'Library',
-  'lib.thisMonth': 'This month',
-  'lib.allTime': 'All time',
   'lib.saved': 'Saved',
-  'lib.read': 'Read',
   'lib.myTrails': 'My trails',
   'lib.savedEmpty': 'Save papers you want to read. They wait for you here.',
-  'lib.readEmpty': 'Papers you mark as read show up here.',
   'lib.trailsEmpty': 'Turn papers you liked into a reading path for others.',
   'lib.statusPublished': 'Published',
   'lib.statusDraft': 'Draft',
@@ -768,10 +751,8 @@ export const en = {
   'profile.noPosts': 'No posts yet.',
   'profile.noPostsMine': 'Share what you’re learning. Your posts appear here.',
   'profile.noPostsTitle': 'No posts yet',
-  'profile.monthGain': '+{n} this month',
   'profile.private': 'This account is private',
   'profile.privateBody': 'Follow to see their posts and reading.',
-  'profile.reading': 'Reading',
   'profile.trails': 'Trails',
   'profile.noTrails': 'No published trails yet.',
   'profile.settings': 'Settings',

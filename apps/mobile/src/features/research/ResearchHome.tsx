@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { forwardRef, useImperativeHandle, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useFields, useInterests, useReadingStats, useUpNext } from '@/api/research';
+import { useFields, useInterests, useUpNext } from '@/api/research';
 import { useLang, useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useWashBlock } from '@/theme/area';
@@ -10,7 +10,7 @@ import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
-import { ArrowRight, Books, CaretRight, MapTrifold, Path, type IconComponent } from '@/ui/icons';
+import { ArrowRight, CaretRight, MapTrifold, Path, type IconComponent } from '@/ui/icons';
 import { block, RaisedTap } from '@/ui/Raised';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
@@ -139,13 +139,12 @@ function LibraryBlock({ onStartRoadmap }: { onStartRoadmap: (slug: string) => vo
   const lang = useLang();
   const colors = useColors();
   const upNext = useUpNext();
-  const stats = useReadingStats();
   const interests = useInterests();
   const fields = useFields();
   const [picking, setPicking] = useState(false);
 
   let row: React.ReactElement;
-  if (upNext.isPending || stats.isPending || interests.isPending) {
+  if (upNext.isPending || interests.isPending) {
     row = (
       <Pulse style={styles.skeleton}>
         <Bone width="30%" height={10} style={styles.bone} />
@@ -169,15 +168,6 @@ function LibraryBlock({ onStartRoadmap }: { onStartRoadmap: (slug: string) => vo
         </View>
         <CaretRight size={16} color={colors.onBanner} />
       </Tap>
-    );
-  } else if ((stats.data?.total.explored ?? 0) > 0) {
-    row = (
-      <BlockRow
-        icon={Books}
-        title={t('research.monthStats', { explored: stats.data!.this_month.explored, studied: stats.data!.this_month.studied })}
-        subtitle={t('research.monthStatsHint')}
-        onPress={go.library}
-      />
     );
   } else if (!interests.data?.length) {
     row = <BlockRow icon={MapTrifold} title={t('research.pickFields')} subtitle={t('research.pickFieldsHint')} onPress={() => setPicking(true)} />;

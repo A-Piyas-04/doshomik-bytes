@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { ApiError } from '@/api/client';
-import { useLearnFirst, useMarkRead, useToggleSave } from '@/api/research';
+import { useLearnFirst, useToggleSave } from '@/api/research';
 import { useComments } from '@/api/social';
 import { compactNumber, useLang, useT } from '@/i18n';
 import type { Lang } from '@/lib/prefs';
@@ -35,8 +35,7 @@ import { DotMeter } from './DotMeter';
 import { usePaperDetail } from './library';
 import { pickCard } from './paper-text';
 import { ConnectionsTab, DiscussionTab, SummaryTab } from './PaperSections';
-import { ReadingDots, STEP_LABEL } from './ReadingDots';
-import { ReadingSheet } from './ReadingSheet';
+import { NoteSheet } from './NoteSheet';
 
 type Tab = 'video' | 'summary' | 'connections' | 'discussion';
 
@@ -50,7 +49,8 @@ const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
  * prominent secondary action, "Before you read", as a raised card. Below, three in-page tabs keep
  * the rest out of the way: Summary (the paper in 11 parts, on a tree that grows with this page's scroll),
  * Connections, Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
- * paper) and the reading tracker, both raised.
+ * paper), raised. (The reading tracker that sat beside it, Mark read and its three steps, was
+ * removed on 13 Dec 2026; the private note moved to the options menu.)
  *
  * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
  * instead, with Video | Summary | Connections: the Summary is its five sections, all open, with the
@@ -69,7 +69,6 @@ export function PaperScreen({ id }: { id: string }) {
   const { face: heroBg, edge: heroEdge } = washBlock(area.solid);
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
-  const markRead = useMarkRead(id);
   const brief = paperBrief(id);
   const swap = useTabSwap<Tab>(brief ? 'video' : 'summary', brief ? BRIEF_TABS : CARD_TABS, !!brief);
   const tab = swap.tab;
@@ -77,7 +76,7 @@ export function PaperScreen({ id }: { id: string }) {
   const [tabsY, setTabsY] = useState(0);
   const [cardLang, setCardLang] = useState<Lang | null>(null);
   const [showAllAuthors, setShowAllAuthors] = useState(false);
-  const [readingOpen, setReadingOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [trailOpen, setTrailOpen] = useState(false);
   const [titleInHeader, setTitleInHeader] = useState(false);
   const [viewportH, setViewportH] = useState(0);
@@ -126,12 +125,11 @@ export function PaperScreen({ id }: { id: string }) {
 
   const card = picked?.card ?? null;
   const both = !!data.cards.en && !!data.cards.bn;
-  const step = data.my_reading?.step ?? data.my_step;
 
   const openMenu = () =>
     showActions({
       actions: [
-        { label: t('reading.title'), icon: Notebook, onPress: () => setReadingOpen(true) },
+        { label: t('reading.note'), icon: Notebook, onPress: () => setNoteOpen(true) },
         { label: t('paper.addToTrail'), icon: Path, onPress: () => setTrailOpen(true) },
         { label: t('common.share'), icon: PaperPlaneTilt, onPress: () => void shareLink(data.share_url, data.title) },
         { label: t('common.copyLink'), icon: LinkGlyph, onPress: () => void copyLink(data.share_url) },
@@ -301,29 +299,9 @@ export function PaperScreen({ id }: { id: string }) {
 
       <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>
         <Button label={t('paper.openPaper')} trailingIcon={ArrowUpRight} onPress={() => void openExternal(data.links.open_url)} style={styles.flex} accessibilityHint={t('common.opensOutside')} />
-        {step > 0 ? (
-          <RaisedTap
-            onPress={() => setReadingOpen(true)}
-            face={colors.bg}
-            style={styles.tracker}
-            accessibilityLabel={`${t('reading.title')}: ${t(STEP_LABEL[step as 1 | 2 | 3])}`}
-          >
-            <ReadingDots step={step} />
-            <AppText variant="label" weight="semibold" tone="accent">
-              {t(STEP_LABEL[step as 1 | 2 | 3])}
-            </AppText>
-          </RaisedTap>
-        ) : (
-          <RaisedTap onPress={() => markRead.mutate()} face={colors.bg} style={styles.tracker} accessibilityLabel={t('paper.markRead')}>
-            <ReadingDots step={0} />
-            <AppText variant="label" weight="semibold">
-              {t('paper.markRead')}
-            </AppText>
-          </RaisedTap>
-        )}
       </View>
 
-      <ReadingSheet paperId={id} pass={data.my_reading} visible={readingOpen} onClose={() => setReadingOpen(false)} />
+      <NoteSheet paperId={id} saved={data.my_reading?.note ?? null} visible={noteOpen} onClose={() => setNoteOpen(false)} />
       <AddToTrailSheet paperId={id} visible={trailOpen} onClose={() => setTrailOpen(false)} />
     </View>
   );
@@ -362,9 +340,6 @@ const styles = StyleSheet.create({
   ready: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   readyMeter: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
   bar: { flexDirection: 'row', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  // No fixed height: it stretches to the bar's row (the 44 dp button beside it), so pressing it in
-  // never moves the bar.
-  tracker: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.sm },
   // The brief's tabs sit on the page colour so their yellow slabs stand out; it runs on to the
   // bottom bar, however short the tab.
   briefPage: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.x4, minHeight: 480 },

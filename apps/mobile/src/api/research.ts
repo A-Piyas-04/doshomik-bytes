@@ -1,8 +1,8 @@
-import { SEARCH_SUGGEST_MAX_CHARS, SEARCH_SUGGEST_MIN_CHARS, type ContentLang, type ReadingStep, type ReportReason, type ReportTargetType } from '@doshomik/shared';
+import { SEARCH_SUGGEST_MAX_CHARS, SEARCH_SUGGEST_MIN_CHARS, type ContentLang, type ReportReason, type ReportTargetType } from '@doshomik/shared';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { translate } from '@/i18n';
-import { success, tick } from '@/lib/haptics';
+import { tick } from '@/lib/haptics';
 import { toast } from '@/ui/Toast';
 import { patchEverywhere, restore } from './cache';
 import { api } from './client';
@@ -17,12 +17,10 @@ import type {
   PaperSearchPage,
   PaperSuggestions,
   ReadingPass,
-  ReadingStats,
   Ref,
   Roadmap,
   Trail,
   TrailDetail,
-  UserReadingStats,
 } from './types';
 
 const failed = () => toast(translate('common.actionFailed'), { tone: 'error' });
@@ -141,24 +139,8 @@ export function useUpNext() {
   });
 }
 
-export function useReadingStats() {
-  return useQuery({
-    queryKey: keys.readingStats,
-    queryFn: ({ signal }) => api.get<ReadingStats>('/me/reading/stats', undefined, signal),
-    meta: { persist: true },
-  });
-}
-
-export function useMyPapers(list: 'saved' | 'read') {
+export function useMyPapers(list: 'saved') {
   return useCursorList<PaperCard>(keys.myPapers(list), '/me/papers', { list });
-}
-
-export function useUserReading(userId: string, enabled = true) {
-  return useQuery({
-    queryKey: keys.userReading(userId),
-    queryFn: ({ signal }) => api.get<UserReadingStats>(`/users/${userId}/reading`, undefined, signal),
-    enabled,
-  });
 }
 
 export function useRoadmap(field: string | undefined) {
@@ -185,7 +167,9 @@ export function useTrail(id: string | undefined) {
   });
 }
 
-// ---------- Saving and the reading tracker ----------
+// ---------- Saving and the private note ----------
+// The reading tracker (Mark read and its three steps) was removed on 13 Dec 2026. The API keeps
+// its endpoints and data: V2's paper page still sets the step and the note.
 
 const invalidateMyReading = () => {
   void queryClient.invalidateQueries({ queryKey: ['me', 'papers'] });
@@ -203,46 +187,6 @@ export function useToggleSave() {
     onSuccess: (_, { save }) => {
       if (save) toast(translate('research.savedToast'));
     },
-    onError: (_, __, snapshot) => {
-      if (snapshot) restore(snapshot);
-      failed();
-    },
-    onSettled: invalidateMyReading,
-  });
-}
-
-function applyPass(id: string, pass: ReadingPass) {
-  const snapshot = patchEverywhere<PaperCard>(id, 'my_step', { my_step: pass.step });
-  queryClient.setQueryData<PaperDetail>(keys.paper(id), (paper) => (paper ? { ...paper, my_step: pass.step, my_reading: pass } : paper));
-  return snapshot;
-}
-
-/** One tap: step 1 ("Explored"), never lowering a higher step. */
-export function useMarkRead(id: string) {
-  return useMutation({
-    mutationFn: () => api.post<ReadingPass & { paper_id: string }>(`/papers/${id}/mark-read`),
-    onMutate: () => {
-      success();
-      return patchEverywhere<PaperCard>(id, 'my_step', { my_step: 1 });
-    },
-    onSuccess: (pass) => applyPass(id, pass),
-    onError: (_, __, snapshot) => {
-      if (snapshot) restore(snapshot);
-      failed();
-    },
-    onSettled: invalidateMyReading,
-  });
-}
-
-/** Sets the exact step (0 clears progress). */
-export function useSetStep(id: string) {
-  return useMutation({
-    mutationFn: (step: ReadingStep) => api.put<ReadingPass & { paper_id: string }>(`/papers/${id}/reading`, { step }),
-    onMutate: (step) => {
-      tick();
-      return patchEverywhere<PaperCard>(id, 'my_step', { my_step: step });
-    },
-    onSuccess: (pass) => applyPass(id, pass),
     onError: (_, __, snapshot) => {
       if (snapshot) restore(snapshot);
       failed();

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
-import { useUserReading, useUserTrails } from '@/api/research';
+import { useUserTrails } from '@/api/research';
 import { useBlock, useFollow, useUser, useUserPosts } from '@/api/social';
 import type { Post, Profile, XpSummary } from '@/api/types';
 import { compactNumber, useLang, useT } from '@/i18n';
@@ -24,7 +24,6 @@ import { Tap } from '@/ui/Tap';
 import { GridSkeleton, RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { PostTile } from '../explore/PostTile';
-import { STEP_LABEL } from '../research/ReadingDots';
 import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
 import { Emblem } from '../xp/Emblem';
@@ -248,39 +247,13 @@ function OtherMenu({ profile }: { profile: Profile }) {
   );
 }
 
-/** Profile › Research: what they read (this month, all time) and the trails they published. */
+/** Profile › Research: the trails they published. (Reading stats went with the reading tracker, 13 Dec 2026.) */
 function ResearchTab({ userId }: { userId: string }) {
   const t = useT();
-  const reading = useUserReading(userId);
   const trails = useUserTrails(userId);
   const published = trails.items.filter((trail) => trail.status === 'published');
-  const r = reading.data;
   return (
     <View style={styles.research}>
-      <SectionLabel label={t('profile.reading')} />
-      {r?.visible && r.this_month && r.total ? (
-        <Sheet style={styles.statsRow}>
-          {([1, 2, 3] as const).map((step) => {
-            const gain = [r.this_month!.explored, r.this_month!.studied, r.this_month!.reproduced][step - 1] ?? 0;
-            return (
-              <View key={step} style={styles.stat}>
-                <AppText variant="title">{[r.total!.explored, r.total!.studied, r.total!.reproduced][step - 1]}</AppText>
-                <AppText variant="caption" tone="textSecondary">
-                  {t(STEP_LABEL[step])}
-                </AppText>
-                {/* Only a real gain is news; "+0" under every number was noise. */}
-                {gain > 0 ? (
-                  <AppText variant="micro" tone="accent">
-                    {t('profile.monthGain', { n: gain })}
-                  </AppText>
-                ) : null}
-              </View>
-            );
-          })}
-        </Sheet>
-      ) : reading.isPending ? (
-        <RowsSkeleton rows={1} />
-      ) : null}
       <SectionLabel label={t('profile.trails')} />
       {trails.isPending ? <RowsSkeleton rows={2} /> : null}
       {!trails.isPending && !published.length ? (
@@ -318,7 +291,5 @@ const styles = StyleSheet.create({
   levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', marginVertical: space.xxs },
   cell: { paddingHorizontal: GAP / 2 },
   research: { paddingBottom: space.x4 },
-  statsRow: { flexDirection: 'row', paddingVertical: space.lg },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
   pad: { paddingHorizontal: layout.screenPadding },
 });
