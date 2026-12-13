@@ -33,7 +33,14 @@ const USER = 'dev';
 const DATABASES = ['doshomik', 'doshomik_test'];
 
 const tool = (name: string) => path.join(PG_BIN, `${name}.exe`);
-const logFile = path.join(PG_DATA, 'server.log');
+/**
+ * The server log, kept beside the data directory rather than inside it. Inside, crash recovery
+ * fsyncs every file in the directory, including this one, which pg_ctl's shell holds open: on
+ * Windows that's a sharing violation that stalls startup for 30 seconds.
+ */
+const logFile = `${PG_DATA}-server.log`;
+/** How long to wait for the server to accept connections. Crash recovery can take a minute or more. */
+const READY_TIMEOUT_MS = 5 * 60_000;
 
 async function pgCtl(...args: string[]) {
   return run(tool('pg_ctl'), ['-D', PG_DATA, ...args], { windowsHide: true });
@@ -70,9 +77,42 @@ async function initCluster() {
 }
 
 async function start() {
-  if (await isRunning()) return;
-  console.log(`Starting PostgreSQL on port ${PORT}…`);
-  await pgCtl('-o', `-p ${PORT} -c listen_addresses=localhost`, '-l', logFile, '-w', 'start');
+  if (!(await isRunning())) {
+    console.log(`Starting PostgreSQL on port ${PORT}…`);
+    await pgCtl(
+      '-o', `-p ${PORT} -c listen_addresses=localhost`,
+      '-l', logFile,
+      '-w', '-t', String(READY_TIMEOUT_MS / 1000),
+      'start',
+    );
+  }
+  // pg_ctl can return, or the server can already be "running", while it is still recovering
+  // (after a crash, a reboot without `db:down`, a power cut). Nothing may connect until it's done.
+  await waitUntilReady();
+}
+
+/** pg_isready: 0 accepting connections, 1 rejecting (still starting up), 2 no response. */
+async function waitUntilReady() {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  let told = false;
+  for (;;) {
+    try {
+      await run(tool('pg_isready'), ['-h', 'localhost', '-p', PORT, '-U', USER, '-q'], {
+        windowsHide: true,
+      });
+      return;
+    } catch (error) {
+      if (Date.now() > deadline) {
+        throw new Error(`PostgreSQL did not accept connections within ${READY_TIMEOUT_MS / 60_000} minutes.`);
+      }
+      const code = (error as { code?: number }).code;
+      if (!told && code === 1) {
+        console.log('PostgreSQL is recovering from an unclean shutdown; waiting until it is ready…');
+        told = true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
 }
 
 async function createDatabases() {

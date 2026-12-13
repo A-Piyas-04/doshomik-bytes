@@ -43,7 +43,13 @@ listed origins are allowed. The mobile app finds the API the same way, from the 
 `pnpm db:up` runs **its own** PostgreSQL cluster on port **55433**, created with `trust`
 authentication: local connections are accepted without a password, so there is no role or password
 to manage. It is separate from any PostgreSQL service on the machine and never touches it. Its files
-live in `E:\Projects\doshomik-dev-data`, outside the repo so Metro does not watch them.
+live in `E:\Projects\doshomik-dev-data`, outside the repo so Metro does not watch them; its log is
+`E:\Projects\doshomik-dev-data-server.log`, beside the data rather than in it (inside, crash recovery
+trips over the open log file on Windows and stalls for 30 seconds).
+
+`pnpm db:up` returns only once the server accepts connections. After a reboot without `pnpm db:down`
+it first recovers from the unclean shutdown, which can take a minute; it says so and waits. The API
+also retries its search warm-up while the database is still starting, so starting both at once is fine.
 
 | Script | What it does |
 | --- | --- |
