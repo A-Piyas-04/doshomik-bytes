@@ -20,3 +20,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export const useTheme = () => useContext(ThemeContext);
 export const useColors = () => useContext(ThemeContext).colors;
+
+/**
+ * A subtree drawn in another palette: a paper brief's white card keeps ink text in the dark theme.
+ * Everything inside (text, rows, avatars) reads this palette and scheme.
+ */
+export function ThemeScope({ scheme, colors, children }: { scheme: SchemeName; colors: Palette; children: ReactNode }) {
+  const value = useMemo(() => ({ scheme, colors }), [scheme, colors]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}

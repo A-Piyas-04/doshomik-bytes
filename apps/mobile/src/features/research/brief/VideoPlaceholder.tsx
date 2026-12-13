@@ -17,16 +17,10 @@ import { PartLabel, Slab } from './parts';
  */
 export function VideoPlaceholder({ video, onReadSummary }: { video: BriefVideo; onReadSummary: () => void }) {
   const t = useT();
-  const colors = useColors();
   return (
     <View style={styles.wrap}>
       <Slab title={t('brief.videoHeading')}>
-        <View style={styles.status} accessible accessibilityLabel={t('brief.comingSoon', video.minutes)}>
-          <FilmSlate size={24} color={colors.text} weight="bold" />
-          <AppText variant="lead" style={styles.flex}>
-            {t('brief.comingSoon', video.minutes)}
-          </AppText>
-        </View>
+        <ComingSoon minutes={video.minutes} />
         <View style={styles.covers}>
           <PartLabel>{t('brief.videoCovers')}</PartLabel>
           {video.beats.map((beat, index) => (
@@ -44,6 +38,20 @@ export function VideoPlaceholder({ video, onReadSummary }: { video: BriefVideo; 
       <Animated.View entering={FadeInDown.duration(280).delay(120)}>
         <Button label={t('brief.readSummary')} kind="secondary" block onPress={onReadSummary} />
       </Animated.View>
+    </View>
+  );
+}
+
+/** "Coming soon · 1–2 min". Its own component so the glyph takes the card's ink (white card in dark). */
+function ComingSoon({ minutes }: { minutes: BriefVideo['minutes'] }) {
+  const t = useT();
+  const colors = useColors();
+  return (
+    <View style={styles.status} accessible accessibilityLabel={t('brief.comingSoon', minutes)}>
+      <FilmSlate size={24} color={colors.text} weight="bold" />
+      <AppText variant="lead" style={styles.flex}>
+        {t('brief.comingSoon', minutes)}
+      </AppText>
     </View>
   );
 }

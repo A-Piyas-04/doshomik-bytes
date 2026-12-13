@@ -31,7 +31,6 @@ const GLIDE = LinearTransition.duration(240);
 export function DiscussionPanel({ paperId }: { paperId: string }) {
   const t = useT();
   const colors = useColors();
-  const me = useMe();
   const thread: Thread = { kind: 'papers', id: paperId };
   const comments = useComments(thread);
   const onLongPress = useCommentMenu(thread);
@@ -52,21 +51,7 @@ export function DiscussionPanel({ paperId }: { paperId: string }) {
   return (
     <>
       <Slab title={t('brief.discussion')} aside={count} order={5} bodyStyle={styles.body}>
-        <Tap
-          onPress={() => open(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('brief.composer')}
-          accessibilityHint={t('brief.composerHint')}
-          style={styles.composer}
-        >
-          <Avatar url={me.data?.avatar_url} name={me.data?.display_name ?? me.data?.username ?? '?'} size={32} />
-          <View style={[styles.field, { backgroundColor: colors.briefWell, borderColor: colors.briefRim }]}>
-            <AppText variant="body" tone="textSecondary" numberOfLines={1} style={styles.flex}>
-              {t('brief.composer')}
-            </AppText>
-            <PaperPlaneTilt size={18} color={colors.text} />
-          </View>
-        </Tap>
+        <ComposerRow onPress={() => open(true)} />
 
         <Animated.View layout={GLIDE}>
           {comments.isPending ? (
@@ -106,6 +91,24 @@ export function DiscussionPanel({ paperId }: { paperId: string }) {
 
       <CommentsSheet thread={sheet ? thread : null} focus={sheet?.focus} title={t('brief.discussion')} count={total} onClose={() => setSheet(null)} />
     </>
+  );
+}
+
+/** The composer row. Its own component so it reads the card's palette (white card in the dark theme). */
+function ComposerRow({ onPress }: { onPress: () => void }) {
+  const t = useT();
+  const colors = useColors();
+  const me = useMe();
+  return (
+    <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={t('brief.composer')} accessibilityHint={t('brief.composerHint')} style={styles.composer}>
+      <Avatar url={me.data?.avatar_url} name={me.data?.display_name ?? me.data?.username ?? '?'} size={32} />
+      <View style={[styles.field, { backgroundColor: colors.briefWell, borderColor: colors.briefRim }]}>
+        <AppText variant="body" tone="textSecondary" numberOfLines={1} style={styles.flex}>
+          {t('brief.composer')}
+        </AppText>
+        <PaperPlaneTilt size={18} color={colors.text} />
+      </View>
+    </Tap>
   );
 }
 

@@ -6,8 +6,8 @@ import { useT } from '@/i18n';
 import { openExternal } from '@/lib/share';
 import { hasBengali } from '@/lib/script';
 import { displayFamily } from '@/theme/fonts';
-import { useColors } from '@/theme/theme';
-import { radius, space } from '@/theme/tokens';
+import { ThemeScope, useColors, useTheme } from '@/theme/theme';
+import { briefInsideDark, radius, space } from '@/theme/tokens';
 import type { Palette } from '@/theme/tokens';
 import type { TypeName } from '@/theme/typography';
 import { AppText } from '@/ui/AppText';
@@ -31,7 +31,9 @@ export function slabEntering(order: number) {
 
 /**
  * A brief card: the heading band (centred display title, no number, no subtitle) over the face,
- * then the content. `title` may carry a small trailing element (the discussion's count).
+ * then the content. In the dark theme the face is solid white and everything inside is drawn in
+ * the light palette, so text stays ink on white; only the rim, ledge and back layer are dark-theme
+ * yellows. `title` may carry a small trailing element (the discussion's count).
  */
 export function Slab({
   title,
@@ -46,7 +48,18 @@ export function Slab({
   order?: number;
   bodyStyle?: StyleProp<ViewStyle>;
 }) {
-  const colors = useColors();
+  const { scheme, colors } = useTheme();
+  // In the dark theme the card is solid white with ink text, edged in solid yellow (owner, 13 Dec 2026).
+  const inside = scheme === 'dark' ? briefInsideDark : colors;
+  const content = (
+    <>
+      <View style={[styles.band, { backgroundColor: inside.briefBand, borderBottomColor: inside.briefRim }]}>
+        <SlabTitle>{title}</SlabTitle>
+        {aside}
+      </View>
+      <View style={[styles.body, bodyStyle]}>{children}</View>
+    </>
+  );
   return (
     <Animated.View entering={slabEntering(order)} style={styles.wrap}>
       <View
@@ -55,12 +68,14 @@ export function Slab({
           { backgroundColor: colors.briefBack, borderColor: colors.briefRim, boxShadow: `0px 10px 22px ${colors.briefShadow}` },
         ]}
       />
-      <View style={[styles.front, { backgroundColor: colors.briefFace, borderColor: colors.briefRim }]}>
-        <View style={[styles.band, { backgroundColor: colors.briefBand, borderBottomColor: colors.briefRim }]}>
-          <SlabTitle>{title}</SlabTitle>
-          {aside}
-        </View>
-        <View style={[styles.body, bodyStyle]}>{children}</View>
+      <View style={[styles.front, { backgroundColor: inside.briefFace, borderColor: colors.briefRim }]}>
+        {scheme === 'dark' ? (
+          <ThemeScope scheme="light" colors={briefInsideDark}>
+            {content}
+          </ThemeScope>
+        ) : (
+          content
+        )}
       </View>
     </Animated.View>
   );

@@ -219,15 +219,17 @@ export const palettes: Record<SchemeName, Palette> = {
     practiceEdge: '#A87F30',
     practiceWash: 'rgba(237, 178, 62, 0.14)',
     practiceText: '#F5C96B',
-    // Yellow at low strength over the ink: snow text on the face is 13:1, ink on the band 9.2:1.
-    briefFace: '#2C2819',
+    // Solid, never see-through (owner, 13 Dec 2026: low-opacity yellow over the ink "just not
+    // working"): a white card with a solid yellow rim and band, ink text inside (briefInsideDark).
+    // Ink on the face is 17.6:1, ink on the band 9.2:1.
+    briefFace: '#FFFFFF',
     briefBand: '#E2B45A',
-    briefDeep: '#4A3F1E',
-    briefWell: '#221F15',
-    briefRim: '#C9A04A',
-    briefBack: '#8A6A28',
+    briefDeep: '#F3C55B',
+    briefWell: '#FFF8E1',
+    briefRim: '#E2B45A',
+    briefBack: '#A87F30',
     briefShadow: 'rgba(0, 0, 0, 0.55)',
-    briefEmboss: '#8A6A28',
+    briefEmboss: '#FFFFFF',
     like: '#F2545B',
     danger: '#EF5A5F',
     warning: '#F5C96B',
@@ -235,6 +237,18 @@ export const palettes: Record<SchemeName, Palette> = {
     alert: '#F2545B',
     scrim: 'rgba(8, 9, 12, 0.52)',
   },
+};
+
+/**
+ * Inside a paper brief's card in the dark theme: the light palette (ink text, light rules and
+ * charts) on a solid white face and well, with the dark theme's yellow band. The card's own rim,
+ * ledge and back layer stay in the dark palette's solid yellows (`Slab`, brief/parts.tsx).
+ */
+export const briefInsideDark: Palette = {
+  ...palettes.light,
+  briefFace: palettes.dark.briefFace,
+  briefBand: palettes.dark.briefBand,
+  briefWell: palettes.dark.briefWell,
 };
 
 /**

@@ -937,3 +937,36 @@ The owner rejected the first brief: "unreadable", "overcrowded", "AI slop", bori
 - The panel showed two test comments posted as `learner1`; they were removed afterwards.
 - ResNet is unchanged: Summary | Connections | Discussion, with the tree.
 - The reel comments sheet was only typechecked after its prop change, not opened in the app.
+
+**Dark theme, corrected (13 Dec 2026).** The owner rejected the dark cards: "low opacity yellow over black … just not working".
+- Light theme is unchanged ("perfect").
+- In dark, each card is now **solid**:
+  - a white face, a solid yellow rim, a 6 dp ledge and heading band (`#E2B45A`), and a deeper yellow back layer (`#A87F30`);
+  - inside, everything is drawn in the light palette, so text is ink on white (17.7:1).
+- How it works: `Slab` wraps the card's content in `ThemeScope` (`theme/theme.tsx`) with `briefInsideDark` (`theme/tokens.ts`).
+- No brief colour is see-through in either theme.
+- The composer row and the video's status line are their own components, so they read the card's palette.
+- Screenshots: `video-390-dark.png`, `summary-390-dark-full.png`.
+
+## 28. The reading tracker is removed from the app (13 Dec 2026)
+
+The owner: "Remove this mark read button and the mechanism behind it completely. We don't need that now." The tracker meant Mark read plus three reading steps (Explored → Studied → Reproduced).
+
+**Removed from the app (V1):**
+- **Paper page:**
+  - the Mark read / step button in the bottom bar, where Open paper now spans the full width;
+  - the "Your reading" stepper sheet (`ReadingSheet.tsx`, deleted).
+- **Rows and pages:**
+  - the step dots and step label on paper rows (`ReadingDots.tsx`, deleted);
+  - the Library's month and all-time stats and its "Read" tab: Library is now Saved | My trails;
+  - the reading stats on a profile's Research tab;
+  - the "This month: N explored" row on Research home.
+- **Client hooks:** `useMarkRead`, `useSetStep`, `useReadingStats`, `useUserReading`, and `useMyPapers('read')`.
+- **Strings:** the 19 i18n keys that are no longer used.
+
+**Kept, on purpose:**
+- **The private note:** it shared the stepper's sheet. It now has its own sheet (`NoteSheet.tsx`), opened from the paper's options menu as "Private note".
+- **The API and the data:** the `reading_passes` table, `/papers/:id/mark-read`, `/reading`, `/note`, `/me/reading/stats` and `/users/:id/reading`. Removing them would mean a destructive migration that deletes users' notes and progress. V2's paper page (`features/research-v2`) also still sets a reading status (Start reading / Completed) and saves the note through these endpoints.
+- **Paper data fields:** `my_step` and `my_reading` stay in the paper data the app receives.
+
+**Later:** if reading progress is gone for good, retire V2's status chips, then the endpoints, then the table in a migration (in that order). Keep the note column, or move it out first.
