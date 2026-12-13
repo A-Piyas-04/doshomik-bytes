@@ -161,7 +161,7 @@ export function ReelPager({ posts, onEndReached, header }: { posts: Post[]; onEn
       ) : null}
       <View pointerEvents="none" style={[styles.topScrim, { height: insets.top + 112 }]} />
       {header?.({ mute })}
-      <CommentsSheet postId={commentsFor} count={posts.find((post) => post.id === commentsFor)?.comment_count ?? 0} onClose={() => setCommentsFor(null)} />
+      <CommentsSheet thread={commentsFor ? { kind: 'posts', id: commentsFor } : null} count={posts.find((post) => post.id === commentsFor)?.comment_count ?? 0} onClose={() => setCommentsFor(null)} />
     </View>
   );
 }

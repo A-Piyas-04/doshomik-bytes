@@ -2,10 +2,12 @@
  * The paper brief: a paper told in five sections that are read top to bottom, with no part to open.
  * It sits beside the paper's 11-part card (`LibraryPaper.cards`), which stays as it is. A paper
  * with a brief opens on the redesigned page (Video | Summary | Connections). A paper without one
- * keeps the 11-part tree. docs/frontend-implementation-notes.md §27.
+ * keeps the 11-part tree. docs/frontend-implementation-notes.md §27 and §27.1.
  *
  * A brief is content only. The app decides how each block looks, so every brief shares one design.
- * In any text, `**words**` marks a key term or number to set in bold. Use it sparingly.
+ * Write for a beginner reading the paper for the first time (owner, 13 Dec 2026): one short line
+ * per point, plain words, only the technical terms the idea needs. In any text, `**words**` marks a
+ * key term or number to set in bold. Use it sparingly.
  */
 
 /** The five sections, always in this order. */
@@ -14,59 +16,44 @@ export type BriefSectionKey = 'problem' | 'method' | 'data' | 'results' | 'limit
 export const BRIEF_SECTION_ORDER: readonly BriefSectionKey[] = ['problem', 'method', 'data', 'results', 'limits'];
 
 /**
- * Where a redrawn chart, table or diagram comes from in the paper: its label as the paper prints it
- * ("Figure 2", "Table 1", "Section 5.3") and its PDF page. The app links the label to that page.
+ * Where a redrawn chart or diagram comes from in the paper: its label as the paper prints it
+ * ("Fig. 2", "Table 1", "§5.3") and its PDF page. The app shows it as a small link to that page.
  */
 export interface BriefSource {
   label: string;
   page: number | null;
 }
 
-/** Short labelled statements: the problem, why it matters, what was missing. */
-export interface BriefContrastBlock {
-  kind: 'contrast';
-  items: { label: string; text: string }[];
+/** A labelled passage of two or three short sentences: the Problem, the Contribution. */
+export interface BriefTextBlock {
+  kind: 'text';
+  label: string;
+  text: string;
 }
 
-/**
- * What the paper set out to do, numbered. `note` says when the paper states goals rather than formal
- * research questions, so the brief never invents questions.
- */
-export interface BriefGoalsBlock {
-  kind: 'goals';
-  title: string;
-  note?: string;
+/** The paper's research questions: concrete, each one a question ending in "?". */
+export interface BriefQuestionsBlock {
+  kind: 'questions';
+  label: string;
   items: string[];
 }
 
 /** A process drawn as numbered steps joined by arrows. `data` is a small fact for the step (its data size). */
 export interface BriefFlowBlock {
   kind: 'flow';
-  title: string;
-  /** What goes in at the top and comes out at the bottom ("GPT-3", "InstructGPT"). */
-  from?: string;
-  to?: string;
   steps: { title: string; text: string; data?: string }[];
   source?: BriefSource;
 }
 
-/** A short paragraph. */
-export interface BriefNoteBlock {
-  kind: 'note';
-  label?: string;
-  text: string;
-}
-
-/** Two to four numbers that matter, each with what it counts. */
-export interface BriefStatsBlock {
-  kind: 'stats';
-  items: { value: string; label: string }[];
+/** A spec list: a term on the left, one line on the right (Data source, Models, Baselines, Evaluation). */
+export interface BriefFactsBlock {
+  kind: 'facts';
+  items: { label: string; text: string }[];
 }
 
 /**
- * A horizontal bar chart of percentages. `emphasis` bars are filled with the accent, the rest stay
- * grey, so colour carries the point the takeaway makes. `reference` draws a marked line (50%, a tie).
- * `lowerIsBetter` is said under the title.
+ * A horizontal bar chart of percentages. `emphasis` bars are ink, the rest a deeper yellow, so the
+ * eye goes to the point. `reference` draws a marked line (50%, a tie).
  */
 export interface BriefBarsBlock {
   kind: 'bars';
@@ -74,65 +61,41 @@ export interface BriefBarsBlock {
   /** The axis maximum; the largest value when not given. */
   max?: number;
   reference?: { value: number; label: string };
-  lowerIsBetter?: boolean;
   items: { label: string; value: number; plusMinus?: number; emphasis?: boolean }[];
-  /** What the reader should notice, in a sentence or two. */
-  takeaway: string;
   source: BriefSource;
 }
 
-/** A compact table. Columns after the first are right-aligned when `numeric`. */
-export interface BriefTableBlock {
-  kind: 'table';
-  title: string;
-  columns: { label: string; numeric?: boolean }[];
-  rows: string[][];
-  takeaway?: string;
-  source: BriefSource;
-}
-
-/** Results as a figure and what it means. `gain` sets the figure in the accent; trade-offs stay ink. */
+/** Results as a big figure and one line on what it means. */
 export interface BriefFindingsBlock {
   kind: 'findings';
-  items: { value: string; head: string; text: string; gain?: boolean }[];
+  items: { value: string; text: string }[];
 }
 
 /**
- * Limitations or future work, always attributed: `authors` for what the paper itself says (with its
- * section), `editors` for anything our team adds. The two are never mixed in one block.
+ * Limitations or future work, one line each. Only what the paper itself says (with its section in
+ * `source`); anything our team adds belongs in another block.
  */
 export interface BriefPointsBlock {
   kind: 'points';
   /** A limitation is marked with a square, a future direction with an arrow forward. */
   role: 'limitations' | 'future';
-  title: string;
-  attribution: 'authors' | 'editors';
+  label: string;
+  items: string[];
   source?: BriefSource;
-  items: { head: string; text: string }[];
 }
 
-export type BriefBlock =
-  | BriefContrastBlock
-  | BriefGoalsBlock
-  | BriefFlowBlock
-  | BriefNoteBlock
-  | BriefStatsBlock
-  | BriefBarsBlock
-  | BriefTableBlock
-  | BriefFindingsBlock
-  | BriefPointsBlock;
+export type BriefBlock = BriefTextBlock | BriefQuestionsBlock | BriefFlowBlock | BriefFactsBlock | BriefBarsBlock | BriefFindingsBlock | BriefPointsBlock;
 
+/** A section: its title comes from the app (no number, no subtitle), its blocks from here. */
 export interface BriefSection {
   key: BriefSectionKey;
-  /** One line under the section title: the section's point. */
-  lead: string;
   blocks: BriefBlock[];
 }
 
 /** The explainer video. Until it exists the Video tab says it is coming and what it will cover. */
 export interface BriefVideo {
   status: 'coming';
-  /** How long it will run, in minutes: { min: 1, max: 2 } reads "1–2 minute". */
+  /** How long it will run, in minutes: { min: 1, max: 2 } reads "1–2 min". */
   minutes: { min: number; max: number };
   /** What the video will cover, in order: three or four short lines. */
   beats: string[];
@@ -145,9 +108,9 @@ export interface PaperBrief {
   key: string;
   /** Briefs are written in English first. */
   lang: 'en';
-  /** When every number was last checked against the paper, ISO date. */
+  /** For editors, not shown: when every number was last checked against the paper, ISO date. */
   checkedOn: string;
-  /** The version of the paper it was checked against ("arXiv v1"). */
+  /** For editors, not shown: the version of the paper it was checked against ("arXiv v1"). */
   checkedAgainst: string;
   video: BriefVideo;
   /** Exactly the five sections, in BRIEF_SECTION_ORDER. */

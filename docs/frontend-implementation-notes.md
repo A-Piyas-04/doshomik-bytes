@@ -887,3 +887,53 @@ Files:
 - font scale 1.3 and above.
 
 **To extend to the other 19 papers:** write a brief per paper, starting from the paper itself, not the card, and add it to `PAPER_BRIEFS`. When all 20 have one, delete §20's tree, the part window and View all, then decide what the API seed and search should read.
+
+### 27.1 Second pass: less text, one yellow, layered 3D, display headings, motion everywhere (13 Dec 2026)
+
+The owner rejected the first brief: "unreadable", "overcrowded", "AI slop", boring for a beginner. The overall layout was kept. Each point they raised, and what changed (also saved as standing rules for every future brief):
+
+| # | Owner's point | Change |
+| --- | --- | --- |
+| 1 | Far too much text, too many lines, congested | Every point is one short line. Removed: the stat tiles, the step table (it repeated the flow), the takeaway paragraphs under charts, the section leads and the long mono kickers. The prose is now **223 words**, counting statements, questions, steps, spec rows, findings and points; it was about 460 before. |
+| 2 | 3D far too weak; more shadow, more 3D | A new `Slab` (`brief/parts.tsx`) has two solid layers:<ul><li>the front face has a 2 dp ink rim and a 6 dp ink ledge;</li><li>a deeper yellow back layer with an ink rim sits 7 dp right and down;</li><li>one soft drop shadow (`boxShadow`) sits under the stack.</li></ul>This applies to the brief only; `ui/Raised.tsx` is unchanged. |
+| 3 | One colour, no random colours, no white on white | New `brief*` tokens (`theme/tokens.ts`, light and dark) give one pale yellow family, used at different strengths:<ul><li>`briefFace`: the card face;</li><li>`briefBand`: the heading band;</li><li>`briefDeep`: the research-questions panel and the rules;</li><li>`briefWell`: the sunken figure panels;</li><li>`briefBack`: the back layer and the quiet bars.</li></ul>Text is ink. Inside the brief there is no teal and no grey head. Chart emphasis is ink. Contrast: ink on the face is 15.9:1, secondary text 7.4:1; in dark, snow on the face is 13:1. The yellow is kept a clear yellow, not cream (§19's no-beige rule stands). |
+| 4 | Problem & Research Questions: only two parts, real questions | **Problem:** three short sentences (the problem, the gap, the key idea). **Research questions:** a separate panel in the deeper yellow with an ink rim, "Q1–Q3" in the heading face, each question ending in "?". The paper states no formal RQs; the three are its stated aims and its evaluations (Abstract, §1, §4) put as questions. The deleted blocks: "Why it matters", "What was missing" and "What the authors set out to do". |
+| 5 | Headings: no numbers, no subtitle, centred, an artistic font, all five | The section name only, centred on the yellow band. It is set in **Unbounded Bold** (Bangla: **Galada**), with a hard 2 dp emboss under the letters (`SlabTitle`). The Video and Discussion slabs use the same heading. Fonts: `@expo-google-fonts/unbounded` and `@expo-google-fonts/galada`, loaded with the other fonts (`theme/fonts.ts`, `displayFamily`). |
+| 6 | How It Works too textual; "from GPT-3 to …" not needed | The flow lost its title and its from/to end nodes. It is three steps, each with a title, one line and its prompt count. |
+| 7 | "What's new" → contribution, in plain words | The label is **Contribution**, in one line. The only terms kept are reward model, reinforcement learning and RLHF; PPO, PPO-ptx and the KL penalty are gone. |
+| 8 | Data & Experiments: proper terms, less congestion | A spec list (`facts` block) with one line each for **Data source**, **Labellers**, **Models**, **Baselines** and **Evaluation**. Then one chart, **Prompt types**: 5 bars plus "5 other types" at 15.7%, the sum of Table 1's last five rows. |
+| 9 | Key Results unreadable | One chart: the win rate against the four baselines, with a labelled 50% tie line and no paragraph. Then four findings, each a figure plus one line: 100×; ÷2 (41% → 21%); ≈25%; the alignment tax. The made-up-facts chart became the ÷2 line. |
+| 10 | Limitations unreadable | **Limitations:** three one-liners. **Future work:** three one-liners. One small source link beside each label. |
+| 11 | Discussion jumps; animate every transition | See Motion, below. |
+| 12 | Remove "every number was checked" and other extra lines | Removed: the checked caption, the English-only note, "lower is better", "Stated by the authors" and every "Redrawn from …" line. Attribution is now a small link in each figure's corner ("Table 1 · p. 6 ↗"). |
+
+**Motion.** All of it is Reanimated, honours the system's reduce-motion setting, and lasts 300 ms or less, with no bounce.
+- **Tab change** (`brief/useTabSwap.ts`, brief papers only): the underline moves at once. The current content fades and slides 28 dp away (140 ms), then the new content slides in from the side you travelled to (240 ms). "Read the summary" also scrolls back to the tabs.
+- **Summary:** the slabs rise in one after another, 60 ms apart. Bars grow from the left.
+- **Discussion:**
+  - The composer, Reply and "See all" open the thread in `CommentsSheet`. It now takes any `Thread`; reels pass a post thread and behave as before. The sheet slides up over the page with a scrim fade and slides down on close or on a drag.
+  - On web, the old route push had no animation at all, which was the jump the owner saw.
+  - The preview rows fade in and out, the skeleton fades away, and the panel's height glides.
+
+**Content model changes** (`briefs/types.ts`):
+- `BriefSection` lost `lead`.
+- The block kinds are now `text`, `questions`, `flow` (no title, from or to), `facts`, `bars` (no takeaway and no lower-is-better flag), `findings` (a value and one line) and `points` (one-line strings).
+- `contrast`, `goals`, `stats`, `table` and `note` were deleted; no other paper used them.
+- `checkedOn` and `checkedAgainst` stay as editor metadata and are not shown.
+- i18n: added `brief.source`, `brief.videoHeading` and `brief.comingSoon`. Removed the eleven `brief.*` keys that are no longer used.
+
+**Content check (second pass).** Each number and page was checked again in the PDF:
+- p. 3: 1.3B vs 175B; 41% → 21%; "when prompted to be respectful".
+- p. 2: held-out customers.
+- p. 4: "a direct application of RLHF to … a broad distribution of language tasks" (§2).
+- Data source §3.2 (p. 6); about 40 contractors §3.4 (p. 7); models §3.5 (p. 8); baselines and evaluation §3.6 (p. 9).
+- 85 ± 3 and 71 ± 4 (§4.1, p. 11); FLAN 78 ± 4 and T0 79 ± 4 (§4.1, p. 13).
+- Table 1 (p. 6); Table 6 (p. 33); §5.3 and §5.4 (pp. 19–20).
+
+**Checked (second pass).**
+- Mobile `tsc` and ESLint are clean on the changed files; API `tsc` is clean.
+- In the web app at 360, 390 and 412 px, in light, dark and the Bangla UI: no sideways overflow and no console errors.
+- Frame captures prove the tab swap, the sheet opening and the sheet closing (see `motion-*.png` in `docs/screenshots/paper-brief/`).
+- The panel showed two test comments posted as `learner1`; they were removed afterwards.
+- ResNet is unchanged: Summary | Connections | Discussion, with the tree.
+- The reel comments sheet was only typechecked after its prop change, not opened in the app.

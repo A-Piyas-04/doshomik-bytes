@@ -1,7 +1,7 @@
 import { paperBrief } from '@doshomik/shared/papers';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { ApiError } from '@/api/client';
 import { useLearnFirst, useMarkRead, useToggleSave } from '@/api/research';
 import { useComments } from '@/api/social';
@@ -29,6 +29,7 @@ import { StatusBar } from 'expo-status-bar';
 import { AddToTrailSheet } from './AddToTrailSheet';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
+import { useTabSwap } from './brief/useTabSwap';
 import { VideoPlaceholder } from './brief/VideoPlaceholder';
 import { DotMeter } from './DotMeter';
 import { usePaperDetail } from './library';
@@ -38,6 +39,9 @@ import { ReadingDots, STEP_LABEL } from './ReadingDots';
 import { ReadingSheet } from './ReadingSheet';
 
 type Tab = 'video' | 'summary' | 'connections' | 'discussion';
+
+const BRIEF_TABS: readonly Tab[] = ['video', 'summary', 'connections'];
+const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
 
 /**
  * The paper: one scrolling page in layers. First what it is (meta, title, authors) on a block
@@ -50,7 +54,8 @@ type Tab = 'video' | 'summary' | 'connections' | 'discussion';
  *
  * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
  * instead, with Video | Summary | Connections: the Summary is its five sections, all open, with the
- * discussion at the end. Every other paper keeps the tabs and tree above. §27.
+ * discussion at the end. Its tab content slides out and in on every change (§27.1). Every other
+ * paper keeps the tabs, the tree and the plain switch above. §27.
  */
 export function PaperScreen({ id }: { id: string }) {
   const t = useT();
@@ -66,7 +71,10 @@ export function PaperScreen({ id }: { id: string }) {
   const toggleSave = useToggleSave();
   const markRead = useMarkRead(id);
   const brief = paperBrief(id);
-  const [tab, setTab] = useState<Tab>(brief ? 'video' : 'summary');
+  const swap = useTabSwap<Tab>(brief ? 'video' : 'summary', brief ? BRIEF_TABS : CARD_TABS, !!brief);
+  const tab = swap.tab;
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const [tabsY, setTabsY] = useState(0);
   const [cardLang, setCardLang] = useState<Lang | null>(null);
   const [showAllAuthors, setShowAllAuthors] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
@@ -165,6 +173,7 @@ export function PaperScreen({ id }: { id: string }) {
         }
       />
       <Animated.ScrollView
+        ref={scrollRef}
         stickyHeaderIndices={[1]}
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -238,21 +247,35 @@ export function PaperScreen({ id }: { id: string }) {
         </View>
         </View>
 
-        <View style={{ backgroundColor: colors.surface }}>
-          <SegmentedTabs options={tabs} value={tab} onChange={setTab} />
+        <View style={{ backgroundColor: colors.surface }} onLayout={(event) => setTabsY(event.nativeEvent.layout.y)}>
+          <SegmentedTabs options={tabs} value={swap.selected} onChange={swap.change} />
         </View>
 
-        {brief && tab === 'video' ? (
-          <View style={[styles.briefPage, { backgroundColor: colors.bg }]}>
-            <VideoPlaceholder video={brief.video} onReadSummary={() => setTab('summary')} />
-          </View>
-        ) : null}
-        {brief && tab === 'summary' ? (
-          <View style={[styles.briefPage, { backgroundColor: colors.bg }]}>
-            <BriefSummary brief={brief} pdfUrl={data.links.pdf_url} />
-            <View style={styles.briefDiscussion}>
-              <DiscussionPanel paperId={id} />
-            </View>
+        {brief ? (
+          // The page colour stays put while the content slides over it.
+          <View style={{ backgroundColor: tab === 'connections' ? undefined : colors.bg }}>
+            <Animated.View style={swap.style}>
+              {tab === 'video' ? (
+                <View style={styles.briefPage}>
+                  <VideoPlaceholder
+                    video={brief.video}
+                    onReadSummary={() => {
+                      swap.change('summary');
+                      if (scrollY.get() > tabsY) scrollRef.current?.scrollTo({ y: tabsY, animated: true });
+                    }}
+                  />
+                </View>
+              ) : null}
+              {tab === 'summary' ? (
+                <View style={styles.briefPage}>
+                  <BriefSummary brief={brief} pdfUrl={data.links.pdf_url} />
+                  <View style={styles.briefDiscussion}>
+                    <DiscussionPanel paperId={id} />
+                  </View>
+                </View>
+              ) : null}
+              {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
+            </Animated.View>
           </View>
         ) : null}
         {!brief && tab === 'summary' ? (
@@ -272,8 +295,8 @@ export function PaperScreen({ id }: { id: string }) {
             scroll={viewportH ? { y: scrollY, viewportH } : undefined}
           />
         ) : null}
-        {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
-        {tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
+        {!brief && tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
+        {!brief && tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
       </Animated.ScrollView>
 
       <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>
@@ -342,10 +365,10 @@ const styles = StyleSheet.create({
   // No fixed height: it stretches to the bar's row (the 44 dp button beside it), so pressing it in
   // never moves the bar.
   tracker: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.sm },
-  // The brief's tabs sit on the page colour so their white sections stand out; it runs on to the
+  // The brief's tabs sit on the page colour so their yellow slabs stand out; it runs on to the
   // bottom bar, however short the tab.
-  briefPage: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.x4, minHeight: 480 },
-  briefDiscussion: { marginTop: space.md + 2, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
+  briefPage: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.x4, minHeight: 480 },
+  briefDiscussion: { marginTop: space.lg, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
   skeleton: { padding: layout.screenPadding, gap: space.md },
   skeletonGap: { marginTop: space.lg },
 });

@@ -1,10 +1,13 @@
 import type { PaperBrief } from './types';
 
 /**
- * InstructGPT in five sections: the prototype brief (owner, 13 Dec 2026). Every number was checked
- * against the paper itself (arXiv 2203.02155 v1). Pages are the PDF's own page numbers. The paper's
- * figures are not reproduced: the arXiv licence does not allow it, so the charts and the diagram are
- * redrawn from the numbers the paper prints, and each one links to its original.
+ * InstructGPT in five sections: the prototype brief (owner, 13 Dec 2026; rewritten the same day to
+ * the owner's second review: one short line per point, for a beginner). Every number was checked
+ * against the paper itself (arXiv 2203.02155 v1); pages are the PDF's own page numbers. The paper
+ * states no formal research questions: the three below are its stated aims and its evaluations put
+ * as questions (Abstract, §1, §4), recorded in docs/frontend-implementation-notes.md §27.1. The
+ * paper's figures are not reproduced (the arXiv licence does not allow it): the chart and the
+ * diagram are redrawn from the numbers the paper prints, each linking to its original page.
  */
 export const instructgptBrief: PaperBrief = {
   paperId: '2de5fa5f-6c51-47df-87f2-8089c74dfdd1',
@@ -15,218 +18,136 @@ export const instructgptBrief: PaperBrief = {
   video: {
     status: 'coming',
     minutes: { min: 1, max: 2 },
-    beats: ['Why GPT-3 ignored what people asked', 'The three rounds of human teaching', 'What got better, and what didn’t'],
+    beats: ['Why GPT-3 ignored what people asked', 'Three rounds of human teaching', 'What got better, and what didn’t'],
   },
   sections: [
     {
       key: 'problem',
-      lead: 'GPT-3 could write almost anything, just not reliably what you asked for.',
       blocks: [
         {
-          kind: 'contrast',
-          items: [
-            {
-              label: 'The problem',
-              text: 'GPT-3 learned to predict the next word on web pages, not to **help the person asking**. So it often ignored instructions, made up facts or wrote toxic text.',
-            },
-            {
-              label: 'Why it matters',
-              text: 'Models like it already ran inside **hundreds of apps** through the OpenAI API, so every miss reached real users.',
-            },
-            {
-              label: 'What was missing',
-              text: 'Human feedback had trained models for narrow tasks such as summarising, not for the **broad mix of requests** real people send.',
-            },
-          ],
+          kind: 'text',
+          label: 'Problem',
+          // §1, p. 1–2; prior RLHF work by task: §2, p. 4; "a direct application of RLHF to … a broad distribution", p. 4.
+          text: 'GPT-3 was trained to predict the next word, not to follow requests, so it often **ignored instructions** and **made up facts**. Human feedback had only been used on narrow tasks. **Key idea:** learn from people, across everyday requests.',
         },
         {
-          kind: 'goals',
-          title: 'What the authors set out to do',
-          note: 'The paper states goals, not formal research questions.',
+          kind: 'questions',
+          label: 'Research questions',
           items: [
-            'Teach GPT-3 to follow many kinds of written instructions, using human feedback.',
-            'Make it **helpful, honest and harmless**, as judged by people.',
-            'Measure what this costs on standard NLP benchmarks.',
+            'Can human feedback make GPT-3 follow people’s instructions?',
+            'Does it make the model more truthful and less toxic?',
+            'What does it cost on standard NLP benchmarks?',
           ],
         },
       ],
     },
     {
       key: 'method',
-      lead: 'Three rounds of human teaching, each building on the last.',
       blocks: [
         {
           kind: 'flow',
-          title: 'From GPT-3 to InstructGPT',
-          from: 'GPT-3, trained on web text',
-          to: 'InstructGPT',
+          // Figure 2, p. 3; prompt counts from Table 6, p. 33 (12,725 / 33,207 / 31,144).
           steps: [
-            {
-              title: 'People show good answers',
-              text: 'Labellers write ideal answers to prompts, and GPT-3 is fine-tuned to imitate them.',
-              data: '≈13k prompts',
-            },
-            {
-              title: 'People rank answers',
-              text: 'Labellers rank 4 to 9 of the model’s answers per prompt. A **reward model** learns to predict which answer they prefer.',
-              data: '≈33k prompts',
-            },
-            {
-              title: 'The model practises against the scorer',
-              text: 'The model answers new prompts, and the **PPO** reinforcement learning algorithm pushes it towards answers the reward model scores higher.',
-              data: '≈31k prompts',
-            },
+            { title: 'People show good answers', text: 'GPT-3 learns by copying answers labellers wrote.', data: '≈13k prompts' },
+            { title: 'People rank answers', text: 'A **reward model** learns which answers people prefer.', data: '≈33k prompts' },
+            { title: 'The model practises', text: 'With **reinforcement learning**, GPT-3 chases a higher reward.', data: '≈31k prompts' },
           ],
-          source: { label: 'Figure 2', page: 3 },
+          source: { label: 'Fig. 2', page: 3 },
         },
         {
-          kind: 'note',
-          label: 'What’s new',
-          text: 'The reward is **learned from human rankings** of real requests, not a fixed formula. A penalty stops the model drifting too far from its step-1 version, and the final model (**PPO-ptx**) also keeps training on GPT-3’s original data so it keeps its general skills.',
+          kind: 'text',
+          label: 'Contribution',
+          // "a direct application of RLHF to aligning language models on a broad distribution of language tasks", §2, p. 4.
+          text: '**RLHF** (reinforcement learning from human feedback) on the wide mix of real user requests.',
         },
       ],
     },
     {
       key: 'data',
-      lead: 'Real requests from API customers, judged by trained people.',
       blocks: [
         {
-          kind: 'stats',
+          kind: 'facts',
           items: [
-            { value: '40', label: 'labellers, hired after a screening test' },
-            { value: '3', label: 'model sizes: 1.3B, 6B and 175B parameters' },
-            { value: '>96%', label: 'of the prompts are in English' },
-            { value: '72.6%', label: 'how often two labellers agree on the better answer' },
+            // §3.2, p. 6.
+            { label: 'Data source', text: 'Real prompts sent to the **OpenAI API**, plus some by labellers' },
+            // §3.4, p. 7; Appendix B.
+            { label: 'Labellers', text: 'About **40** contractors, picked by a screening test' },
+            // §3.5, p. 8.
+            { label: 'Models', text: 'GPT-3 at **1.3B, 6B, 175B** parameters' },
+            // §3.6, p. 9.
+            { label: 'Baselines', text: 'GPT-3 alone, with examples, or tuned on FLAN or T0' },
+            // §3.6, p. 9–10; held-out customers, p. 2.
+            { label: 'Evaluation', text: 'Human ratings on prompts from **unseen customers**, plus truthfulness and toxicity tests' },
           ],
-        },
-        {
-          kind: 'table',
-          title: 'Training prompts per step',
-          columns: [{ label: 'Step' }, { label: 'Prompts', numeric: true }, { label: 'Mainly by' }],
-          rows: [
-            ['1 · Answers', '12,725', 'Labellers'],
-            ['2 · Rankings', '33,207', 'Customers'],
-            ['3 · Practice', '31,144', 'Customers'],
-          ],
-          takeaway: 'Labellers wrote most step-1 prompts to get started. Later steps run mostly on real customer requests.',
-          source: { label: 'Table 6', page: 33 },
         },
         {
           kind: 'bars',
-          title: 'What people asked the API for',
+          title: 'Prompt types',
           max: 50,
+          // Table 1, p. 6. The last bar sums Summarization 4.2, Classification 3.5, Other 3.5, Closed QA 2.6, Extract 1.9.
           items: [
             { label: 'Generation', value: 45.6, emphasis: true },
             { label: 'Open QA', value: 12.4 },
-            { label: 'Brainstorming', value: 11.2, emphasis: true },
+            { label: 'Brainstorming', value: 11.2 },
             { label: 'Chat', value: 8.4 },
             { label: 'Rewrite', value: 6.6 },
-            { label: 'Summarization', value: 4.2 },
-            { label: 'Classification', value: 3.5 },
-            { label: 'Other', value: 3.5 },
-            { label: 'Closed QA', value: 2.6 },
-            { label: 'Extract', value: 1.9 },
+            { label: '5 other types', value: 15.7 },
           ],
-          takeaway: 'Open-ended writing and brainstorming make up **about 57%**. Classification and question answering, the focus of most NLP benchmarks, are only **about 18%**.',
           source: { label: 'Table 1', page: 6 },
-        },
-        {
-          kind: 'note',
-          label: 'How it was tested',
-          text: 'Labellers judged answers to prompts from **customers left out of training**. Baselines: GPT-3, GPT-3 with worked examples in the prompt, and GPT-3 tuned on the FLAN or T0 datasets. Public benchmarks covered truthfulness, toxicity and bias.',
         },
       ],
     },
     {
       key: 'results',
-      lead: 'People clearly preferred InstructGPT, but not every problem went away.',
       blocks: [
         {
           kind: 'bars',
-          title: 'How often people chose the 175B InstructGPT',
+          title: 'People preferred InstructGPT',
           max: 100,
           reference: { value: 50, label: 'Tie' },
+          // §4.1, p. 11 (85 ± 3, 71 ± 4) and p. 13 (FLAN 78 ± 4, T0 79 ± 4); all the 175B models.
           items: [
             { label: 'vs GPT-3', value: 85, plusMinus: 3, emphasis: true },
-            { label: 'vs GPT-3 tuned on T0', value: 79, plusMinus: 4, emphasis: true },
-            { label: 'vs GPT-3 tuned on FLAN', value: 78, plusMinus: 4, emphasis: true },
-            { label: 'vs GPT-3 with worked examples', value: 71, plusMinus: 4, emphasis: true },
+            { label: 'vs GPT-3 + T0', value: 79, plusMinus: 4, emphasis: true },
+            { label: 'vs GPT-3 + FLAN', value: 78, plusMinus: 4, emphasis: true },
+            { label: 'vs GPT-3 + examples', value: 71, plusMinus: 4, emphasis: true },
           ],
-          takeaway: 'Above the 50% line, people picked InstructGPT more often than not. It won **all four** comparisons.',
-          source: { label: 'Sections 1 and 4.1', page: 3 },
-        },
-        {
-          kind: 'bars',
-          title: 'Made-up facts on summaries and closed questions',
-          max: 50,
-          lowerIsBetter: true,
-          items: [
-            { label: 'GPT-3', value: 41 },
-            { label: 'InstructGPT', value: 21, emphasis: true },
-          ],
-          takeaway: 'It invented information **about half as often**. On TruthfulQA its answers were truthful and informative about twice as often as GPT-3’s.',
-          source: { label: 'Section 1 and Figure 4', page: 3 },
+          source: { label: '§4.1', page: 11 },
         },
         {
           kind: 'findings',
+          // All from §1, p. 3.
           items: [
-            {
-              value: '100×',
-              head: 'Smaller, yet preferred',
-              text: 'People preferred the 1.3B InstructGPT to the 175B GPT-3: better training beat 100 times more parameters.',
-              gain: true,
-            },
-            {
-              value: '≈25%',
-              head: 'Less toxic, only when asked',
-              text: 'Asked to be respectful, it wrote about 25% fewer toxic outputs. Without that request the gain vanished, and bias did not improve.',
-            },
-            {
-              value: 'Cost',
-              head: 'An “alignment tax”',
-              text: 'Scores fell on some benchmarks (SQuAD, DROP, HellaSwag, French to English translation). PPO-ptx shrank the drop but did not remove it.',
-            },
+            { value: '100×', text: 'A **1.3B** InstructGPT beat the **175B** GPT-3.' },
+            { value: '÷2', text: 'Made-up facts cut by half: **41%\u00A0→\u00A021%**.' },
+            { value: '≈25%', text: 'Less toxic, but only when asked to be respectful.' },
+            { value: 'Tax', text: 'Some benchmark scores dropped: the **alignment tax**.' },
           ],
         },
       ],
     },
     {
       key: 'limits',
-      lead: 'The authors are clear that this is a first step.',
       blocks: [
         {
           kind: 'points',
           role: 'limitations',
-          title: 'Limitations',
-          attribution: 'authors',
-          source: { label: 'Section 5.3', page: 19 },
+          label: 'Limitations',
+          // §5.3, p. 19.
           items: [
-            {
-              head: 'Whose preferences?',
-              text: 'About 40 labellers, mostly English speakers, shaped the model, not the many people it serves.',
-            },
-            {
-              head: 'One judge per answer',
-              text: 'To save cost, most comparisons had a single labeller, so disagreements stay hidden.',
-            },
-            {
-              head: 'Still not safe',
-              text: 'It still makes up facts and can write toxic or biased text. The biggest limitation, in the authors’ words: it follows harmful instructions too.',
-            },
+            'Shaped by about **40 labellers**, mostly English speakers.',
+            'Still makes up facts, and can be toxic or biased.',
+            'Its greatest limitation: it **follows harmful instructions** too.',
           ],
+          source: { label: '§5.3', page: 19 },
         },
         {
           kind: 'points',
           role: 'future',
-          title: 'Future work',
-          attribution: 'authors',
-          source: { label: 'Section 5.4', page: 19 },
-          items: [
-            { head: 'Hunt for failures', text: 'Search for the worst outputs on purpose, and train on them.' },
-            { head: 'Teach refusals', text: 'Train models to refuse certain harmful requests.' },
-            { head: 'Richer feedback', text: 'Let people edit or critique answers, not only rank them.' },
-            { head: 'Remove the tax', text: 'Keep benchmark skills without the drop that PPO-ptx only shrinks.' },
-          ],
+          label: 'Future work',
+          // §5.4, p. 19–20.
+          items: ['Hunt for the worst failures and train on them.', 'Teach models to refuse harmful requests.', 'Remove the alignment tax completely.'],
+          source: { label: '§5.4', page: 19 },
         },
       ],
     },

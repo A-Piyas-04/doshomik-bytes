@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-n
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Thread } from '@/api/social';
 import { compactNumber, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { motion, radius, space } from '@/theme/tokens';
@@ -18,17 +19,32 @@ const SHEET = 0.72;
 const CLOSE_MS = 220;
 
 /**
- * A post's comments in a sheet over a reel, which keeps playing above it (the screen keeps its
- * focus, so the pager doesn't pause). It slides up, follows a drag on its header, and closes on a
- * drag past a quarter of its height or a flick, a tap above it, or Back. The composer rides above
- * the keyboard (react-native-keyboard-controller follows the Modal's window on Android).
+ * A thread in a sheet: a post's comments over a reel, which keeps playing above it (the screen
+ * keeps its focus, so the pager doesn't pause), or a paper's discussion over its brief (owner,
+ * 13 Dec 2026: the discussion must slide in, never jump). It slides up, follows a drag on its
+ * header, and slides down on a drag past a quarter of its height or a flick, a tap above it, or
+ * Back. The composer rides above the keyboard (react-native-keyboard-controller follows the
+ * Modal's window on Android). `focus` opens it with the composer focused; `title` replaces
+ * "Comments".
  */
-export function CommentsSheet({ postId, count, onClose }: { postId: string | null; count: number; onClose: () => void }) {
-  if (!postId) return null;
-  return <Sheet key={postId} postId={postId} count={count} onClose={onClose} />;
+export function CommentsSheet({
+  thread,
+  count,
+  onClose,
+  focus,
+  title,
+}: {
+  thread: Thread | null;
+  count: number;
+  onClose: () => void;
+  focus?: boolean;
+  title?: string;
+}) {
+  if (!thread) return null;
+  return <Sheet key={`${thread.kind}:${thread.id}`} thread={thread} count={count} onClose={onClose} focus={focus} title={title} />;
 }
 
-function Sheet({ postId, count, onClose }: { postId: string; count: number; onClose: () => void }) {
+function Sheet({ thread, count, onClose, focus, title }: { thread: Thread; count: number; onClose: () => void; focus?: boolean; title?: string }) {
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -82,7 +98,7 @@ function Sheet({ postId, count, onClose }: { postId: string; count: number; onCl
                   <SheetHandle />
                   <View style={styles.titleRow}>
                     <AppText variant="bodyStrong" accessibilityRole="header">
-                      {t('comments.title')}
+                      {title ?? t('comments.title')}
                     </AppText>
                     {count > 0 ? (
                       <AppText variant="label" tone="textTertiary">
@@ -92,7 +108,7 @@ function Sheet({ postId, count, onClose }: { postId: string; count: number; onCl
                   </View>
                 </View>
               </GestureDetector>
-              <CommentThread thread={{ kind: 'posts', id: postId }} bottomInset={insets.bottom} />
+              <CommentThread thread={thread} focus={focus} bottomInset={insets.bottom} />
             </Animated.View>
           </View>
         </KeyboardView>

@@ -1,3 +1,4 @@
+import { Galada_400Regular } from '@expo-google-fonts/galada/400Regular';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
@@ -11,6 +12,7 @@ import { NotoSansBengali_700Bold } from '@expo-google-fonts/noto-sans-bengali/70
 import { SourceSerif4_400Regular } from '@expo-google-fonts/source-serif-4/400Regular';
 import { SourceSerif4_400Regular_Italic } from '@expo-google-fonts/source-serif-4/400Regular_Italic';
 import { SourceSerif4_600SemiBold } from '@expo-google-fonts/source-serif-4/600SemiBold';
+import { Unbounded_700Bold } from '@expo-google-fonts/unbounded/700Bold';
 
 /**
  * Fonts are loaded with useFonts on every platform so the family names are identical on Android,
@@ -22,6 +24,8 @@ import { SourceSerif4_600SemiBold } from '@expo-google-fonts/source-serif-4/600S
  *   serif  Source Serif 4: paper titles and paper-card reading text (it has no Bengali glyphs,
  *          so Bengali runs inside serif text fall back to the Bangla sans)
  *   mono   JetBrains Mono: metadata labels, step numbers, counts, code
+ *   display Unbounded Bold (Galada for Bengali): the paper brief's section headings only
+ *          (owner, 13 Dec 2026: an artistic heading font, not a bigger body font)
  */
 export const fontAssets = {
   Inter_400Regular,
@@ -37,6 +41,8 @@ export const fontAssets = {
   SourceSerif4_600SemiBold,
   JetBrainsMono_400Regular,
   JetBrainsMono_500Medium,
+  Unbounded_700Bold,
+  Galada_400Regular,
 };
 
 export type FontWeightName = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -59,4 +65,9 @@ export const serifItalic = 'SourceSerif4_400Regular_Italic';
 
 export function fontFamily(role: FontRole, weight: FontWeightName, script: 'latin' | 'bengali'): string {
   return script === 'bengali' ? bangla[weight] : latin[role][weight];
+}
+
+/** The paper brief's heading face: Unbounded for Latin runs, Galada (a Bangla display face) for Bengali. */
+export function displayFamily(script: 'latin' | 'bengali'): string {
+  return script === 'bengali' ? 'Galada_400Regular' : 'Unbounded_700Bold';
 }

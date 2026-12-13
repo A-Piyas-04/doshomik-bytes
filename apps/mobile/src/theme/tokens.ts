@@ -82,6 +82,21 @@ export interface Palette {
   practiceText: string;
   /** The ledge under a yellow block (the Practice tile): a deeper yellow. */
   practiceEdge: string;
+  /**
+   * The paper brief's one colour (owner, 13 Dec 2026: "low opacity, less contrast, low saturation
+   * yellow" for every card, varied by strength only). `briefFace` the card, `briefBand` its heading
+   * band, `briefDeep` the research-questions panel and the quiet bars, `briefWell` a sunken figure
+   * panel, `briefRim` the card's rim and ledge, `briefBack` the offset layer behind each card,
+   * `briefShadow` the one soft shadow under it, `briefEmboss` the extruded shadow of a heading.
+   */
+  briefFace: string;
+  briefBand: string;
+  briefDeep: string;
+  briefWell: string;
+  briefRim: string;
+  briefBack: string;
+  briefShadow: string;
+  briefEmboss: string;
   like: string;
   danger: string;
   warning: string;
@@ -148,6 +163,15 @@ export const palettes: Record<SchemeName, Palette> = {
     practiceEdge: '#D9A23A',
     practiceWash: '#FFF6DA',
     practiceText: '#8A5A00',
+    // A clear pale yellow, not cream: ink on it is 15.9:1, textSecondary 7.4:1.
+    briefFace: '#FFF3C4',
+    briefBand: '#F7D36E',
+    briefDeep: '#F3C55B',
+    briefWell: '#FFFAE3',
+    briefRim: brand.ink,
+    briefBack: '#E8B44A',
+    briefShadow: 'rgba(21, 24, 32, 0.22)',
+    briefEmboss: '#FFFFFF',
     like: '#E5484D',
     danger: '#D33A40',
     warning: '#8A5A00',
@@ -195,6 +219,15 @@ export const palettes: Record<SchemeName, Palette> = {
     practiceEdge: '#A87F30',
     practiceWash: 'rgba(237, 178, 62, 0.14)',
     practiceText: '#F5C96B',
+    // Yellow at low strength over the ink: snow text on the face is 13:1, ink on the band 9.2:1.
+    briefFace: '#2C2819',
+    briefBand: '#E2B45A',
+    briefDeep: '#4A3F1E',
+    briefWell: '#221F15',
+    briefRim: '#C9A04A',
+    briefBack: '#8A6A28',
+    briefShadow: 'rgba(0, 0, 0, 0.55)',
+    briefEmboss: '#8A6A28',
     like: '#F2545B',
     danger: '#EF5A5F',
     warning: '#F5C96B',
