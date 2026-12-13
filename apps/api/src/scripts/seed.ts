@@ -12,6 +12,7 @@ import { backfillXp } from '../modules/xp/xp.backfill';
 import { seedDemoContent } from './demo-content';
 import { seedDemoFigures } from './demo-figures';
 import { libraryPaperIds, syncPaperLibrary } from './paper-library';
+import { seedPaperExplainers } from './paper-explainers';
 import { ensureChapterQuizzes, ensureCourseExams } from './practice-seed';
 import * as data from './seed-data';
 
@@ -363,6 +364,11 @@ async function main() {
   const library = await db.transaction().execute((trx) => syncPaperLibrary(trx, adminId, { roadmaps: !isProduction }));
   const libraryChanges = Object.entries(library).filter(([, count]) => count > 0);
   if (libraryChanges.length) console.log(`Paper library: ${libraryChanges.map(([what, count]) => `${count} ${what}`).join(', ')}.`);
+
+  // Our own explainer videos for paper pages: not demo material, so production gets them too.
+  const explainers = await db.transaction().execute((trx) => seedPaperExplainers(trx, adminId));
+  if (explainers.videos > 0) console.log(`Paper explainers: ${explainers.videos} added or refreshed.`);
+  if (explainers.skipped.length) console.warn(`Paper explainers skipped (no such card): ${explainers.skipped.join(', ')}.`);
 
   // Safe to repeat, so it also runs on a database seeded before the demo content existed.
   if (!isProduction) {

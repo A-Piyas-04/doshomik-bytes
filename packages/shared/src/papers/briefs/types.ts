@@ -92,7 +92,11 @@ export interface BriefSection {
   blocks: BriefBlock[];
 }
 
-/** The explainer video. Until it exists the Video tab says it is coming and what it will cover. */
+/**
+ * What the Video tab says before the explainer is served. The video itself is a media asset on the
+ * paper's card (paper_cards.explainer_media_id), sent with the paper; when a card has one, the tab
+ * plays it and this is not shown.
+ */
 export interface BriefVideo {
   status: 'coming';
   /** How long it will run, in minutes: { min: 1, max: 2 } reads "1–2 min". */

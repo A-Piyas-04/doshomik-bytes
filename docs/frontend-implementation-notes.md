@@ -835,7 +835,7 @@ Files:
   - `BriefSummary.tsx`: the five sections;
   - `blocks.tsx`: one renderer per block kind;
   - `parts.tsx`: `RichText`, `Kicker`, `SourceLink`, `Well`, `useSheetEdge`;
-  - `VideoPlaceholder.tsx`;
+  - `VideoTab.tsx` (was `VideoPlaceholder.tsx`; see §29);
   - `DiscussionPanel.tsx`.
 - **Changed:**
   - `features/research/PaperScreen.tsx`: the branch;
@@ -970,3 +970,17 @@ The owner: "Remove this mark read button and the mechanism behind it completely.
 - **Paper data fields:** `my_step` and `my_reading` stay in the paper data the app receives.
 
 **Later:** if reading progress is gone for good, retire V2's status chips, then the endpoints, then the table in a migration (in that order). Keep the note column, or move it out first.
+
+## 29. The InstructGPT video, and our own full screen (13 Dec 2026)
+
+- **Video tab:** `brief/VideoTab.tsx` plays the card's explainer (Prototype 2 notes §2.23) in the lesson player, framed in the card's ink rim. The play button and progress bar are brief yellow with ink glyphs, through `LessonVideo`'s new `tint` prop.
+  - The heading is "Quick Overview": the owner found "Explainer Video" too obvious, and wanted no Bangla version.
+  - With no video, the old "coming soon" card shows.
+  - `usePaperDetail` takes each card's `explainer` from the server, since the bundled library has no media.
+- **Full screen is ours, not the system player's.** The owner's complaints about the system player:
+  - it had no volume slider, only mute;
+  - its ⋮ menu (Download, Playback speed) did not close on a tap outside.
+- **How full screen works now:** `LessonVideo` opens a black modal with the same player and the same controls (seek, ±10 s, volume slider, speed, exit). On web it also asks the browser for full screen; Esc leaves both. The system controls and the download menu are never shown, in lessons too.
+- **Web workaround:** each view is its own `<video>`. Removing one fires a pause that expo-video passes to the others, so the place and play state are carried over and play resumes 250 ms after the switch.
+- **Known gap:** the app is locked to portrait, so a landscape lesson video plays letterboxed in full screen. The modal allows landscape, but the app does not rotate.
+

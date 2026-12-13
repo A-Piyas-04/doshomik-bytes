@@ -7,7 +7,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SectionTitle, Tag } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { Check, CheckCircle, Clock, Path, Spiral, Target } from '@/ui/icons';
+import { Check, CheckCircle, Path, Spiral, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Sheet } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -16,7 +16,7 @@ import { EmptyState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { toast } from '@/ui/Toast';
 import { Wash } from '@/ui/Wash';
-import { DifficultyTag, DomainTag, headlineOf, StatusTag, trailTitle, useDuration } from '../components';
+import { DifficultyTag, DomainTag, headlineOf, StatusTag, trailTitle } from '../components';
 import { useRxCatalog, useRxTrails } from '../data';
 import type { RxTrail, RxTrailStep } from '../model';
 import { rxGo } from '../nav';
@@ -52,7 +52,6 @@ function TrailBody({ trail }: { trail: RxTrail }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const area = useArea(String(trail.domain));
-  const duration = useDuration();
   const startTrail = useRx((s) => s.startTrail);
   const evolution = trail.kind === 'evolution';
 
@@ -85,12 +84,9 @@ function TrailBody({ trail }: { trail: RxTrail }) {
               {trail.summary}
             </AppText>
           ) : null}
-          <View style={styles.meta}>
-            <Clock size={16} color={colors.textSecondary} />
-            <AppText variant="label" tone="textSecondary">
-              {t('rx.trailMeta', { n: trail.total, time: duration(trail.minutes) })}
-            </AppText>
-          </View>
+          <AppText variant="label" tone="textSecondary">
+            {t('rx.trailMeta', { n: trail.total })}
+          </AppText>
           <View style={styles.progress}>
             <ProgressBar value={trail.total ? trail.done / trail.total : 0} color={colors.accent} height={8} />
             <AppText variant="label" weight="semibold" tone="accent">
@@ -174,9 +170,6 @@ function StepRow({ step, index, last, evolution, isNext }: { step: RxTrailStep; 
           {paper.title}
         </AppText>
         <View style={styles.stepTags}>
-          <AppText variant="caption" tone="textSecondary">
-            {t('rx.minutes', { n: paper.minutes })}
-          </AppText>
           <StatusTag status={paper.status} />
           {isNext && !done ? <Tag label={t('rx.next')} tone="highlight" /> : null}
         </View>
@@ -191,7 +184,6 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: space.x4 },
   head: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.xl, gap: space.md, overflow: 'hidden' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   progress: { gap: space.xs },
   outcomes: { paddingHorizontal: layout.screenPadding, paddingVertical: space.md, gap: space.sm },
   outcome: { flexDirection: 'row', gap: space.sm },

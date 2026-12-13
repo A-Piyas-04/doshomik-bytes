@@ -33,7 +33,6 @@ export interface Editorial {
 export interface CatalogEntry extends Editorial {
   key: string;
   difficulty: Difficulty;
-  minutes: number;
   topics: string[];
   applications: Application[];
   classic?: boolean;
@@ -59,7 +58,6 @@ export interface RxPaper {
   domain: string;
   domainName: string | null;
   difficulty: Difficulty;
-  minutes: number;
   topics: string[];
   applications: Application[];
   classic: boolean;
@@ -103,7 +101,6 @@ export interface RxTrailStep extends TrailStepDef {
 
 export interface RxTrail extends Omit<TrailDef, 'steps'> {
   steps: RxTrailStep[];
-  minutes: number;
   done: number;
   total: number;
   /** The first step not completed yet (Continue opens it). */

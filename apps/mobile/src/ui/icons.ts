@@ -40,6 +40,7 @@ export { TrendUpIcon as TrendUp } from 'phosphor-react-native/src/icons/TrendUp'
 export { CircleIcon as Circle } from 'phosphor-react-native/src/icons/Circle';
 export { ClockIcon as Clock } from 'phosphor-react-native/src/icons/Clock';
 export { CodeIcon as Code } from 'phosphor-react-native/src/icons/Code';
+export { CornersInIcon as CornersIn } from 'phosphor-react-native/src/icons/CornersIn';
 export { CornersOutIcon as CornersOut } from 'phosphor-react-native/src/icons/CornersOut';
 export { DotsThreeIcon as DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
 export { ExamIcon as Exam } from 'phosphor-react-native/src/icons/Exam';

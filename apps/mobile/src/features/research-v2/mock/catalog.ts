@@ -14,7 +14,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'randomforest',
     difficulty: 'beginner',
-    minutes: 14,
     topics: ['random-forests', 'decision-trees'],
     applications: ['health', 'everyday'],
     classic: true,
@@ -30,7 +29,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'adam',
     difficulty: 'intermediate',
-    minutes: 16,
     topics: ['gradient-descent', 'loss-functions'],
     applications: ['everyday'],
     classic: true,
@@ -46,7 +44,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'xgboost',
     difficulty: 'intermediate',
-    minutes: 18,
     topics: ['decision-trees', 'model-evaluation'],
     applications: ['everyday'],
     headline: { en: 'The secret weapon behind most Kaggle wins', bn: 'Kaggle জয়ের গোপন অস্ত্র' },
@@ -61,7 +58,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'dqn',
     difficulty: 'intermediate',
-    minutes: 22,
     topics: ['reinforcement-learning', 'convolutional-neural-networks'],
     applications: ['games'],
     curious: true,
@@ -78,7 +74,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'lstm',
     difficulty: 'advanced',
-    minutes: 28,
     topics: ['recurrent-neural-networks', 'backpropagation'],
     applications: ['language'],
     classic: true,
@@ -94,7 +89,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'dropout',
     difficulty: 'beginner',
-    minutes: 18,
     topics: ['overfitting-and-regularisation', 'neural-networks'],
     applications: ['everyday'],
     classic: true,
@@ -110,7 +104,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'batchnorm',
     difficulty: 'intermediate',
-    minutes: 17,
     topics: ['normalisation', 'neural-networks'],
     applications: ['everyday'],
     classic: true,
@@ -126,7 +119,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'gan',
     difficulty: 'intermediate',
-    minutes: 20,
     topics: ['generative-models', 'neural-networks'],
     applications: ['images'],
     classic: true,
@@ -144,7 +136,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'lenet',
     difficulty: 'beginner',
-    minutes: 20,
     topics: ['convolutional-neural-networks', 'backpropagation'],
     applications: ['images', 'everyday'],
     classic: true,
@@ -160,7 +151,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'alexnet',
     difficulty: 'beginner',
-    minutes: 22,
     topics: ['convolutional-neural-networks', 'overfitting-and-regularisation'],
     applications: ['images'],
     classic: true,
@@ -177,7 +167,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'resnet',
     difficulty: 'beginner',
-    minutes: 20,
     topics: ['residual-connections', 'convolutional-neural-networks'],
     applications: ['images', 'health'],
     classic: true,
@@ -193,7 +182,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'vit',
     difficulty: 'intermediate',
-    minutes: 24,
     topics: ['transformers', 'attention-mechanism', 'convolutional-neural-networks'],
     applications: ['images'],
     headline: { en: 'What if a picture is just a sentence of patches?', bn: 'ছবি যদি শুধু প্যাচ দিয়ে লেখা একটি বাক্য হয়?' },
@@ -209,7 +197,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'bahdanau',
     difficulty: 'intermediate',
-    minutes: 20,
     topics: ['attention-mechanism', 'recurrent-neural-networks'],
     applications: ['language'],
     classic: true,
@@ -225,7 +212,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'attention',
     difficulty: 'intermediate',
-    minutes: 30,
     topics: ['transformers', 'attention-mechanism', 'positional-encoding'],
     applications: ['language'],
     classic: true,
@@ -241,7 +227,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 't5',
     difficulty: 'intermediate',
-    minutes: 35,
     topics: ['transformers', 'pre-training-and-fine-tuning'],
     applications: ['language'],
     headline: { en: 'Every language task is just text in, text out', bn: 'সব ভাষার কাজই শুধু লেখা ঢোকাও, লেখা পাও' },
@@ -256,7 +241,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'flashattention',
     difficulty: 'advanced',
-    minutes: 32,
     topics: ['attention-mechanism', 'transformers'],
     applications: ['language', 'everyday'],
     headline: { en: 'Same maths, 3× faster: rethinking attention for the chip', bn: 'একই গণিত, তিনগুণ দ্রুত: চিপের কথা ভেবে অ্যাটেনশন' },
@@ -272,7 +256,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'word2vec',
     difficulty: 'beginner',
-    minutes: 15,
     topics: ['word-embeddings'],
     applications: ['language', 'everyday'],
     classic: true,
@@ -289,7 +272,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'bert',
     difficulty: 'intermediate',
-    minutes: 25,
     topics: ['pre-training-and-fine-tuning', 'transformers', 'tokenisation'],
     applications: ['language', 'everyday'],
     headline: { en: 'Fill in the blanks, and a model learns to understand language', bn: 'শূন্যস্থান পূরণ করেই ভাষা বুঝতে শিখল মডেল' },
@@ -304,7 +286,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'gpt3',
     difficulty: 'intermediate',
-    minutes: 40,
     topics: ['in-context-learning', 'language-modelling'],
     applications: ['language', 'everyday'],
     curious: true,
@@ -320,7 +301,6 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: 'instructgpt',
     difficulty: 'advanced',
-    minutes: 38,
     topics: ['pre-training-and-fine-tuning', 'reinforcement-learning'],
     applications: ['language', 'everyday'],
     headline: { en: 'How human ratings turned GPT-3 into a helpful assistant', bn: 'মানুষের রেটিংয়ে GPT-3 যেভাবে সহায়ক হলো' },

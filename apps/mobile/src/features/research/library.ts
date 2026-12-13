@@ -1,4 +1,5 @@
 import { LIBRARY_FIELDS, PAPER_LIBRARY, libraryPaper, type LibraryPaper } from '@doshomik/shared/papers';
+import type { ContentLang } from '@doshomik/shared';
 import { useMemo } from 'react';
 import { usePaper } from '@/api/research';
 import type { CardContent, PaperDetail, PaperFigure } from '@/api/types';
@@ -40,7 +41,8 @@ function figures(paper: LibraryPaper, lang: 'en' | 'bn'): PaperFigure[] {
 function card(paper: LibraryPaper, lang: 'en' | 'bn'): CardContent | undefined {
   const sections = paper.cards[lang];
   if (!sections) return undefined;
-  return { sections, figures: figures(paper, lang), source: 'staff', updated_at: '' };
+  // Explainer videos are media in storage, so only the API's copy of a paper has one.
+  return { sections, figures: figures(paper, lang), explainer: null, source: 'staff', updated_at: '' };
 }
 
 /** A library paper as the paper page reads it, before the student's own state is added. */
@@ -85,7 +87,7 @@ export { libraryPaper };
 
 /**
  * A paper for the paper page: from the library, with the student's saved state, reading step and
- * note from the server once they arrive (the page never waits for them). A paper staff added on the
+ * note, and the cards' explainer videos, from the server once they arrive (the page never waits for them). A paper staff added on the
  * server after this build still opens, from the server.
  */
 export function usePaperDetail(id: string) {
@@ -101,6 +103,10 @@ export function usePaperDetail(id: string) {
       saved_by_me: account.saved_by_me,
       my_step: account.my_step,
       my_reading: account.my_reading,
+      // The text is the library's; each card's explainer video exists only on the server.
+      cards: Object.fromEntries(
+        Object.entries(local.cards).map(([lang, card]) => [lang, card && { ...card, explainer: account.cards[lang as ContentLang]?.explainer ?? null }]),
+      ),
     };
   }, [local, account]);
   return {

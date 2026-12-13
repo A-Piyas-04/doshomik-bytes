@@ -73,7 +73,6 @@ export function useRxCatalog() {
         domain: paper.field,
         domainName: FIELD_NAME.get(paper.field) ?? null,
         difficulty: entry?.difficulty ?? ('intermediate' as Difficulty),
-        minutes: entry?.minutes ?? 25,
         topics: entry?.topics ?? [],
         applications: entry?.applications ?? [],
         classic: entry ? !!entry.classic : paper.year <= 2015,
@@ -148,7 +147,6 @@ export function useRxTrails(catalog: RxCatalog) {
       return {
         ...def,
         steps,
-        minutes: steps.reduce((sum, s) => sum + (s.item?.minutes ?? 0), 0),
         done,
         total: steps.length,
         next,

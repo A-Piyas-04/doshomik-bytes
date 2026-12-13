@@ -422,6 +422,17 @@ Asked for by the owner on 12 Dec 2026: a "very sophisticated, professional, indu
 | Request validation only (zod); responses are not schema-checked | Selects name their columns explicitly, so no hidden fields leak. Response schemas come with the OpenAPI spec (§4) |
 | Text in push messages and emails is English | User language isn't stored yet (§4) |
 
+### 2.23 Paper explainer videos (migration `…016`, 13 Dec 2026)
+
+The owner supplied the InstructGPT explainer (1080×1920 H.264/AAC, 2:30, 76 MB, `moov` already at the front so it streams) and its poster.
+
+- **Files:** `apps/api/demo/explainers/instructgpt-explainer.mp4` and `instructgpt-explainer-poster.png`, listed in `apps/api/demo/explainers/manifest.json` (paper public id, card language, size, duration).
+- **Schema:** `paper_cards.explainer_media_id` (nullable, `ON DELETE SET NULL`). A video is narrated in one language, so it belongs to that language's card. Addition only.
+- **Storage:** `src/scripts/paper-explainers.ts` (run by `db:seed` and `db:seed-demo`) makes each video a ready `learn` media asset under `public/learn/<asset>/`. The MP4 is copied as made, not re-encoded, and the poster is re-saved as a JPEG (~110 KB). Re-runs match on `provider_asset_id` `explainer:<paper>/<lang>`. This is our own work, so unlike the demo figures it is also seeded in production.
+- **API:** `GET /papers/:id` adds `cards[lang].explainer` (a `MediaView`, ready videos only).
+- **App:** the Video tab plays it with the lesson player, tinted brief yellow, under the heading "Quick Overview" (English in both UIs, by the owner's choice). Without a video it falls back to the "coming soon" card.
+- **Why not bundled:** a 76 MB file in the app binary would bloat every Play Store download for one paper.
+
 ## 3. Deferred work: install later
 
 ### 3.1 Redis

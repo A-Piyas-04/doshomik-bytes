@@ -130,7 +130,6 @@ function PaperBody({ paper, catalog }: { paper: RxPaper; catalog: ReturnType<typ
           <View style={styles.tags}>
             <DomainTag slug={paper.domain} name={paper.domainName} />
             <DifficultyTag difficulty={paper.difficulty} />
-            <Tag label={t('rx.minutes', { n: paper.minutes })} />
             <StatusTag status={paper.status} />
             {paper.source === 'mock' ? <Tag label={t('rx.mock')} /> : null}
           </View>

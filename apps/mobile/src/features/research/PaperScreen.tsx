@@ -30,7 +30,7 @@ import { AddToTrailSheet } from './AddToTrailSheet';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
 import { useTabSwap } from './brief/useTabSwap';
-import { VideoPlaceholder } from './brief/VideoPlaceholder';
+import { VideoTab } from './brief/VideoTab';
 import { DotMeter } from './DotMeter';
 import { usePaperDetail } from './library';
 import { pickCard } from './paper-text';
@@ -255,8 +255,10 @@ export function PaperScreen({ id }: { id: string }) {
             <Animated.View style={swap.style}>
               {tab === 'video' ? (
                 <View style={styles.briefPage}>
-                  <VideoPlaceholder
+                  <VideoTab
                     video={brief.video}
+                    // The card in the reader's language if it has a video, else whichever card does.
+                    explainer={data.cards[cardLang ?? lang]?.explainer ?? data.cards.en?.explainer ?? data.cards.bn?.explainer ?? null}
                     onReadSummary={() => {
                       swap.change('summary');
                       if (scrollY.get() > tabsY) scrollRef.current?.scrollTo({ y: tabsY, animated: true });

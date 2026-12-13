@@ -204,6 +204,7 @@ export interface PaperCardEntries {
 
 export interface PaperCards {
   created_at: Generated<Timestamp>;
+  explainer_media_id: number | null;
   lang: string;
   paper_id: number;
   source: Generated<string>;

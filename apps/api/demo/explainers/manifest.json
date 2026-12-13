@@ -1,0 +1,16 @@
+{
+  "note": "Explainer videos for paper pages, placed into storage by `pnpm db:seed` and `pnpm db:seed-demo` (src/scripts/paper-explainers.ts). Paths are relative to this folder. `paper` is the paper's public id; `lang` is the Paper Card the video belongs to (the language it is narrated in).",
+  "explainers": [
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "title": "InstructGPT: why people preferred the smaller model",
+      "video": "instructgpt-explainer.mp4",
+      "poster": "instructgpt-explainer-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 150190,
+      "size_bytes": 76435546
+    }
+  ]
+}

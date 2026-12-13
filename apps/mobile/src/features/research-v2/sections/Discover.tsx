@@ -181,9 +181,6 @@ function Hero({ paper, reason }: { paper: RxPaper; reason: string | null }) {
         <View style={styles.heroFoot}>
           <DomainTag slug={paper.domain} name={paper.domainName} />
           <DifficultyTag difficulty={paper.difficulty} />
-          <AppText variant="caption" tone="textSecondary">
-            {t('rx.minutes', { n: paper.minutes })}
-          </AppText>
         </View>
         <View style={styles.heroCta}>
           <AppText variant="label" weight="semibold">

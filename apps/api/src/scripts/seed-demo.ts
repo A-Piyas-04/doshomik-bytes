@@ -6,6 +6,7 @@
 import { db } from '../db';
 import { seedDemoContent } from './demo-content';
 import { seedDemoFigures } from './demo-figures';
+import { seedPaperExplainers } from './paper-explainers';
 import { syncPaperLibrary } from './paper-library';
 
 async function main() {
@@ -25,6 +26,9 @@ async function main() {
   console.log(libraryChanges.length ? `Paper library: ${libraryChanges.map(([what, count]) => `${count} ${what}`).join(', ')}.` : 'The paper library is already up to date.');
   const figures = await db.transaction().execute((trx) => seedDemoFigures(trx, admin.id));
   console.log(figures.figures === 0 ? 'Demo paper figures are already up to date.' : `Demo papers: ${figures.figures} figures added or refreshed.`);
+  const explainers = await db.transaction().execute((trx) => seedPaperExplainers(trx, admin.id));
+  console.log(explainers.videos === 0 ? 'Paper explainer videos are already up to date.' : `Paper explainers: ${explainers.videos} added or refreshed.`);
+  if (explainers.skipped.length) console.warn(`Paper explainers skipped (no such card): ${explainers.skipped.join(', ')}.`);
 }
 
 try {

@@ -315,6 +315,8 @@ export interface PaperFigure {
 export interface CardContent {
   sections: Partial<Record<PaperSummarySection, string[]>>;
   figures: PaperFigure[];
+  /** The card's explainer video, narrated in the card's language; null when it has none yet. */
+  explainer: MediaView | null;
   source: 'staff' | 'ai';
   updated_at: string;
 }

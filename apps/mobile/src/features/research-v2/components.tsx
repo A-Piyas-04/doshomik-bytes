@@ -9,7 +9,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { Chip } from '@/ui/Chips';
 import { IconButton } from '@/ui/IconButton';
-import { BookmarkSimple, Check, CheckCircle, Clock, Flame, Path, Plant, Plus, Spiral, Tree, type IconComponent } from '@/ui/icons';
+import { BookmarkSimple, Check, CheckCircle, Flame, Path, Plant, Plus, Spiral, Tree, type IconComponent } from '@/ui/icons';
 import { EDGE, RaisedTap } from '@/ui/Raised';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
@@ -40,12 +40,6 @@ export function DomainTag({ slug, name }: { slug: string; name: string | null })
   const lang = useLang();
   const area = useArea(slug);
   return <Tag label={shortFieldName({ slug, name: name ?? slug }, lang)} color={area} icon={areaIcon(slug)} />;
-}
-
-/** "1 h 10 min" or "45 min". */
-export function useDuration() {
-  const t = useRxT();
-  return (minutes: number) => (minutes >= 60 ? t('rx.hours', { h: Math.floor(minutes / 60), m: minutes % 60 }) : t('rx.minutesShort', { n: minutes }));
 }
 
 /** The headline in the reader's language (Bangla when written), else the original title. */
@@ -131,10 +125,6 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
           {paper.year ? ` · ${paper.year}` : ''}
         </AppText>
         <View style={styles.footer}>
-          <Clock size={14} color={colors.textTertiary} />
-          <AppText variant="caption" tone="textSecondary">
-            {t('rx.minutes', { n: paper.minutes })}
-          </AppText>
           <StatusTag status={paper.status} />
         </View>
       </Tap>
@@ -193,7 +183,6 @@ export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (i
   const colors = useColors();
   const area = useArea(String(trail.domain));
   const washBlock = useWashBlock();
-  const duration = useDuration();
   const { face, edge } = washBlock(trail.kind === 'evolution' ? colors.highlight : area.solid);
   const title = trailTitle(trail, lang, t);
   const years = trail.kind === 'evolution' ? trail.steps.map((s) => s.year ?? s.item?.year).filter(Boolean) : [];
@@ -213,7 +202,7 @@ export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (i
         </AppText>
       ) : null}
       <AppText variant="caption" tone="textSecondary">
-        {t('rx.trailMeta', { n: trail.total, time: duration(trail.minutes) })}
+        {t('rx.trailMeta', { n: trail.total })}
       </AppText>
       {trail.started || trail.done > 0 ? (
         <View style={styles.trailProgress}>

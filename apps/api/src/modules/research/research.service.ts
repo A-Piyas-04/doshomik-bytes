@@ -125,7 +125,8 @@ export function listPapers(
  * The paper screen: the Prototype 2 structured summary (same keys as before, now read from the
  * English card), the Paper Card in each language it exists in, each with its sections and the
  * paper's figures in that language, scholarly metadata, the links to open the original (A10; we
- * never host a PDF) and the viewer's own reading pass with their private note. Two queries.
+ * never host a PDF), each card's explainer video if it has one, and the viewer's own reading pass
+ * with their private note. Three queries; the last two run together.
  */
 export async function getPaper(viewerId: number, paperPublicId: string) {
   const paper = found(
@@ -149,11 +150,31 @@ export async function getPaper(viewerId: number, paperPublicId: string) {
       .executeTakeFirst(),
     'Paper',
   );
-  const figures = (await listFigures([paper.id])).get(paper.id) ?? [];
+  const [figureMap, explainers] = await Promise.all([listFigures([paper.id]), listExplainers(paper.id)]);
+  const figures = figureMap.get(paper.id) ?? [];
   const cards = Object.fromEntries(
-    Object.entries(paper.cards).map(([lang, card]) => [lang, { ...card, figures: figures.map((figure) => figureIn(figure, lang as ContentLang)) }]),
+    Object.entries(paper.cards).map(([lang, card]) => [
+      lang,
+      { ...card, figures: figures.map((figure) => figureIn(figure, lang as ContentLang)), explainer: explainers.get(lang) ?? null },
+    ]),
   );
   return { ...paper, figures: legacyFigures(figures), cards };
+}
+
+/**
+ * The explainer video of each of a paper's cards (paper_cards.explainer_media_id, §2.23), by
+ * language. Only ready videos: one still processing or failed leaves its card without a video.
+ */
+async function listExplainers(paperPublicId: string) {
+  const rows = await db
+    .selectFrom('paper_cards as c')
+    .innerJoin('papers as p', 'p.id', 'c.paper_id')
+    .innerJoin('media_assets as m', 'm.id', 'c.explainer_media_id')
+    .select(['c.lang', ...MEDIA_COLUMNS])
+    .where('p.public_id', '=', paperPublicId)
+    .where('m.status', '=', 'ready')
+    .execute();
+  return new Map(rows.map((row) => [row.lang, mediaView(row, { private: false })]));
 }
 
 // ---------- A13: Learn before reading ----------

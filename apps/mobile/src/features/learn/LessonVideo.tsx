@@ -1,14 +1,16 @@
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { ActivityIndicator, Modal, Platform, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { minTouch, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowClockwise, ArrowCounterClockwise, CornersOut, Pause, Play, SpeakerHigh, SpeakerLow, SpeakerSlash } from '@/ui/icons';
+import { ArrowClockwise, ArrowCounterClockwise, CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerLow, SpeakerSlash } from '@/ui/icons';
 import { Tap } from '@/ui/Tap';
 
 /** Controls sit on the video itself, so they are white on a dark wash in both themes. */
@@ -25,16 +27,34 @@ const DOUBLE_TAP_MS = 280;
 /**
  * A lesson video with the controls people expect from a phone player: play and pause, 10-second
  * skips (buttons, or double-tap the left or right half), a draggable seek bar with times, mute and
- * volume, playback speed and full screen (which hands over to the system player and its controls).
+ * volume, playback speed and full screen.
+ *
+ * Full screen is our own: the same player and the same controls over a black screen (a modal, plus
+ * the browser's full screen on web), not the system player. The system player's controls are not
+ * ours to shape (no volume slider on phones, a ⋮ menu with Download that a tap outside does not
+ * close), so it is never shown.
  *
  * The box is sized from the space the lesson really has (measured, not the window, which on web or
  * a tablet can be wider than the column) and is exactly the video's shape, so nothing is cropped:
  * a portrait lesson fills the phone's width, capped at 70% of the screen's height.
  */
-export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: string | null; aspect: number }) {
+export function LessonVideo({
+  uri,
+  poster,
+  aspect,
+  tint,
+}: {
+  uri: string;
+  poster: string | null;
+  aspect: number;
+  /** The play button and progress colour, and the glyph colour on it. Default: the app accent. */
+  tint?: { fill: string; on: string };
+}) {
   const t = useT();
-  const colors = useColors();
-  const { height: screenHeight } = useWindowDimensions();
+  const theme = useColors();
+  const colors = { accent: tint?.fill ?? theme.accent, onAccent: tint?.on ?? theme.onAccent };
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [available, setAvailable] = useState(0);
   const width = Math.min(available, screenHeight * 0.7 * aspect);
   const height = width / aspect;
@@ -43,7 +63,6 @@ export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: stri
     p.loop = false;
     p.timeUpdateEventInterval = 0.25;
   });
-  const viewRef = useRef<VideoView>(null);
 
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -147,19 +166,58 @@ export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: stri
     wake();
   };
   /* eslint-enable react-hooks/immutability */
-  const enterFullscreen = () => {
-    // Full screen is the system player, so it gets the system controls while it is open.
-    setFullscreen(true);
-    requestAnimationFrame(() => void viewRef.current?.enterFullscreen().catch(() => setFullscreen(false)));
+  // On web each view is its own <video> element, and a new one starts from 0:00, paused. So the
+  // place and play state are carried over when the view changes. A native player keeps both itself.
+  const carry = useRef<{ time: number; play: boolean } | null>(null);
+  const keepPlace = () => {
+    if (Platform.OS === 'web') carry.current = { time: player.currentTime, play: player.playing };
   };
+  useEffect(() => {
+    const saved = carry.current;
+    if (!saved) return;
+    carry.current = null;
+    // The browser pauses the <video> it removed, and expo-video's web player passes that pause on
+    // to every view. It arrives a moment after the switch, so play again once it has.
+    const timer = setTimeout(() => {
+      player.currentTime = saved.time;
+      if (saved.play) player.play();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fullscreen, player]);
+
+  const enterFullscreen = () => {
+    keepPlace();
+    setFullscreen(true);
+    wake();
+    // On web the modal fills the tab; the browser's full screen takes the rest of the display.
+    if (Platform.OS === 'web') void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const exitFullscreen = () => {
+    keepPlace();
+    setFullscreen(false);
+    wake();
+    if (Platform.OS === 'web' && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+  // Esc (or the browser's own way out) leaves the browser's full screen: leave ours with it.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !fullscreen) return;
+    const onChange = () => {
+      if (document.fullscreenElement) return;
+      carry.current = { time: player.currentTime, play: player.playing };
+      setFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [fullscreen, player]);
 
   // One tap shows or hides the controls; a quick second tap on a half skips that way.
   const lastTap = useRef<{ at: number; side: 'back' | 'forward' } | null>(null);
   const singleTap = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(singleTap.current ?? undefined), []);
-  const onSurfaceTap = (e: GestureResponderEvent) => {
-    const side = e.nativeEvent.locationX < width / 2 ? 'back' : 'forward';
-    const now = Date.now();
+  const onSurfaceTap = (e: GestureResponderEvent, boxWidth: number) => {
+    const side = e.nativeEvent.locationX < boxWidth / 2 ? 'back' : 'forward';
+    // The event's own time, so the handler stays pure when the controls are built during render.
+    const now = e.timeStamp;
     if (lastTap.current && lastTap.current.side === side && now - lastTap.current.at < DOUBLE_TAP_MS) {
       clearTimeout(singleTap.current ?? undefined);
       lastTap.current = null;
@@ -174,124 +232,140 @@ export function LessonVideo({ uri, poster, aspect }: { uri: string; poster: stri
   const progress = duration > 0 ? Math.min(1, time / duration) : 0;
   const level = muted ? 0 : volume;
   const VolumeIcon = level === 0 ? SpeakerSlash : level < 0.5 ? SpeakerLow : SpeakerHigh;
-  const compact = width < 300;
 
-  return (
-    <View style={styles.row} onLayout={(e) => setAvailable(e.nativeEvent.layout.width)}>
-      {width > 0 ? (
-        <View style={{ width, height, backgroundColor: '#000', overflow: 'hidden' }}>
-          <VideoView
-            ref={viewRef}
-            player={player}
-            style={{ width, height }}
-            contentFit="contain"
-            nativeControls={fullscreen}
-            fullscreenOptions={{ enable: true }}
-            onFullscreenEnter={() => setFullscreen(true)}
-            onFullscreenExit={() => setFullscreen(false)}
-          />
+  /** The picture and its controls at a given size: inline in the lesson, or filling the screen. */
+  const surface = (w: number, h: number, full: boolean) => {
+    // Narrow boxes drop the volume slider; the speaker button still mutes.
+    const compact = w < 300;
+    return (
+      <View style={{ width: w, height: h, backgroundColor: '#000', overflow: 'hidden' }}>
+        <VideoView player={player} style={{ width: w, height: h }} contentFit="contain" nativeControls={false} />
 
-          {!started && poster ? (
-            <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
-              <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="contain" />
-              <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
-                <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
+        {!started && poster ? (
+          <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
+            <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="contain" />
+            <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
+              <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
+            </View>
+          </Tap>
+        ) : !started ? (
+          <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
+            <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
+              <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
+            </View>
+          </Tap>
+        ) : (
+          <>
+            <Tap style={StyleSheet.absoluteFill} feedback="none" accessibilityLabel={shown ? t('learn.video.hideControls') : t('learn.video.showControls')} onPress={(e) => onSurfaceTap(e, w)} />
+            {skipFlash ? (
+              <View pointerEvents="none" style={[styles.skipFlash, skipFlash === 'back' ? { left: space.xl } : { right: space.xl }]}>
+                {skipFlash === 'back' ? <ArrowCounterClockwise size={22} color={WHITE} /> : <ArrowClockwise size={22} color={WHITE} />}
+                <AppText variant="micro" style={styles.white}>
+                  {skipFlash === 'back' ? `−${SKIP_SECONDS}s` : `+${SKIP_SECONDS}s`}
+                </AppText>
               </View>
-            </Tap>
-          ) : !started ? (
-            <Tap style={[StyleSheet.absoluteFill, styles.center]} feedback="none" accessibilityLabel={t('learn.playVideo')} onPress={start}>
-              <View style={[styles.bigButton, { backgroundColor: colors.accent }]}>
-                <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
-              </View>
-            </Tap>
-          ) : fullscreen ? null : (
-            <>
-              <Tap style={StyleSheet.absoluteFill} feedback="none" accessibilityLabel={shown ? t('learn.video.hideControls') : t('learn.video.showControls')} onPress={onSurfaceTap} />
-              {skipFlash ? (
-                <View pointerEvents="none" style={[styles.skipFlash, skipFlash === 'back' ? { left: space.xl } : { right: space.xl }]}>
-                  {skipFlash === 'back' ? <ArrowCounterClockwise size={22} color={WHITE} /> : <ArrowClockwise size={22} color={WHITE} />}
-                  <AppText variant="micro" style={styles.white}>
-                    {skipFlash === 'back' ? `−${SKIP_SECONDS}s` : `+${SKIP_SECONDS}s`}
-                  </AppText>
+            ) : null}
+
+            {shown ? (
+              <View style={[StyleSheet.absoluteFill, styles.wash]} pointerEvents="box-none">
+                <View style={styles.middle} pointerEvents="box-none">
+                  <Tap style={styles.skipButton} accessibilityLabel={t('learn.video.back10')} onPress={() => skip('back')}>
+                    <ArrowCounterClockwise size={26} color={WHITE} />
+                    <AppText variant="micro" style={[styles.white, styles.skipText]}>
+                      {SKIP_SECONDS}
+                    </AppText>
+                  </Tap>
+                  <Tap
+                    style={[styles.bigButton, { backgroundColor: colors.accent }]}
+                    accessibilityLabel={ended ? t('learn.video.replay') : playing ? t('learn.video.pause') : t('learn.video.play')}
+                    onPress={togglePlay}
+                  >
+                    {loading && !ended ? (
+                      <ActivityIndicator color={colors.onAccent} />
+                    ) : ended ? (
+                      <ArrowCounterClockwise size={28} weight="bold" color={colors.onAccent} />
+                    ) : playing ? (
+                      <Pause size={28} weight="fill" color={colors.onAccent} />
+                    ) : (
+                      <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
+                    )}
+                  </Tap>
+                  <Tap style={styles.skipButton} accessibilityLabel={t('learn.video.forward10')} onPress={() => skip('forward')}>
+                    <ArrowClockwise size={26} color={WHITE} />
+                    <AppText variant="micro" style={[styles.white, styles.skipText]}>
+                      {SKIP_SECONDS}
+                    </AppText>
+                  </Tap>
                 </View>
-              ) : null}
 
-              {shown ? (
-                <View style={[StyleSheet.absoluteFill, styles.wash]} pointerEvents="box-none">
-                  <View style={styles.middle} pointerEvents="box-none">
-                    <Tap style={styles.skipButton} accessibilityLabel={t('learn.video.back10')} onPress={() => skip('back')}>
-                      <ArrowCounterClockwise size={26} color={WHITE} />
-                      <AppText variant="micro" style={[styles.white, styles.skipText]}>
-                        {SKIP_SECONDS}
+                <View style={[styles.bottom, full ? { paddingBottom: insets.bottom + space.xs, paddingHorizontal: space.md + Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
+                  <Scrub
+                    value={progress}
+                    label={t('learn.video.seek')}
+                    valueText={`${clock(time)} / ${clock(duration)}`}
+                    step={duration > 0 ? SKIP_SECONDS / duration : 0.1}
+                    fill={colors.accent}
+                    onStart={() => setScrubbing(true)}
+                    onChange={seekTo}
+                    onEnd={() => setScrubbing(false)}
+                  />
+                  <View style={styles.toolbar}>
+                    <AppText variant="mono" style={[styles.white, styles.flex]} numberOfLines={1}>
+                      {clock(time)} / {clock(duration)}
+                    </AppText>
+                    <Tap style={styles.tool} accessibilityLabel={muted ? t('learn.video.unmute') : t('learn.video.mute')} onPress={toggleMute}>
+                      <VolumeIcon size={22} color={WHITE} />
+                    </Tap>
+                    {compact ? null : (
+                      <View style={styles.volume}>
+                        <Scrub value={level} label={t('learn.video.volume')} valueText={`${Math.round(level * 100)}%`} step={0.1} fill={WHITE} onChange={setLevel} />
+                      </View>
+                    )}
+                    <Tap style={styles.tool} accessibilityLabel={t('learn.video.speed', { rate: `${speed}×` })} onPress={cycleSpeed}>
+                      <AppText variant="bodyStrong" style={styles.white}>
+                        {speed}×
                       </AppText>
                     </Tap>
                     <Tap
-                      style={[styles.bigButton, { backgroundColor: colors.accent }]}
-                      accessibilityLabel={ended ? t('learn.video.replay') : playing ? t('learn.video.pause') : t('learn.video.play')}
-                      onPress={togglePlay}
+                      style={styles.tool}
+                      accessibilityLabel={full ? t('learn.video.exitFullscreen') : t('learn.video.fullscreen')}
+                      onPress={full ? exitFullscreen : enterFullscreen}
                     >
-                      {loading && !ended ? (
-                        <ActivityIndicator color={colors.onAccent} />
-                      ) : ended ? (
-                        <ArrowCounterClockwise size={28} weight="bold" color={colors.onAccent} />
-                      ) : playing ? (
-                        <Pause size={28} weight="fill" color={colors.onAccent} />
-                      ) : (
-                        <Play size={28} weight="fill" color={colors.onAccent} style={styles.playNudge} />
-                      )}
-                    </Tap>
-                    <Tap style={styles.skipButton} accessibilityLabel={t('learn.video.forward10')} onPress={() => skip('forward')}>
-                      <ArrowClockwise size={26} color={WHITE} />
-                      <AppText variant="micro" style={[styles.white, styles.skipText]}>
-                        {SKIP_SECONDS}
-                      </AppText>
+                      {full ? <CornersIn size={22} color={WHITE} /> : <CornersOut size={22} color={WHITE} />}
                     </Tap>
                   </View>
+                </View>
+              </View>
+            ) : (
+              // With the controls away, a thin line still shows how far along the lesson is.
+              <View pointerEvents="none" style={[styles.thinTrack, { backgroundColor: TRACK }]}>
+                <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: colors.accent }} />
+              </View>
+            )}
+          </>
+        )}
+      </View>
+    );
+  };
 
-                  <View style={styles.bottom} pointerEvents="box-none">
-                    <Scrub
-                      value={progress}
-                      label={t('learn.video.seek')}
-                      valueText={`${clock(time)} / ${clock(duration)}`}
-                      step={duration > 0 ? SKIP_SECONDS / duration : 0.1}
-                      fill={colors.accent}
-                      onStart={() => setScrubbing(true)}
-                      onChange={seekTo}
-                      onEnd={() => setScrubbing(false)}
-                    />
-                    <View style={styles.toolbar}>
-                      <AppText variant="mono" style={[styles.white, styles.flex]} numberOfLines={1}>
-                        {clock(time)} / {clock(duration)}
-                      </AppText>
-                      <Tap style={styles.tool} accessibilityLabel={muted ? t('learn.video.unmute') : t('learn.video.mute')} onPress={toggleMute}>
-                        <VolumeIcon size={22} color={WHITE} />
-                      </Tap>
-                      {compact ? null : (
-                        <View style={styles.volume}>
-                          <Scrub value={level} label={t('learn.video.volume')} valueText={`${Math.round(level * 100)}%`} step={0.1} fill={WHITE} onChange={setLevel} />
-                        </View>
-                      )}
-                      <Tap style={styles.tool} accessibilityLabel={t('learn.video.speed', { rate: `${speed}×` })} onPress={cycleSpeed}>
-                        <AppText variant="bodyStrong" style={styles.white}>
-                          {speed}×
-                        </AppText>
-                      </Tap>
-                      <Tap style={styles.tool} accessibilityLabel={t('learn.video.fullscreen')} onPress={enterFullscreen}>
-                        <CornersOut size={22} color={WHITE} />
-                      </Tap>
-                    </View>
-                  </View>
-                </View>
-              ) : (
-                // With the controls away, a thin line still shows how far along the lesson is.
-                <View pointerEvents="none" style={[styles.thinTrack, { backgroundColor: TRACK }]}>
-                  <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: colors.accent }} />
-                </View>
-              )}
-            </>
-          )}
-        </View>
-      ) : null}
+  return (
+    <View style={styles.row} onLayout={(e) => setAvailable(e.nativeEvent.layout.width)}>
+      {/* While full screen is open the lesson keeps the box's place, empty, so the page does not jump. */}
+      {width > 0 ? fullscreen ? <View style={{ width, height, backgroundColor: '#000' }} /> : surface(width, height, false) : null}
+      <Modal
+        visible={fullscreen}
+        animationType="fade"
+        onRequestClose={exitFullscreen}
+        supportedOrientations={['portrait', 'landscape']}
+        statusBarTranslucent
+        navigationBarTranslucent
+      >
+        {/* Android modals sit outside the app's gesture root, so the seek and volume bars need their own. */}
+        <GestureHandlerRootView style={styles.full}>
+          <StatusBar hidden />
+          {fullscreen ? surface(screenWidth, screenHeight, true) : null}
+        </GestureHandlerRootView>
+      </Modal>
     </View>
   );
 }
@@ -371,6 +445,7 @@ function clock(seconds: number) {
 
 const styles = StyleSheet.create({
   row: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#000' },
+  full: { flex: 1, backgroundColor: '#000' },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
   white: { color: WHITE },
