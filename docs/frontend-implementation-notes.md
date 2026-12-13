@@ -854,7 +854,7 @@ Files:
 | **One palette.** Teal (the accent) marks numbers, the steps and the bars that carry each chart's point; everything else is ink and greys. No colour per section | The owner: consistent colours, not rainbow categories. One job per colour (§17) | The area colour stays on the hero only |
 | **Figures are redrawn, never copied.** The diagram (Figure 2), the use-case chart (Table 1), the dataset table (Table 6), the preference bars (Sections 1 and 4.1) and the hallucination bars (Section 1 and Figure 4) are drawn from the numbers the paper prints. Each says "Redrawn from … · p. N ↗" and opens that PDF page | The paper is under arXiv's non-exclusive licence, which doesn't allow reusing its images (§26). Redrawn charts are also sharper and readable at 360 dp | No full-screen zoom: the drawings are native and sized for the phone, and the original is one tap away. With an open-licence paper, a `figure` block with the image and the zoom viewer would fit the same system |
 | **Video placeholder:** a raised slate block ("Explainer video · Coming soon", the length, an honest note), then what it will cover, then "Read the summary" (switches the tab). No play button, scrubber or poster | The owner: nothing that suggests a video exists. It fits the first screen with room to spare | When the video exists, `BriefVideo` gets `status: 'ready'` and a source, and the block becomes an `expo-video` player |
-| **Discussion at the end of the Summary**, on the same ink sheet: a count, a composer row, the three newest comments (Reply, replies inline, long-press delete or report), "See all N comments". Tapping the composer opens the existing discussion screen with the keyboard up | Same data, endpoints and rules as before. A text field at the bottom of a long, animated, sticky-tab scroll view would fight the keyboard on Android; the thread screen already handles it | If the owner wants typing in place, the page's scroll view needs keyboard-aware scrolling first (`react-native-keyboard-controller`'s `KeyboardAwareScrollView`) |
+| **Discussion at the end of the Summary** (restyled as a full-width comment section in §30): a count, a composer row, the three newest comments (Reply, replies inline, long-press delete or report), "See all N comments". Tapping the composer opens the existing discussion screen with the keyboard up | Same data, endpoints and rules as before. A text field at the bottom of a long, animated, sticky-tab scroll view would fight the keyboard on Android; the thread screen already handles it | If the owner wants typing in place, the page's scroll view needs keyboard-aware scrolling first (`react-native-keyboard-controller`'s `KeyboardAwareScrollView`) |
 | **Research questions:** the paper states goals, not questions, so section 01 says that and lists the goals | The owner: never invent questions | Other briefs use `goals` with or without the note |
 | **Limitations and future work are attributed:** "Stated by the authors · Section 5.3 · p. 19 ↗". `points.attribution` is `authors` or `editors` and the two are never mixed. InstructGPT's brief has no editors' points | The owner: keep the authors' view and ours apart | — |
 | **Copy budget:** about 320 words of prose (leads, statements, notes, limitations), plus diagram labels, figures and captions | The owner's 150–250 is flexible "where context matters". The rest is the baselines, the alignment tax and the authors' own caveats | Trim per paper; the screenshot review is where length shows |
@@ -984,3 +984,41 @@ The owner: "Remove this mark read button and the mechanism behind it completely.
 - **Web workaround:** each view is its own `<video>`. Removing one fires a pause that expo-video passes to the others, so the place and play state are carried over and play resumes 250 ms after the switch.
 - **Known gap:** the app is locked to portrait, so a landscape lesson video plays letterboxed in full screen. The modal allows landscape, but the app does not rotate.
 
+
+## 30. The brief's discussion is a comment section, not a sixth card (13 Dec 2026)
+
+- **Owner:** the Discussion looked almost exactly like the five paper sections, but it is comments, so it should be "a totally different thing". It should not be a floating 3D box. It should "span the entire screen, like a comment section works". Its position, after the Summary, stays.
+- **Now:** `brief/DiscussionPanel.tsx` is a flat, full-width block on the plain page surface (white; `surface` in dark), separated from the yellow slabs by a hairline across the screen. It has none of the brief's yellow, rim, back layer, ledge or display font.
+  - **Heading:** the app's own type, left-aligned: "Discussion" (`headline`), then the count in tertiary grey.
+  - **Composer:** your avatar and a soft grey pill (`elevated`, no border) that opens the thread sheet with the keyboard up.
+  - **Rows:** the three newest comments are the same `CommentRow` used everywhere else, already laid out edge to edge.
+  - **"See all N comments":** a full-width row with a chevron, above a hairline.
+- **Kept:** the data, Reply, the long-press menu, the thread sheet, and the row and height animations. The whole block still rises in after the five slabs.
+- `PaperScreen` now renders the panel outside the padded `briefPage`, so it can span the full width. A `maxTextWidth` column keeps it readable on tablets.
+- **Screenshots:** `docs/screenshots/paper-brief/summary-390-full.png`, `summary-390-dark-full.png`, `summary-390-bangla-ui.png`.
+
+## 31. The brief's header and tabs, to the owner's layout (13 Dec 2026)
+
+- **Owner:** sent a layout mock (later changes on the same day are folded in below) of the paper header: area and venue, the title, "Long Ouyang et al. ⌄ · OpenAI", then the arXiv id on the left and a small "Before you read 1/2 ›" button on the right. Under it, tabs with an icon over each label, the selected one a filled teal pill. The owner said it is a layout to be sized for the app, with buttons removed or changed as needed.
+- **Now:** for brief papers, `brief/BriefHeader.tsx` draws the header (`BriefHero`) and the tabs (`BriefTabs`).
+  - **Title:** the app's sans `headline` (20/26 bold), not the serif `paperTitle`, taking the row's free width.
+  - **"Before you read":** a raised square tile (92 dp) to the right of the title, black and white only (owner): a white face on a solid 2 dp ink rim and ink ledge, the book in a round ink badge, and the bold label under it (up to two lines). The dark theme inverts the same two colours. The `n/total` count it had at first was removed at the owner's request. The separate "Before you read" card below the header is gone.
+  - **No authors and no arXiv id.** The mock had "Long Ouyang et al. ⌄ · OpenAI" and the arXiv id; the owner then asked for both to go. The brief's short-lived `affiliation` field went with them.
+  - **Removed from the header:** the Abstract page, PDF and Code link row. "Open paper" (the bottom bar) still opens the abstract page. PDF and Code moved into the ⋯ menu, for brief papers only. The citation and upvote line is gone too; those numbers still show in the library and paper lists.
+  - **Tabs:**
+    - Video, Summary and Connections, with the icons PlayCircle, TextAlignLeft and TreeStructure, in equal widths;
+    - the selected tab is the accent on a 4 dp `accentEdge` ledge, like the primary button, with `onAccent` text;
+    - the tabs sit on a soft grey track (`elevated`, 1 dp `border`, radius 12), and the unselected icons and labels are full ink, bold icons and semibold labels. The owner found the all-white bar washed the labels out;
+    - the pill slides to the picked tab (`motion.screen`, ease-out; it jumps under reduce motion) and still sticks to the top while scrolling.
+- **Other papers:** unchanged (the original spec keeps them as they are). They keep the serif title, the link row, the "Before you read" card and the underline tabs. To use this header for every paper, render `BriefHero`/`BriefTabs` outside the `brief` check and give the card tabs icons.
+- **Screenshots:** `docs/screenshots/paper-brief/header-390.png`, `header-390-dark.png`, `header-360-bangla-ui.png`.
+
+## 32. "Before you read": no footer, and a slide on web (13 Dec 2026)
+
+- **Footer removed (owner):** the "Skip and open paper" / "Open paper" bar at the bottom of `LearnFirstScreen` is gone, along with its `lf.skipOpen` string. The paper page's own bottom bar opens the paper.
+- **The slide.** The owner saw the page appear and disappear without any motion, in the web app.
+  - **On phones:** the native stack already slides the page in from the right and back out, so nothing changes there.
+  - **On web:** the native stack does no transitions at all. Two changes, for this route on web only:
+    - `TabStack` presents it as `containedTransparentModal` with a transparent `contentStyle`, so the paper stays drawn underneath;
+    - `ui/useWebSlide` slides the screen in from the right in 300 ms, ease-out. The header's back button slides it out to the right (260 ms, ease-in), then pops it.
+  - **Limits:** reduced motion skips both slides. The browser's own Back button still pops at once, because it can't be delayed. Other pushed screens can use the same hook if the owner wants the slide everywhere.

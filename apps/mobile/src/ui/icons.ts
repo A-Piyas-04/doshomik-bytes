@@ -101,5 +101,7 @@ export { SignpostIcon as Signpost } from 'phosphor-react-native/src/icons/Signpo
 export { SpiralIcon as Spiral } from 'phosphor-react-native/src/icons/Spiral';
 export { StarFourIcon as StarFour } from 'phosphor-react-native/src/icons/StarFour';
 export { SunIcon as Sun } from 'phosphor-react-native/src/icons/Sun';
+export { TextAlignLeftIcon as TextAlignLeft } from 'phosphor-react-native/src/icons/TextAlignLeft';
 export { TreeIcon as Tree } from 'phosphor-react-native/src/icons/Tree';
+export { TreeStructureIcon as TreeStructure } from 'phosphor-react-native/src/icons/TreeStructure';
 export type { Icon as IconComponent, IconProps, IconWeight } from 'phosphor-react-native';

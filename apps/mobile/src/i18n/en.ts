@@ -303,7 +303,6 @@ export const en = {
   'lf.subReady': 'You know every idea this paper builds on.',
   'lf.progress': '{ready} of {total} done',
   'lf.done': 'Done',
-  'lf.skipOpen': 'Skip and open paper',
   'lf.lesson': 'Watch lesson · {n} min',
   'lf.note': 'Read note · {n} min',
   'lf.quiz': 'Take quiz · {n} questions',

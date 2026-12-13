@@ -1,19 +1,20 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useKnowTopic, useLearnFirst } from '@/api/research';
 import type { Prerequisite } from '@/api/types';
 import { useT } from '@/i18n';
-import { openExternal } from '@/lib/share';
 import { go } from '@/shell/nav';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { ArrowUpRight, Article, CheckCircle, Circle, Exam, FilmSlate, PlayCircle, Sparkle, type IconComponent } from '@/ui/icons';
+import { Article, CheckCircle, Circle, Exam, FilmSlate, PlayCircle, Sparkle, type IconComponent } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Sheet } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
+import { useWebSlide } from '@/ui/useWebSlide';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { usePaperDetail } from './library';
@@ -25,7 +26,8 @@ const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Art
  * first" or "You're ready to read"); below it, the concepts the paper builds on. The next undone
  * concept carries the screen's one primary button, a verb-first action ("Read note · 1 min"), so the
  * eye always lands on the next step. Done concepts fold down to their name and a quiet re-open link.
- * Until everything is done, the footer offers to skip; once it is, opening the paper is the primary.
+ * No footer: the "Skip and open paper" / "Open paper" bar was removed (owner, 13 Dec 2026); the
+ * paper page's own bottom bar opens the paper. On web the screen slides in and out (useWebSlide).
  * Done is computed by the server; "I already know this" counts too. Coming back after a lesson
  * refreshes the list.
  */
@@ -37,6 +39,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
   const know = useKnowTopic();
   const lf = data.data;
   const ready = !!lf && lf.total > 0 && lf.ready === lf.total;
+  const slide = useWebSlide();
 
   const body = () => {
     if (data.isPending) return <RowsSkeleton rows={4} />;
@@ -87,8 +90,8 @@ export function LearnFirstScreen({ id }: { id: string }) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader title={t('lf.title')} />
+    <Animated.View style={[styles.root, { backgroundColor: colors.bg }, slide.style]}>
+      <ScreenHeader title={t('lf.title')} onLeading={slide.back} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {paper.data ? (
           <AppText variant="paperRow" tone="textSecondary" numberOfLines={2} style={styles.paper}>
@@ -97,18 +100,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
         ) : null}
         {body()}
       </ScrollView>
-      {paper.data ? (
-        <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-          <Button
-            label={ready || !lf || lf.total === 0 ? t('paper.openPaper') : t('lf.skipOpen')}
-            kind={ready || (lf && lf.total === 0) ? 'primary' : 'secondary'}
-            trailingIcon={ArrowUpRight}
-            block
-            onPress={() => void openExternal(paper.data!.links.open_url)}
-          />
-        </View>
-      ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -219,5 +211,4 @@ const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start', marginTop: space.sm },
   know: { alignSelf: 'flex-start', paddingVertical: space.sm },
   aiNote: { flexDirection: 'row', gap: space.sm, alignItems: 'center', paddingHorizontal: layout.screenPadding, paddingTop: space.lg },
-  bar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -15,7 +15,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { ArrowUpRight, BookmarkSimple, CaretRight, DotsThree, FileText, LinkGlyph, PaperPlaneTilt, Path, Notebook } from '@/ui/icons';
+import { ArrowUpRight, BookmarkSimple, CaretRight, Code, DotsThree, FilePdf, FileText, LinkGlyph, PaperPlaneTilt, Path, Notebook, PlayCircle, TextAlignLeft, TreeStructure } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Bone, Pulse } from '@/ui/Skeleton';
@@ -27,6 +27,7 @@ import { useArea, useWashBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { StatusBar } from 'expo-status-bar';
 import { AddToTrailSheet } from './AddToTrailSheet';
+import { BriefHero, BriefTabs } from './brief/BriefHeader';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
 import { useTabSwap } from './brief/useTabSwap';
@@ -88,9 +89,9 @@ export function PaperScreen({ id }: { id: string }) {
   const tabs = useMemo(() => {
     if (brief) {
       return [
-        { value: 'video' as const, label: t('paper.tabVideo') },
-        { value: 'summary' as const, label: t('paper.tabSummary') },
-        { value: 'connections' as const, label: t('paper.tabConnections') },
+        { value: 'video' as const, label: t('paper.tabVideo'), icon: PlayCircle },
+        { value: 'summary' as const, label: t('paper.tabSummary'), icon: TextAlignLeft },
+        { value: 'connections' as const, label: t('paper.tabConnections'), icon: TreeStructure },
       ];
     }
     const count = discussion.items.length;
@@ -130,6 +131,9 @@ export function PaperScreen({ id }: { id: string }) {
     showActions({
       actions: [
         { label: t('reading.note'), icon: Notebook, onPress: () => setNoteOpen(true) },
+        // A brief's header has no link row: the PDF and code live here (§31).
+        ...(brief && data.links.pdf_url ? [{ label: t('paper.pdf'), icon: FilePdf, onPress: () => void openExternal(data.links.pdf_url!) }] : []),
+        ...(brief && data.links.code_url ? [{ label: t('paper.code'), icon: Code, onPress: () => void openExternal(data.links.code_url!) }] : []),
         { label: t('paper.addToTrail'), icon: Path, onPress: () => setTrailOpen(true) },
         { label: t('common.share'), icon: PaperPlaneTilt, onPress: () => void shareLink(data.share_url, data.title) },
         { label: t('common.copyLink'), icon: LinkGlyph, onPress: () => void copyLink(data.share_url) },
@@ -178,6 +182,16 @@ export function PaperScreen({ id }: { id: string }) {
         onLayout={(event) => setViewportH(event.nativeEvent.layout.height)}
         contentContainerStyle={{ paddingBottom: brief ? 0 : space.x4 }}
       >
+        {brief ? (
+          <BriefHero
+            paper={data}
+            areaInk={area.ink}
+            face={heroBg}
+            edge={heroEdge}
+            learnFirst={learnFirst.data}
+            onLearnFirst={() => go.learnFirst(id)}
+          />
+        ) : (
         <View>
         <View style={[styles.hero, { backgroundColor: heroBg, borderBottomColor: heroEdge }]}>
           <View style={styles.metaLine}>
@@ -244,9 +258,14 @@ export function PaperScreen({ id }: { id: string }) {
           ) : null}
         </View>
         </View>
+        )}
 
         <View style={{ backgroundColor: colors.surface }} onLayout={(event) => setTabsY(event.nativeEvent.layout.y)}>
-          <SegmentedTabs options={tabs} value={swap.selected} onChange={swap.change} />
+          {brief ? (
+            <BriefTabs options={tabs as { value: Tab; label: string; icon: typeof PlayCircle }[]} value={swap.selected} onChange={swap.change} />
+          ) : (
+            <SegmentedTabs options={tabs} value={swap.selected} onChange={swap.change} />
+          )}
         </View>
 
         {brief ? (
@@ -267,12 +286,13 @@ export function PaperScreen({ id }: { id: string }) {
                 </View>
               ) : null}
               {tab === 'summary' ? (
-                <View style={styles.briefPage}>
-                  <BriefSummary brief={brief} pdfUrl={data.links.pdf_url} />
-                  <View style={styles.briefDiscussion}>
-                    <DiscussionPanel paperId={id} />
+                <>
+                  <View style={[styles.briefPage, styles.briefSummary]}>
+                    <BriefSummary brief={brief} pdfUrl={data.links.pdf_url} />
                   </View>
-                </View>
+                  {/* Not a sixth card: a full-width comment section on the plain surface. */}
+                  <DiscussionPanel paperId={id} />
+                </>
               ) : null}
               {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
             </Animated.View>
@@ -345,7 +365,8 @@ const styles = StyleSheet.create({
   // The brief's tabs sit on the page colour so their yellow slabs stand out; it runs on to the
   // bottom bar, however short the tab.
   briefPage: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.x4, minHeight: 480 },
-  briefDiscussion: { marginTop: space.lg, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
+  // The discussion below brings its own bottom space and surface.
+  briefSummary: { paddingBottom: space.xxl, minHeight: 0 },
   skeleton: { padding: layout.screenPadding, gap: space.md },
   skeletonGap: { marginTop: space.lg },
 });

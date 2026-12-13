@@ -301,7 +301,6 @@ export const bn: Record<MessageKey, string> = {
   'lf.subReady': 'এই পেপারের ভিত্তির সব ধারণা আপনি জানেন।',
   'lf.progress': '{total}টির মধ্যে {ready}টি শেষ',
   'lf.done': 'শেষ',
-  'lf.skipOpen': 'বাদ দিয়ে পেপার খুলুন',
   'lf.lesson': 'পাঠ দেখুন · {n} মিনিট',
   'lf.note': 'নোট পড়ুন · {n} মিনিট',
   'lf.quiz': 'কুইজ দিন · {n}টি প্রশ্ন',
