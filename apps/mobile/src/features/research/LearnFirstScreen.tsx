@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { useKnowTopic, useLearnFirst } from '@/api/research';
 import type { Prerequisite } from '@/api/types';
 import { useT } from '@/i18n';
@@ -14,7 +13,6 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { Sheet } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
-import { useWebSlide } from '@/ui/useWebSlide';
 import { ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { usePaperDetail } from './library';
@@ -27,7 +25,7 @@ const LINK_ICON: Record<string, IconComponent> = { lesson: PlayCircle, note: Art
  * concept carries the screen's one primary button, a verb-first action ("Read note · 1 min"), so the
  * eye always lands on the next step. Done concepts fold down to their name and a quiet re-open link.
  * No footer: the "Skip and open paper" / "Open paper" bar was removed (owner, 13 Dec 2026); the
- * paper page's own bottom bar opens the paper. On web the screen slides in and out (useWebSlide).
+ * paper page's own bottom bar opens the paper.
  * Done is computed by the server; "I already know this" counts too. Coming back after a lesson
  * refreshes the list.
  */
@@ -39,7 +37,6 @@ export function LearnFirstScreen({ id }: { id: string }) {
   const know = useKnowTopic();
   const lf = data.data;
   const ready = !!lf && lf.total > 0 && lf.ready === lf.total;
-  const slide = useWebSlide();
 
   const body = () => {
     if (data.isPending) return <RowsSkeleton rows={4} />;
@@ -90,8 +87,8 @@ export function LearnFirstScreen({ id }: { id: string }) {
   };
 
   return (
-    <Animated.View style={[styles.root, { backgroundColor: colors.bg }, slide.style]}>
-      <ScreenHeader title={t('lf.title')} onLeading={slide.back} />
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <ScreenHeader title={t('lf.title')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {paper.data ? (
           <AppText variant="paperRow" tone="textSecondary" numberOfLines={2} style={styles.paper}>
@@ -100,7 +97,7 @@ export function LearnFirstScreen({ id }: { id: string }) {
         ) : null}
         {body()}
       </ScrollView>
-    </Animated.View>
+    </View>
   );
 }
 

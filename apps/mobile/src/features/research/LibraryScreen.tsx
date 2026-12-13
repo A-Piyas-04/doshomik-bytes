@@ -17,8 +17,10 @@ import { EmptyState } from '@/ui/States';
 import { PaperRow } from './PaperRow';
 import { CardGap } from './ResearchHome';
 import { TrailRow } from './TrailsScreen';
+import { TabSwap } from '@/ui/TabSwap';
 
 type Tab = 'saved' | 'trails';
+const TABS: readonly Tab[] = ['saved', 'trails'];
 
 /** My research: Saved · My trails. (The reading stats and the Read list went with the reading tracker, 13 Dec 2026.) */
 export function LibraryScreen() {
@@ -41,22 +43,18 @@ export function LibraryScreen() {
     [t],
   );
 
-  const header = (
-    <View>
-      <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />
-    </View>
-  );
-
   const list = saved;
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader title={t('lib.title')} />
+      {/* The tabs stay put above the list, so their underline slides; the list slides in per tab. */}
+      <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />
+      <TabSwap value={tab} order={TABS} style={styles.flex}>
       {tab === 'trails' ? (
         <FlashList
           data={trails.items}
           renderItem={renderTrail}
           keyExtractor={(item) => item.id}
-          ListHeaderComponent={header}
           ItemSeparatorComponent={CardGap}
           ListEmptyComponent={trails.isPending ? <RowsSkeleton rows={2} /> : <EmptyState icon={Path} message={t('lib.trailsEmpty')} actionLabel={t('trails.new')} onAction={() => go.newTrail()} />}
           onEndReached={trails.loadMore}
@@ -67,7 +65,6 @@ export function LibraryScreen() {
           data={list.items}
           renderItem={renderPaper}
           keyExtractor={(item) => item.id}
-          ListHeaderComponent={header}
           ItemSeparatorComponent={CardGap}
           ListEmptyComponent={
             list.isPending ? (
@@ -80,11 +77,13 @@ export function LibraryScreen() {
           ListFooterComponent={<ListFooter loading={list.isFetchingNextPage} />}
         />
       )}
+      </TabSwap>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tabs: { marginTop: space.md, marginBottom: space.md },
+  flex: { flex: 1 },
+  tabs: { marginTop: space.md, marginBottom: space.sm },
 });

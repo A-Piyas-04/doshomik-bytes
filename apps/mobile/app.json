@@ -5,7 +5,7 @@
     "orientation": "portrait",
     "scheme": "doshomikbytes",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#151820",
+    "backgroundColor": "#000000",
     "icon": "./assets/images/icon.png",
     "android": {
       "adaptiveIcon": {

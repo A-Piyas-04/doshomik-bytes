@@ -11,8 +11,11 @@ import { rxGo } from '../research-v2/nav';
 import { ExploreSection, type ExploreHandle } from '../research-v2/sections/Explore';
 import { ResearchHome, type ScrollableHandle } from './ResearchHome';
 import { ResearchSearch } from './search/ResearchSearch';
+import Animated from 'react-native-reanimated';
+import { useShowMotion } from '@/ui/TabSwap';
 
 type Pane = 'papers' | 'roadmaps';
+const PANES: readonly Pane[] = ['papers', 'roadmaps'];
 
 /** V1's paper page, with the 11 parts: every paper in the list is a library paper with an id. */
 const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxGo.paper(paper.key));
@@ -28,7 +31,8 @@ const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxG
  *     fields as 3D holograms on a ring (holo/HoloRing) and the front field's roadmap.
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts
  * the first time it is opened and then stays mounted while hidden, so it keeps its scroll and
- * filters. Tapping the tab again scrolls the pane in front to the top.
+ * filters, and slides in from the side of the tab you picked. Tapping the tab again scrolls the pane
+ * in front to the top.
  */
 export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
   const t = useT();
@@ -44,6 +48,9 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
   }, [pane]);
   const proxy = useRef({ scrollToTop: () => (paneRef.current === 'papers' ? papersRef.current : roadmapsRef.current)?.scrollToTop() });
   useScrollToTop(proxy);
+
+  const papersIn = useShowMotion<Pane>('papers', pane, PANES);
+  const roadmapsIn = useShowMotion<Pane>('roadmaps', pane, PANES);
 
   const open = (next: Pane) => {
     setPane(next);
@@ -62,14 +69,14 @@ export function ResearchTab({ leading }: { leading?: ReactNode } = {}) {
           onChange={open}
         />
         {opened.papers ? (
-          <View style={[styles.flex, pane !== 'papers' && styles.hidden]}>
+          <Animated.View style={[styles.flex, pane !== 'papers' && styles.hidden, papersIn]}>
             <ExploreSection ref={papersRef} filterMode="sheet" onOpenPaper={openPaper} />
-          </View>
+          </Animated.View>
         ) : null}
         {opened.roadmaps ? (
-          <View style={[styles.flex, pane !== 'roadmaps' && styles.hidden]}>
+          <Animated.View style={[styles.flex, pane !== 'roadmaps' && styles.hidden, roadmapsIn]}>
             <ResearchHome ref={roadmapsRef} active={pane === 'roadmaps'} />
-          </View>
+          </Animated.View>
         ) : null}
       </ResearchSearch>
     </View>

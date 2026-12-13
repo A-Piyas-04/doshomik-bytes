@@ -29,8 +29,10 @@ import { reportFlow } from '../social/menus';
 import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
 import { Sheet } from '@/ui/Raised';
+import { FadeInView, TabSwap } from '@/ui/TabSwap';
 
 type Tab = 'posts' | 'research';
+const TABS: readonly Tab[] = ['posts', 'research'];
 const GAP = 2;
 
 /** A profile, yours (tab) or someone else's (pushed). */
@@ -49,9 +51,9 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
   const size = Math.min(width, 720) / 3 - GAP;
   const renderItem = useCallback(
     ({ item }: { item: Post }) => (
-      <View style={styles.cell}>
+      <FadeInView style={styles.cell}>
         <PostTile post={item} size={size} />
-      </View>
+      </FadeInView>
     ),
     [size],
   );
@@ -110,7 +112,8 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
         ListHeaderComponent={header}
         ItemSeparatorComponent={GridGap}
         ListEmptyComponent={
-          locked ? (
+          <TabSwap value={tab} order={TABS}>
+          {locked ? (
             <EmptyState icon={Lock} title={t('profile.private')} message={t('profile.privateBody')} />
           ) : tab === 'research' ? (
             <ResearchTab userId={profile.id} />
@@ -120,7 +123,8 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
             <EmptyState icon={ImageGlyph} title={t('profile.noPostsTitle')} message={t('profile.noPostsMine')} />
           ) : (
             <EmptyState icon={ImageGlyph} message={t('profile.noPosts')} />
-          )
+          )}
+          </TabSwap>
         }
         onEndReached={posts.loadMore}
         ListFooterComponent={<ListFooter loading={posts.isFetchingNextPage} />}

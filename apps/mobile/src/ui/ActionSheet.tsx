@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import { useState } from 'react';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { translate } from '@/i18n';
@@ -9,6 +10,7 @@ import { AppText } from './AppText';
 import type { IconComponent } from './icons';
 import { SheetHandle } from './SheetHandle';
 import { Tap } from './Tap';
+import { useSheetMotion } from './usePresence';
 
 export interface SheetAction {
   label: string;
@@ -57,30 +59,35 @@ export function ActionSheetHost() {
   const request = useSheetStore((s) => s.request);
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  if (!request) return null;
+  // The last request stays drawn while the sheet slides away, so closing animates like opening.
+  const [shown, setShown] = useState(request);
+  if (request && request !== shown) setShown(request);
+  const motion = useSheetMotion(!!request);
+  const current = request ?? shown;
+  if (!motion.mounted || !current) return null;
 
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => close(true)}>
-      <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, motion.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => close(true)} accessibilityLabel={translate('common.close')} />
       </Animated.View>
       <View style={styles.anchor} pointerEvents="box-none">
         <Animated.View
-          entering={SlideInDown.duration(220)}
-          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
+          onLayout={motion.onLayout}
+          style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }, motion.sheet]}
         >
           <SheetHandle />
-          {request.title ? (
+          {current.title ? (
             <View style={styles.header}>
-              <AppText variant="bodyStrong">{request.title}</AppText>
-              {request.message ? (
+              <AppText variant="bodyStrong">{current.title}</AppText>
+              {current.message ? (
                 <AppText variant="caption" tone="textSecondary">
-                  {request.message}
+                  {current.message}
                 </AppText>
               ) : null}
             </View>
           ) : null}
-          {request.actions.map((action, index) => {
+          {current.actions.map((action, index) => {
             const Icon = action.icon;
             const color = action.destructive ? colors.danger : colors.text;
             return (
@@ -92,7 +99,7 @@ export function ActionSheetHost() {
                   close(false);
                   action.onPress();
                 }}
-                style={[styles.action, index > 0 || request.title ? { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}
+                style={[styles.action, index > 0 || current.title ? { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth } : null]}
               >
                 {Icon ? <Icon size={22} color={color} /> : null}
                 <AppText variant="body" weight={action.destructive ? 'semibold' : 'regular'} style={{ color }}>

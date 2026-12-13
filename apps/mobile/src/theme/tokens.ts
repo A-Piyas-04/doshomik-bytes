@@ -7,8 +7,9 @@
  * snow #F0F4F6. It replaces the 30 Nov cream palette, whose beige page, tan borders and dusty teal
  * read dull. Light-first: a cool near-white page, pure white surfaces, ink text, teal-blue for
  * actions and progress, amber for XP and reward, yellow for Practice. Nothing is beige: borders,
- * tracks and text on ink are cool greys and white. The dark theme sits on the ink with snow text
- * and the bright teal. Red stays only for errors, likes and wrong answers; the learn areas keep
+ * tracks and text on ink are cool greys and white. The dark theme (14 Dec 2026) is pure black with
+ * near-white text, neutral greys and the bright teal, like X's "Lights out"; the ink stays a light-
+ * theme and logo colour only. Red stays only for errors, likes and wrong answers; the learn areas keep
  * their own colours (below).
  */
 
@@ -180,33 +181,39 @@ export const palettes: Record<SchemeName, Palette> = {
     // Light enough that the screen under a sheet stays readable as context.
     scrim: 'rgba(21, 24, 32, 0.34)',
   },
+  // Pure black, like X's "Lights out" and Instagram's dark mode (owner, 14 Dec 2026: the old ink
+  // page and slate cards "read navy"; the dark mode should be solid black with white text that
+  // stands out). Every grey is neutral or X's barely-cool grey; nothing in the dark theme is navy.
+  // Cards and sheets sit a hair above the page and separate by hairlines and the grey ledge.
   dark: {
-    bg: brand.ink,
-    surface: '#1D2229',
-    elevated: '#272D35',
-    border: '#2F3640',
-    divider: '#252B33',
-    edge: '#3A424D',
-    // 15.8:1 on the page.
-    text: '#EEF2F4',
-    textSecondary: '#AAB4BB',
-    // 5.4:1 on the surface, 6.0:1 on the page.
-    textTertiary: '#8D979F',
-    // 6.3:1 on the surface; ink on it is 7.0:1.
+    bg: '#000000',
+    surface: '#0F0F0F',
+    elevated: '#1F1F1F',
+    border: '#2F3336',
+    divider: '#202327',
+    edge: '#3A3D41',
+    // 19.8:1 on the page, 18:1 on the surface.
+    text: '#F7F9F9',
+    // 9.5:1 on the page, 8.6:1 on the surface.
+    textSecondary: '#ABAFB3',
+    // 6.0:1 on the page, 5.5:1 on the surface, 4.7:1 on elevated.
+    textTertiary: '#868A8F',
+    // 7.6:1 on the surface; black on it is 8.3:1.
     accent: brand.mint,
-    onAccent: brand.ink,
+    onAccent: '#000000',
     accentEdge: '#178692',
     accentWash: 'rgba(43, 179, 192, 0.16)',
     highlight: '#F0B23A',
     highlightWash: 'rgba(240, 178, 58, 0.16)',
     highlightText: '#F5C96B',
-    inverse: '#EEF2F4',
-    onInverse: brand.ink,
-    inkFace: '#262D3A',
-    inkEdge: '#07090D',
+    inverse: '#F7F9F9',
+    onInverse: '#000000',
+    // A neutral charcoal face (the light theme's slate read navy on black), black ledge.
+    inkFace: '#26282B',
+    inkEdge: '#000000',
     banner: brand.deepTeal,
-    // 8.4:1 on the deep teal banner.
-    onBanner: '#EEF2F4',
+    // 8.9:1 on the deep teal banner.
+    onBanner: '#F7F9F9',
     bannerTrack: 'rgba(255, 255, 255, 0.22)',
     // 6.0:1 on the deep teal banner.
     bannerAccent: '#7FDCE4',
@@ -214,7 +221,7 @@ export const palettes: Record<SchemeName, Palette> = {
     bannerEdge: '#062A33',
     // A touch softer than in light, so the block doesn't glare on the ink page.
     practice: '#E2B45A',
-    onPractice: brand.ink,
+    onPractice: '#000000',
     practiceDeep: '#CFA048',
     practiceEdge: '#A87F30',
     practiceWash: 'rgba(237, 178, 62, 0.14)',
@@ -235,7 +242,7 @@ export const palettes: Record<SchemeName, Palette> = {
     warning: '#F5C96B',
     success: brand.mint,
     alert: '#F2545B',
-    scrim: 'rgba(8, 9, 12, 0.52)',
+    scrim: 'rgba(0, 0, 0, 0.6)',
   },
 };
 
@@ -288,7 +295,7 @@ const EXTRA_DARK: AreaColor[] = [
 ];
 /** Content with no area (a post without a topic): light grey with ink text, so it stays quiet. */
 const NEUTRAL_LIGHT: AreaColor = { solid: '#E4E9EC', on: '#15181E', tint: '#EEF2F4', ink: '#3A4048' };
-const NEUTRAL_DARK: AreaColor = { solid: '#3A414A', on: '#EEF2F4', tint: '#282D35', ink: '#C5CDD2' };
+const NEUTRAL_DARK: AreaColor = { solid: '#2F3336', on: '#F7F9F9', tint: '#16181C', ink: '#C9CCCF' };
 
 function hash(text: string): number {
   let h = 0;

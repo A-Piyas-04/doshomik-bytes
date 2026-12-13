@@ -23,6 +23,7 @@ import { AreaName, useCourseXp } from './rows';
 import { EDGE, SheetGap } from '@/ui/Raised';
 import { Wash } from '@/ui/Wash';
 import { useArea } from '@/theme/area';
+import { SmoothHeight } from '@/ui/Reveal';
 
 /** A course: ours shows its steps; a free outside course gets its own page (OutsideCourse). */
 export function CourseScreen({ id }: { id: string }) {
@@ -131,9 +132,11 @@ function OurCourse({ course }: { course: CourseDetail }) {
           </AppText>
           {course.description ? (
             <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityHint={t('common.more')}>
-              <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 3}>
-                {course.description}
-              </AppText>
+              <SmoothHeight>
+                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 3}>
+                  {course.description}
+                </AppText>
+              </SmoothHeight>
             </Tap>
           ) : null}
           <View style={styles.status}>

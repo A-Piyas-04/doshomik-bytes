@@ -9,6 +9,7 @@ import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
 import { Tap } from '@/ui/Tap';
+import { Reveal } from '@/ui/Reveal';
 
 interface CommentRowProps {
   comment: Comment;
@@ -79,11 +80,12 @@ export const CommentRow = memo(function CommentRow({ comment, onReply, onLongPre
           {open && replies.isPending ? <ActivityIndicator size="small" color={colors.textTertiary} /> : null}
         </Tap>
       ) : null}
-      {open
-        ? replies.items.map((reply) => (
-            <CommentRow key={reply.id} comment={reply} onReply={onReply} onLongPress={onLongPress} depth={Math.min(depth + 1, 2)} expandable />
-          ))
-        : null}
+      {/* Replies open and close by height (the list glides to make room). */}
+      <Reveal open={open && replies.items.length > 0}>
+        {replies.items.map((reply) => (
+          <CommentRow key={reply.id} comment={reply} onReply={onReply} onLongPress={onLongPress} depth={Math.min(depth + 1, 2)} expandable />
+        ))}
+      </Reveal>
     </View>
   );
 });

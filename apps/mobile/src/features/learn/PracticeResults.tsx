@@ -23,6 +23,7 @@ import { AreaGlyph } from '../fields';
 import { Emblem } from '../xp/Emblem';
 import { ScoreBar } from './exam';
 import type { SessionAnswer } from './PracticeSession';
+import { Reveal } from '@/ui/Reveal';
 
 /** What the results say about a score: honest, never gushing, and always pointing somewhere next. */
 function verdict(share: number): { head: MessageKey; body: MessageKey } {
@@ -159,8 +160,8 @@ export function PracticeResults({
             </AppText>
             {showAll ? <CaretUp size={18} weight="bold" color={colors.textSecondary} /> : <CaretDown size={18} weight="bold" color={colors.textSecondary} />}
           </Tap>
-          {showAll ? (
-            <Animated.View entering={FadeIn.duration(180)}>
+          {/* Opens and closes by height, so the answers never pop in or vanish. */}
+          <Reveal open={showAll}>
               <Raised style={styles.panel}>
                 {questions.map((question, i) => (
                   <View key={question.id}>
@@ -169,8 +170,7 @@ export function PracticeResults({
                   </View>
                 ))}
               </Raised>
-            </Animated.View>
-          ) : null}
+          </Reveal>
         </View>
       </ScrollView>
       <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, space.md) }]}>

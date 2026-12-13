@@ -1,7 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { useAnswer, useFinishQuizRun, usePracticeSet, useQuiz, useStartQuizRun } from '@/api/learn';
@@ -209,7 +209,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
     setIndex((i) => i + 1);
     setChoice(null);
     setTyped('');
-    scroll.current?.scrollTo({ y: 0, animated: false });
+    scroll.current?.scrollTo({ y: 0, animated: true });
   };
 
   const submit = () => {
@@ -271,7 +271,7 @@ export function PracticeSessionScreen({ quiz, filter }: { quiz?: string; filter:
           }}
         >
           {/* Keyed by question, so each one fades in instead of the text swapping under you. */}
-          <Animated.View key={question.id} entering={FadeIn.duration(180)} style={styles.question}>
+          <Animated.View key={question.id} entering={FadeInRight.duration(240)} style={styles.question}>
             <Concept topic={question.topic} />
             <AppText variant="question" accessibilityRole="header">
               {question.prompt}

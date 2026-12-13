@@ -17,6 +17,7 @@ import { Wash } from '@/ui/Wash';
 import { useArea } from '@/theme/area';
 import { AreaName, ExamRow, LessonRow, ROW_TEXT_INSET } from './rows';
 import { Heading, Rows } from './Section';
+import { SmoothHeight } from '@/ui/Reveal';
 
 /**
  * A concept: what it is (its head washed in its area's colour, fading into the page, as a course's
@@ -47,9 +48,11 @@ export function TopicScreen({ slug }: { slug: string }) {
             </AppText>
             {topic.data.summary ? (
               <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityHint={t('common.more')}>
-                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 4}>
-                  {topic.data.summary}
-                </AppText>
+                <SmoothHeight>
+                  <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 4}>
+                    {topic.data.summary}
+                  </AppText>
+                </SmoothHeight>
               </Tap>
             ) : null}
             {practisable ? (

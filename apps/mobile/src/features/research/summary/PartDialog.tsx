@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CardContent } from '@/api/types';
 import { useT } from '@/i18n';
@@ -11,6 +12,7 @@ import { IconButton } from '@/ui/IconButton';
 import { ArrowLeft, ArrowRight, X } from '@/ui/icons';
 import { block } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
+import { useDialogMotion } from '@/ui/usePresence';
 import { SectionBody } from './SectionBody';
 import { PART_COUNT, PARTS, partNumber, type SummaryPart } from './sections';
 
@@ -40,24 +42,28 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
   const insets = useSafeAreaInsets();
   const washBlock = useWashBlock();
   const screen = useWindowDimensions();
-  const part = index === null ? null : PARTS[index];
-  if (!part || index === null) return null;
+  // The last open part stays drawn while the window shrinks away, so closing animates like opening.
+  const [shownIndex, setShownIndex] = useState(index);
+  if (index !== null && index !== shownIndex) setShownIndex(index);
+  const motion = useDialogMotion(index !== null);
+  const current = index ?? shownIndex;
+  const part = current === null ? null : PARTS[current];
+  if (!motion.mounted || !part || current === null) return null;
 
   const { face, edge } = washBlock(area.solid);
   const height = Math.min(screen.height * HEIGHT, screen.height - insets.top - insets.bottom - space.xl * 2);
-  const previous = index > 0 ? PARTS[index - 1]! : null;
-  const next = index < PART_COUNT - 1 ? PARTS[index + 1]! : null;
+  const previous = current > 0 ? PARTS[current - 1]! : null;
+  const next = current < PART_COUNT - 1 ? PARTS[current + 1]! : null;
 
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, motion.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
       </Animated.View>
       <View style={styles.center} pointerEvents="box-none">
         <Animated.View
-          entering={ZoomIn.duration(220)}
           accessibilityViewIsModal
-          style={[styles.dialog, block(colors.surface, colors.edge), { height, width: Math.min(screen.width - space.md * 2, MAX_WIDTH) }]}
+          style={[styles.dialog, block(colors.surface, colors.edge), { height, width: Math.min(screen.width - space.md * 2, MAX_WIDTH) }, motion.card]}
         >
           <View style={[styles.head, { backgroundColor: face, borderBottomColor: edge }]}>
             <View style={styles.headTop}>
@@ -66,7 +72,7 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
               </AppText>
               <View style={styles.track} accessible={false}>
                 {PARTS.map((each, i) => (
-                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i <= index ? area.solid : edge, opacity: i < index ? 0.55 : 1 }]} />
+                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i <= current ? area.solid : edge, opacity: i < current ? 0.55 : 1 }]} />
                 ))}
               </View>
               <IconButton icon={X} label={t('common.close')} onPress={onClose} style={styles.close} />
@@ -86,9 +92,9 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
           </ScrollView>
 
           <View style={[styles.foot, { borderTopColor: colors.border }]}>
-            <Neighbour part={previous} direction="previous" onPress={() => onChange(index - 1)} />
+            <Neighbour part={previous} direction="previous" onPress={() => onChange(current - 1)} />
             <View style={[styles.footRule, { backgroundColor: colors.border }]} />
-            <Neighbour part={next} direction="next" onPress={() => onChange(index + 1)} />
+            <Neighbour part={next} direction="next" onPress={() => onChange(current + 1)} />
           </View>
         </Animated.View>
       </View>

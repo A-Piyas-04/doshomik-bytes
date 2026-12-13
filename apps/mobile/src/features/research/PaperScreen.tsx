@@ -37,6 +37,7 @@ import { usePaperDetail } from './library';
 import { pickCard } from './paper-text';
 import { ConnectionsTab, DiscussionTab, SummaryTab } from './PaperSections';
 import { NoteSheet } from './NoteSheet';
+import { SmoothHeight } from '@/ui/Reveal';
 
 type Tab = 'video' | 'summary' | 'connections' | 'discussion';
 
@@ -55,8 +56,8 @@ const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
  *
  * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
  * instead, with Video | Summary | Connections: the Summary is its five sections, all open, with the
- * discussion at the end. Its tab content slides out and in on every change (§27.1). Every other
- * paper keeps the tabs, the tree and the plain switch above. §27.
+ * discussion at the end. Every other paper keeps the tabs and the tree above. On every paper the tab
+ * content slides out and in on each change (§27.1; all papers since 14 Dec 2026). §27.
  */
 export function PaperScreen({ id }: { id: string }) {
   const t = useT();
@@ -71,7 +72,7 @@ export function PaperScreen({ id }: { id: string }) {
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
   const brief = paperBrief(id);
-  const swap = useTabSwap<Tab>(brief ? 'video' : 'summary', brief ? BRIEF_TABS : CARD_TABS, !!brief);
+  const swap = useTabSwap<Tab>(brief ? 'video' : 'summary', brief ? BRIEF_TABS : CARD_TABS, true);
   const tab = swap.tab;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const [tabsY, setTabsY] = useState(0);
@@ -211,9 +212,11 @@ export function PaperScreen({ id }: { id: string }) {
           </AppText>
           {data.authors ? (
             <Tap feedback="none" onPress={() => setShowAllAuthors((v) => !v)} accessibilityState={{ expanded: showAllAuthors }}>
-              <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} tone="textSecondary">
-                {data.authors}
-              </AppText>
+              <SmoothHeight>
+                <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} tone="textSecondary">
+                  {data.authors}
+                </AppText>
+              </SmoothHeight>
             </Tap>
           ) : null}
           {metrics.length ? (
@@ -298,7 +301,9 @@ export function PaperScreen({ id }: { id: string }) {
             </Animated.View>
           </View>
         ) : null}
-        {!brief && tab === 'summary' ? (
+        {!brief ? (
+        <Animated.View style={swap.style}>
+        {tab === 'summary' ? (
           <SummaryTab
             paper={data}
             card={card}
@@ -315,8 +320,10 @@ export function PaperScreen({ id }: { id: string }) {
             scroll={viewportH ? { y: scrollY, viewportH } : undefined}
           />
         ) : null}
-        {!brief && tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
-        {!brief && tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
+        {tab === 'connections' ? <ConnectionsTab paperId={id} /> : null}
+        {tab === 'discussion' ? <DiscussionTab paperId={id} /> : null}
+        </Animated.View>
+        ) : null}
       </Animated.ScrollView>
 
       <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: space.sm }]}>

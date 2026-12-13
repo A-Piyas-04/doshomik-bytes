@@ -16,6 +16,7 @@ import { AreaName } from './rows';
 import { Sheet } from '@/ui/Raised';
 import { Wash } from '@/ui/Wash';
 import { useArea } from '@/theme/area';
+import { SmoothHeight } from '@/ui/Reveal';
 
 /**
  * A free course on another site: what it is and where it runs (the head washed in its area's
@@ -52,9 +53,11 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
           </View>
           {course.description ? (
             <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityHint={t('common.more')}>
-              <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 4} style={styles.description}>
-                {course.description}
-              </AppText>
+              <SmoothHeight>
+                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 4} style={styles.description}>
+                  {course.description}
+                </AppText>
+              </SmoothHeight>
             </Tap>
           ) : null}
           <Button

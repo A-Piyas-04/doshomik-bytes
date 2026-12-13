@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
+import { motionMark } from './webMotion';
 
 // The app's one depth language (owner, 5 Dec 2026: "subtle 3D effects, not shadow 3D effects").
 // Nothing casts a shadow; things that sit on the page stand on a ledge instead: a thicker bottom
@@ -57,6 +58,7 @@ export function RaisedTap({ edge, face, style, disabled, ...rest }: Omit<Pressab
     <Pressable
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       disabled={disabled}
+      {...motionMark('ledge')}
       {...rest}
       style={({ pressed }) => [
         styles.base,

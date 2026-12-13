@@ -1016,9 +1016,26 @@ The owner: "Remove this mark read button and the mechanism behind it completely.
 ## 32. "Before you read": no footer, and a slide on web (13 Dec 2026)
 
 - **Footer removed (owner):** the "Skip and open paper" / "Open paper" bar at the bottom of `LearnFirstScreen` is gone, along with its `lf.skipOpen` string. The paper page's own bottom bar opens the paper.
-- **The slide.** The owner saw the page appear and disappear without any motion, in the web app.
-  - **On phones:** the native stack already slides the page in from the right and back out, so nothing changes there.
-  - **On web:** the native stack does no transitions at all. Two changes, for this route on web only:
-    - `TabStack` presents it as `containedTransparentModal` with a transparent `contentStyle`, so the paper stays drawn underneath;
-    - `ui/useWebSlide` slides the screen in from the right in 300 ms, ease-out. The header's back button slides it out to the right (260 ms, ease-in), then pops it.
-  - **Limits:** reduced motion skips both slides. The browser's own Back button still pops at once, because it can't be delayed. Other pushed screens can use the same hook if the owner wants the slide everywhere.
+- **The slide:** first done for this one page with a web-only hook. Replaced the next day by the app-wide stack change in §33, which also animates the browser's Back.
+
+## 33. Smooth transitions everywhere, both ways (14 Dec 2026)
+
+**Owner:** every button, scroll, page change and page back should be smooth, and going back must animate as well as going in. The scope is Home, Reels, Research (V1), Profile and everything under it (settings, aliases, XP), and Learn. Explore and the V2 research screens are out of scope.
+
+| Where | Before | Now |
+|---|---|---|
+| **Every page push and pop, on web** | The web build used the native stack, which has no transitions: pages appeared and vanished. | `shell/AppStack.tsx`: the JavaScript stack (`expo-router/js-stack`) on web, the native stack on iOS and Android. Both animate in and out. One `stackOptions({ animation, presentation, background, gestureEnabled })` call serves both. The root stack, every tab's `TabStack` and the create flow use it. On web this covers the header's back arrow, `router.back()` and the browser's Back. Web has no full-screen modal, so it becomes a card that rises from the bottom. The one-off `useWebSlide` from §32 is gone. |
+| **Bottom tabs** | Instant switch. | `animation: 'shift'`: the new tab slides in a little from its side while the old fades. Explore keeps `none`. |
+| **Tabs inside a page** | The content swapped instantly. | `ui/TabSwap.tsx`: `TabSwap` (the content slides and fades in from the side you moved towards, so going back to an earlier tab comes in from the left) and `useShowMotion` for panes that stay mounted while hidden. Used in Learn (Courses / External / Concepts), the Research tab (Papers / Roadmaps), Library (Saved / My trails, with the tabs now fixed above the list so the underline slides) and Profile (Posts / Research; post tiles fade in as they mount). Every paper page's tabs now use the brief's out-and-in slide (`useTabSwap`, enabled for all papers). |
+| **Sheets and dialogs** | They animated open but vanished on close. | `ui/usePresence.ts` keeps an overlay mounted until its exit finishes. `useSheetMotion`: the scrim fades and the sheet slides by its own height, both ways. `useDialogMotion`: the scrim fades and the card fades and scales from 94%. Used in `BottomSheet` (so every sheet: note, add to trail, interests, alias, concepts, follow requests, area filter, create menu), the ⋯ `ActionSheet` (and every `confirm`), the paper's `PartDialog` and `LevelUpCelebration`. |
+| **Buttons** | Press states snapped. | `Tap` dims through Reanimated on every platform: 70 ms in, 220 ms out. It multiplies any opacity the caller set. On web, `ui/webMotion.ts` adds a CSS transition to raised buttons sinking into their ledge (`Button`, `RaisedTap`) and to row fills (`Tap feedback="fill"`). |
+| **Show and hide** | Content jumped open and shut. | `ui/Reveal.tsx`: `Reveal` grows by height and fades, and shrinks back the same way. It is used for comment replies and practice "View answers". `SmoothHeight` glides to a new height and is used for the "… more" captions (feed, reels) and the clamped descriptions (course, outside course, topic, paper authors). |
+| **Scrolling** | Two content-changing jumps. | The paper header's title fades as it comes and goes with the scroll (`ScreenHeader`). Practice scrolls up smoothly to the next question, which slides in from the right. Every other programmatic scroll was already animated. |
+
+**Already smooth, unchanged:** the comments sheet, toasts, the achievement toast, the Research search opening in place, segmented controls, the paper brief's tab slide, the video player's full screen (an RN `Modal` with `fade`).
+
+**Not done:**
+- A screen's first load still swaps its skeleton for the content without a crossfade.
+- On phones, row fill and ledge presses stay instant, as the platforms' own controls are.
+
+Reduce motion turns every one of these into a plain switch.

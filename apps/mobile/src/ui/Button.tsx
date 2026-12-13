@@ -4,6 +4,7 @@ import { radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import type { IconComponent } from './icons';
 import { EDGE } from './Raised';
+import { motionMark } from './webMotion';
 
 type Kind = 'primary' | 'secondary' | 'ghost' | 'danger' | 'practice';
 
@@ -83,6 +84,7 @@ export function Button({
         const down = pressed && !inactive;
         return (
           <View
+            {...motionMark('ledge')}
             style={[
               styles.face,
               { backgroundColor: face, paddingHorizontal: kind === 'ghost' ? space.sm : size === 'sm' ? space.md : space.lg },

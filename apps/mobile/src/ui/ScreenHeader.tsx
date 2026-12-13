@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
@@ -35,6 +36,16 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const goBack = onLeading ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
+  // A title that comes and goes with the scroll (the paper's) fades instead of popping; the last
+  // one stays drawn while it fades out.
+  const reduced = useReducedMotion();
+  const [shownTitle, setShownTitle] = useState(title ?? '');
+  if (title && title !== shownTitle) setShownTitle(title);
+  const titleOpacity = useSharedValue(title ? 1 : 0);
+  useEffect(() => {
+    titleOpacity.set(reduced ? (title ? 1 : 0) : withTiming(title ? 1 : 0, { duration: 180 }));
+  }, [title, reduced, titleOpacity]);
+  const titleStyle = useAnimatedStyle(() => ({ opacity: titleOpacity.get() }));
 
   return (
     <View
@@ -49,9 +60,11 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
         ) : (
           <IconButton icon={leading === 'back' ? CaretLeft : X} color={tint?.fg} label={t(leading === 'back' ? 'a11y.back' : 'common.close')} onPress={goBack} />
         )}
-        <AppText variant="lead" numberOfLines={1} style={[styles.title, tint ? { color: tint.fg } : null]} accessibilityRole="header">
-          {title ?? ''}
-        </AppText>
+        <Animated.View style={[styles.title, titleStyle]} accessibilityElementsHidden={!title} importantForAccessibility={title ? 'auto' : 'no-hide-descendants'}>
+          <AppText variant="lead" numberOfLines={1} style={tint ? { color: tint.fg } : null} accessibilityRole="header">
+            {title ? title : shownTitle}
+          </AppText>
+        </Animated.View>
         <View style={styles.right}>{right}</View>
       </View>
     </View>

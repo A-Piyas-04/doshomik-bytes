@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { useT } from '@/i18n';
 import { AppText } from './AppText';
+import { SmoothHeight } from './Reveal';
 import { Tap } from './Tap';
 
 interface MoreTextProps {
@@ -60,6 +61,8 @@ export function MoreText({ text, lead, expanded, onToggle, textStyle, moreStyle 
         </AppText>
       )}
       <Tap feedback="none" onPress={long ? onToggle : undefined} disabled={!long} accessibilityRole={long ? 'button' : 'text'} accessibilityLabel={full}>
+        {/* Opening and closing glide to the new height instead of jumping. */}
+        <SmoothHeight>
         {expanded ? (
           <AppText variant="body" style={textStyle}>
             {body(full)}
@@ -79,6 +82,7 @@ export function MoreText({ text, lead, expanded, onToggle, textStyle, moreStyle 
             {body(full)}
           </AppText>
         )}
+        </SmoothHeight>
       </Tap>
     </View>
   );

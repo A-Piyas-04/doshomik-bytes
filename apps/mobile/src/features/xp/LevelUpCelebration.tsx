@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import type { TitleRef } from '@/api/types';
 import { dismissLevelUp, useLevelUp, useMyXp, useSetTitle } from '@/api/xp';
 import { useLang, useT } from '@/i18n';
@@ -13,6 +13,7 @@ import { Confetti } from './Confetti';
 import { Emblem } from './Emblem';
 import { localName } from './xp-text';
 import { EDGE } from '@/ui/Raised';
+import { useDialogMotion } from '@/ui/usePresence';
 
 const EMBLEM_SIZE = 112;
 
@@ -27,12 +28,17 @@ const EMBLEM_SIZE = 112;
 export function LevelUpCelebration() {
   const pending = useLevelUp((s) => s.pending);
   const held = useLevelUp((s) => s.held);
-  if (!pending || held) return null;
+  // The last level-up stays drawn while the dialog fades away, so closing animates like opening.
+  const [shown, setShown] = useState(pending);
+  if (pending && pending !== shown) setShown(pending);
+  const motion = useDialogMotion(!!pending && !held);
+  const current = pending ?? shown;
+  if (!motion.mounted || !current) return null;
   // Keyed by level, so a second level-up in a row plays again.
-  return <Celebration key={pending.level} level={pending.level} title={pending.title} />;
+  return <Celebration key={current.level} level={current.level} title={current.title} motion={motion} />;
 }
 
-function Celebration({ level, title }: { level: number; title: TitleRef }) {
+function Celebration({ level, title, motion }: { level: number; title: TitleRef; motion: ReturnType<typeof useDialogMotion> }) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
@@ -62,16 +68,15 @@ function Celebration({ level, title }: { level: number; title: TitleRef }) {
 
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={dismissLevelUp}>
-      <Animated.View entering={reduced ? undefined : FadeIn.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, motion.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={dismissLevelUp} accessibilityLabel={t('common.close')} />
       </Animated.View>
       <View style={styles.center} pointerEvents="box-none">
         {/* No radius on this wrapper, so nothing clips the burst. */}
         <View style={styles.stage} pointerEvents="box-none">
           <Animated.View
-            entering={reduced ? undefined : FadeIn.duration(180)}
             accessibilityViewIsModal
-            style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.edge }]}
+            style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.edge }, motion.card]}
           >
             <AppText variant="title" align="center" accessibilityRole="header">
               {t('xp.congrats')}

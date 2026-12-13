@@ -14,6 +14,9 @@ import { ALL } from '../fields';
 import { AreaFilter, FilterNote } from './AreaFilter';
 import { LearnHero } from './LearnHero';
 import { StudyPane, type StudyView } from './StudyPane';
+import { TabSwap } from '@/ui/TabSwap';
+
+const STUDY_VIEWS: readonly StudyView[] = ['courses', 'external', 'concepts'];
 
 /** What a pull on Learn refreshes: the lists, your courses (the Continue tile), and the tiles' courses. */
 const REFRESHED = [['courses'], keys.myCourses, ['learn-items']] as const;
@@ -71,7 +74,10 @@ export function LearnScreen() {
           </View>
           <FilterNote value={area} onClear={() => setArea(ALL)} />
         </View>
-        <StudyPane view={view} field={field} />
+        {/* The pane slides in from the side of the tab you picked. */}
+        <TabSwap value={view} order={STUDY_VIEWS}>
+          <StudyPane view={view} field={field} />
+        </TabSwap>
       </ScrollView>
     </View>
   );

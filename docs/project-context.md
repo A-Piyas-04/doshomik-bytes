@@ -151,9 +151,12 @@ inkEdge       #07090D   // its near-black ledge; same in dark
 bannerFace    #262D3A   // the raised Continue tile's face (dark: #0F4C5C)
 bannerEdge    #07090D   // its ledge (dark: #062A33)
 
-// Dark theme
-bg #151820 · surface #1D2229 · elevated #272D35 · border #2F3640 · edge #3A424D
-text #EEF2F4 · accent #2BB3C0 (ledge #178692) · highlight #F0B23A · practice #E2B45A (ledge #A87F30) · Up next block #0F4C5C
+// Dark theme: pure black like X "Lights out" / Instagram (owner, 14 Dec 2026: the ink page read navy)
+bg #000000 · surface #0F0F0F · elevated #1F1F1F · border #2F3336 · divider #202327 · edge #3A3D41
+text #F7F9F9 · textSecondary #ABAFB3 · textTertiary #868A8F · text on fills #000000
+accent #2BB3C0 (ledge #178692) · highlight #F0B23A · practice #E2B45A (ledge #A87F30) · Up next block #0F4C5C
+inkFace #26282B (ledge #000000) · scrim rgba(0,0,0,0.6)
+// The splash, loader and app icon keep the ink #151820: it is baked into the logo artwork.
 
 // Semantic
 like #E5484D · danger #D33A40 · alert (unread dot) #EF5350

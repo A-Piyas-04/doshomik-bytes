@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
@@ -8,6 +8,7 @@ import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { KeyboardView } from './Keyboard';
 import { SheetHandle } from './SheetHandle';
+import { useSheetMotion } from './usePresence';
 
 interface BottomSheetProps {
   visible: boolean;
@@ -31,18 +32,20 @@ export function BottomSheet({ visible, onClose, title, subtitle, children, foote
   const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
-  if (!visible) return null;
+  // Slides up on open and back down on close; it stays mounted until the slide down ends.
+  const motion = useSheetMotion(visible);
+  if (!motion.mounted) return null;
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, motion.scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
       </Animated.View>
       {/* box-none: a tap above the sheet reaches the scrim and closes it. */}
       <KeyboardView style={styles.anchor} pointerEvents="box-none">
         <View style={styles.anchor} pointerEvents="box-none">
           <Animated.View
-            entering={SlideInDown.duration(240)}
-            style={[styles.sheet, { maxHeight, backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }]}
+            onLayout={motion.onLayout}
+            style={[styles.sheet, { maxHeight, backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: insets.bottom + space.sm }, motion.sheet]}
           >
             <SheetHandle />
             {title ? (

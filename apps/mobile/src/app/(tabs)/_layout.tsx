@@ -13,11 +13,13 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => <BrandTabBar {...props} />}
       backBehavior="history"
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      // Switching tabs shifts the new tab in from the side it sits on and fades the old one out
+      // (owner, 14 Dec 2026: smooth transitions everywhere). Explore was left out at the owner's word.
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg }, animation: 'shift' }}
     >
       <Tabs.Screen name="(home)" />
       <Tabs.Screen name="(learn)" />
-      <Tabs.Screen name="(explore)" />
+      <Tabs.Screen name="(explore)" options={{ animation: 'none' }} />
       <Tabs.Screen name="(research)" />
       <Tabs.Screen name="(profile)" />
     </Tabs>

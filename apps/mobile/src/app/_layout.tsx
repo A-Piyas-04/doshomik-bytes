@@ -1,6 +1,5 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationTheme } from 'expo-router';
-import { Stack } from 'expo-router/stack';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,11 +13,13 @@ import { loadPrefs, usePrefs } from '@/lib/prefs';
 import { AchievementToast } from '@/features/xp/AchievementToast';
 import { LevelUpCelebration } from '@/features/xp/LevelUpCelebration';
 import { AppLoader } from '@/shell/AppLoader';
+import { Stack, stackOptions } from '@/shell/AppStack';
 import { fontAssets } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { ActionSheetHost } from '@/ui/ActionSheet';
 import { KeyboardRoot } from '@/ui/Keyboard';
 import { ToastHost } from '@/ui/Toast';
+import '@/ui/webMotion';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -35,14 +36,15 @@ function RootStack() {
   return (
     <NavigationTheme value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      {/* Every screen animates in and back out, on web too (shell/AppStack). */}
+      <Stack screenOptions={stackOptions({ background: colors.bg })}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="create" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="trail-editor" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="edit-profile" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="reels" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: '#000' } }} />
-        <Stack.Screen name="reel/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
-        <Stack.Screen name="viewer" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+        <Stack.Screen name="create" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, background: colors.surface })} />
+        <Stack.Screen name="trail-editor" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, background: colors.bg })} />
+        <Stack.Screen name="edit-profile" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', background: colors.bg })} />
+        <Stack.Screen name="reels" options={stackOptions({ animation: 'slide_from_right', background: '#000' })} />
+        <Stack.Screen name="reel/[id]" options={stackOptions({ animation: 'fade', background: '#000' })} />
+        <Stack.Screen name="viewer" options={stackOptions({ presentation: 'transparentModal', animation: 'fade' })} />
       </Stack>
       <ToastHost />
       <AchievementToast />
