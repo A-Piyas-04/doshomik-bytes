@@ -21,6 +21,7 @@ import { xgboost } from './xgboost';
 import type { LibraryPaper } from './types';
 
 export * from './types';
+export * from './briefs';
 
 /**
  * Every paper the app lists, by area and then by year: four per area. Each has its whole card (all

@@ -824,3 +824,66 @@ The owner's request: no paper is fetched from the server. Paper details are kept
   - No console errors.
 
 **Still to check on a phone:** the page offline (airplane mode) and the "See it in the paper" link.
+
+## 27. The paper brief: one paper (InstructGPT) in five open sections, Video first (13 Dec 2026)
+
+The owner's request: redesign the paper page so a beginner gets the gist of a paper in 60 to 90 seconds by scrolling, not by opening parts. It is a prototype on **one paper**. Phase 1 shortlisted InstructGPT, ViT and XGBoost after reading each paper itself. The owner chose InstructGPT (arXiv 2203.02155). Every other paper keeps §20's 11-part tree exactly as it was.
+
+Files:
+- **Content:** `packages/shared/src/papers/briefs/` (`types.ts`, `instructgpt.ts`, `index.ts`), exported from `@doshomik/shared/papers`.
+- **Components:** `apps/mobile/src/features/research/brief/`
+  - `BriefSummary.tsx`: the five sections;
+  - `blocks.tsx`: one renderer per block kind;
+  - `parts.tsx`: `RichText`, `Kicker`, `SourceLink`, `Well`, `useSheetEdge`;
+  - `VideoPlaceholder.tsx`;
+  - `DiscussionPanel.tsx`.
+- **Changed:**
+  - `features/research/PaperScreen.tsx`: the branch;
+  - `features/social/CommentThread.tsx`: the long-press menu became `useCommentMenu`, with no change in behaviour;
+  - `i18n/en.ts` and `bn.ts`: `paper.tabVideo` and `brief.*`.
+- **Screenshots:** `docs/screenshots/paper-brief/`.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Isolated by content, not a flag.** A paper has a brief or it doesn't: `paperBrief(id)` looks it up in `PAPER_BRIEFS`. With one, `PaperScreen` shows Video \| Summary \| Connections and opens on Video. Without one, nothing changes (Summary \| Connections \| Discussion, the tree, View all, the part window) | Turning a paper on is the same act as writing its content, so a half-made brief can't go live by accident. The branch is in one place, at the tabs | To roll out: write `briefs/<key>.ts`, add it to `PAPER_BRIEFS`. To roll back: remove it from the list. No migration, no server change |
+| **The 11-part card is untouched.** The brief lives beside `LibraryPaper.cards`, not in place of it | The owner: don't overwrite or migrate the extracted content. The API seed, search documents and Learn first still read the 11 parts | Two sources describe InstructGPT. When briefs replace the tree everywhere, decide whether the card stays as the seed's and search's text |
+| **Typed blocks, not page code.** A section is a key, a one-line lead and a list of blocks: `contrast`, `goals`, `flow`, `note`, `stats`, `bars`, `table`, `findings`, `points`. The app draws each kind one way | The same design works for every paper, and a brief is data an editor can write. Each section still gets its own composition from the blocks it uses | A new kind of visual (a line chart, an image of a figure) is a new block kind and a renderer in `blocks.tsx` |
+| **Exactly five sections, in a fixed order**, typed as a five-item tuple. Titles come from i18n (`brief.problem` … `brief.limits`); leads and blocks are content | The five are the same for every paper, so their names are UI | Bangla titles are in place; brief content is English (`lang: 'en'`), and the page says so when the app is in Bangla |
+| **Everything open.** No tree, no part window, no Previous or Next, no View all or Read all, no counters, no expanders. The only taps are links to the paper's pages, the discussion and the tabs | The owner: scroll to understand, not click to reveal | §20's components stay for the other 19 papers |
+| **Depth:** each section is a white sheet with a 1.5 dp rim and a 4 dp ledge in **ink** (light theme) or the tertiary slate (dark). Its head is a band in the page colour: an accent number, an 18 bold title and a 16 serif lead. Inside, figures, numbers and lists sit in sunken wells (page colour, thicker edge on top). Bars stand on a ledge of their own colour | The owner asked for strong, visible 3D. The grey `edge` ledge of §19 read too faint between big white sections, as the first screenshots showed. Ink is the edge the owner asked for on the lesson pages' paper (5 Dec 2026). Sunken wells keep figures dimensional without making them look tappable | The ink ledge is for the brief's sheets only, not a new default for `Raised`. If the owner wants it app-wide, it's a token change in `ui/Raised.tsx` |
+| **One palette.** Teal (the accent) marks numbers, the steps and the bars that carry each chart's point; everything else is ink and greys. No colour per section | The owner: consistent colours, not rainbow categories. One job per colour (§17) | The area colour stays on the hero only |
+| **Figures are redrawn, never copied.** The diagram (Figure 2), the use-case chart (Table 1), the dataset table (Table 6), the preference bars (Sections 1 and 4.1) and the hallucination bars (Section 1 and Figure 4) are drawn from the numbers the paper prints. Each says "Redrawn from … · p. N ↗" and opens that PDF page | The paper is under arXiv's non-exclusive licence, which doesn't allow reusing its images (§26). Redrawn charts are also sharper and readable at 360 dp | No full-screen zoom: the drawings are native and sized for the phone, and the original is one tap away. With an open-licence paper, a `figure` block with the image and the zoom viewer would fit the same system |
+| **Video placeholder:** a raised slate block ("Explainer video · Coming soon", the length, an honest note), then what it will cover, then "Read the summary" (switches the tab). No play button, scrubber or poster | The owner: nothing that suggests a video exists. It fits the first screen with room to spare | When the video exists, `BriefVideo` gets `status: 'ready'` and a source, and the block becomes an `expo-video` player |
+| **Discussion at the end of the Summary**, on the same ink sheet: a count, a composer row, the three newest comments (Reply, replies inline, long-press delete or report), "See all N comments". Tapping the composer opens the existing discussion screen with the keyboard up | Same data, endpoints and rules as before. A text field at the bottom of a long, animated, sticky-tab scroll view would fight the keyboard on Android; the thread screen already handles it | If the owner wants typing in place, the page's scroll view needs keyboard-aware scrolling first (`react-native-keyboard-controller`'s `KeyboardAwareScrollView`) |
+| **Research questions:** the paper states goals, not questions, so section 01 says that and lists the goals | The owner: never invent questions | Other briefs use `goals` with or without the note |
+| **Limitations and future work are attributed:** "Stated by the authors · Section 5.3 · p. 19 ↗". `points.attribution` is `authors` or `editors` and the two are never mixed. InstructGPT's brief has no editors' points | The owner: keep the authors' view and ours apart | — |
+| **Copy budget:** about 320 words of prose (leads, statements, notes, limitations), plus diagram labels, figures and captions | The owner's 150–250 is flexible "where context matters". The rest is the baselines, the alignment tax and the authors' own caveats | Trim per paper; the screenshot review is where length shows |
+
+**Content check (13 Dec 2026).** Every number was checked against the PDF (arXiv v1):
+- 85 ± 3%, 71 ± 4% (p. 3) and 78 ± 4%, 79 ± 4% (p. 13);
+- 21% vs 41% hallucinations; about 25% less toxicity; truthful answers twice as often on TruthfulQA (p. 3);
+- 1.3B vs 175B (p. 1);
+- Table 1 (p. 6);
+- 40 labellers (p. 2), over 96% English (p. 7), 72.6% agreement (p. 8);
+- K = 4 to 9 answers ranked (p. 8);
+- Table 6 (p. 33);
+- Sections 5.3 and 5.4 (pp. 19–20).
+
+**Checked (13 Dec 2026).**
+- Mobile `tsc` and ESLint are clean on the changed files. API `tsc` is clean.
+- The API's `test/paper-library.test.ts` could not run: its database login failed, which is unrelated to this change.
+- Web app in headless Chrome at 360, 390 and 412 px, light and dark, English and Bangla UI, against the dev API:
+  - InstructGPT opens on Video;
+  - Summary has the five sections, all open, with no sideways overflow;
+  - with two test comments posted as `learner1`, the panel showed both with Reply, and the composer opened the discussion screen. The comments were removed afterwards;
+  - "Read the summary" switches the tab;
+  - Connections is as before;
+  - ResNet still shows Summary \| Connections \| Discussion and the 11-part tree;
+  - no console errors.
+
+**Still to check on a phone:**
+- TalkBack: charts announce each bar, and table rows read as one line;
+- the PDF page links;
+- font scale 1.3 and above.
+
+**To extend to the other 19 papers:** write a brief per paper, starting from the paper itself, not the card, and add it to `PAPER_BRIEFS`. When all 20 have one, delete §20's tree, the part window and View all, then decide what the API seed and search should read.

@@ -1,3 +1,4 @@
+import { paperBrief } from '@doshomik/shared/papers';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -26,6 +27,9 @@ import { useArea, useWashBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { StatusBar } from 'expo-status-bar';
 import { AddToTrailSheet } from './AddToTrailSheet';
+import { BriefSummary } from './brief/BriefSummary';
+import { DiscussionPanel } from './brief/DiscussionPanel';
+import { VideoPlaceholder } from './brief/VideoPlaceholder';
 import { DotMeter } from './DotMeter';
 import { usePaperDetail } from './library';
 import { pickCard } from './paper-text';
@@ -33,7 +37,7 @@ import { ConnectionsTab, DiscussionTab, SummaryTab } from './PaperSections';
 import { ReadingDots, STEP_LABEL } from './ReadingDots';
 import { ReadingSheet } from './ReadingSheet';
 
-type Tab = 'summary' | 'connections' | 'discussion';
+type Tab = 'video' | 'summary' | 'connections' | 'discussion';
 
 /**
  * The paper: one scrolling page in layers. First what it is (meta, title, authors) on a block
@@ -43,6 +47,10 @@ type Tab = 'summary' | 'connections' | 'discussion';
  * the rest out of the way: Summary (the paper in 11 parts, on a tree that grows with this page's scroll),
  * Connections, Discussion; the reading itself stays calm on the white page. The bar at the bottom holds the primary action (open the
  * paper) and the reading tracker, both raised.
+ *
+ * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
+ * instead, with Video | Summary | Connections: the Summary is its five sections, all open, with the
+ * discussion at the end. Every other paper keeps the tabs and tree above. §27.
  */
 export function PaperScreen({ id }: { id: string }) {
   const t = useT();
@@ -57,7 +65,8 @@ export function PaperScreen({ id }: { id: string }) {
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
   const markRead = useMarkRead(id);
-  const [tab, setTab] = useState<Tab>('summary');
+  const brief = paperBrief(id);
+  const [tab, setTab] = useState<Tab>(brief ? 'video' : 'summary');
   const [cardLang, setCardLang] = useState<Lang | null>(null);
   const [showAllAuthors, setShowAllAuthors] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
@@ -70,6 +79,13 @@ export function PaperScreen({ id }: { id: string }) {
   const data = paper.data;
   const picked = useMemo(() => (data ? pickCard(data, cardLang ?? lang) : null), [data, cardLang, lang]);
   const tabs = useMemo(() => {
+    if (brief) {
+      return [
+        { value: 'video' as const, label: t('paper.tabVideo') },
+        { value: 'summary' as const, label: t('paper.tabSummary') },
+        { value: 'connections' as const, label: t('paper.tabConnections') },
+      ];
+    }
     const count = discussion.items.length;
     const discussionLabel = count && !discussion.hasNextPage ? t('paper.tabDiscussionCount', { n: count }) : t('paper.tabDiscussion');
     return [
@@ -77,7 +93,7 @@ export function PaperScreen({ id }: { id: string }) {
       { value: 'connections' as const, label: t('paper.tabConnections') },
       { value: 'discussion' as const, label: discussionLabel },
     ];
-  }, [discussion.items.length, discussion.hasNextPage, t]);
+  }, [brief, discussion.items.length, discussion.hasNextPage, t]);
 
   // On the UI thread: the summary's tree grows with scrollY; the header title flips only when it crosses.
   const onScroll = useAnimatedScrollHandler((event) => {
@@ -153,7 +169,7 @@ export function PaperScreen({ id }: { id: string }) {
         onScroll={onScroll}
         scrollEventThrottle={16}
         onLayout={(event) => setViewportH(event.nativeEvent.layout.height)}
-        contentContainerStyle={{ paddingBottom: space.x4 }}
+        contentContainerStyle={{ paddingBottom: brief ? 0 : space.x4 }}
       >
         <View>
         <View style={[styles.hero, { backgroundColor: heroBg, borderBottomColor: heroEdge }]}>
@@ -226,7 +242,20 @@ export function PaperScreen({ id }: { id: string }) {
           <SegmentedTabs options={tabs} value={tab} onChange={setTab} />
         </View>
 
-        {tab === 'summary' ? (
+        {brief && tab === 'video' ? (
+          <View style={[styles.briefPage, { backgroundColor: colors.bg }]}>
+            <VideoPlaceholder video={brief.video} onReadSummary={() => setTab('summary')} />
+          </View>
+        ) : null}
+        {brief && tab === 'summary' ? (
+          <View style={[styles.briefPage, { backgroundColor: colors.bg }]}>
+            <BriefSummary brief={brief} pdfUrl={data.links.pdf_url} />
+            <View style={styles.briefDiscussion}>
+              <DiscussionPanel paperId={id} />
+            </View>
+          </View>
+        ) : null}
+        {!brief && tab === 'summary' ? (
           <SummaryTab
             paper={data}
             card={card}
@@ -313,6 +342,10 @@ const styles = StyleSheet.create({
   // No fixed height: it stretches to the bar's row (the 44 dp button beside it), so pressing it in
   // never moves the bar.
   tracker: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.sm },
+  // The brief's tabs sit on the page colour so their white sections stand out; it runs on to the
+  // bottom bar, however short the tab.
+  briefPage: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.x4, minHeight: 480 },
+  briefDiscussion: { marginTop: space.md + 2, maxWidth: layout.maxTextWidth, width: '100%', alignSelf: 'center' },
   skeleton: { padding: layout.screenPadding, gap: space.md },
   skeletonGap: { marginTop: space.lg },
 });

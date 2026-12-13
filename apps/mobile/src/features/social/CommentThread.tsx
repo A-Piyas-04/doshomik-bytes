@@ -34,9 +34,8 @@ const FIELD = 40;
  */
 export function CommentThread({ thread, focus, bottomInset }: { thread: Thread; focus?: boolean; bottomInset: number }) {
   const t = useT();
-  const me = useMe();
   const comments = useComments(thread);
-  const remove = useDeleteComment(thread);
+  const onLongPress = useCommentMenu(thread);
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -44,26 +43,6 @@ export function CommentThread({ thread, focus, bottomInset }: { thread: Thread; 
     setReplyTo(comment);
     input.current?.focus();
   }, []);
-  const onLongPress = useCallback(
-    (comment: Comment) => {
-      const mine = comment.author?.id === me.data?.id;
-      showActions({
-        actions: mine
-          ? [
-              {
-                label: t('common.delete'),
-                icon: Trash,
-                destructive: true,
-                onPress: async () => {
-                  if (await confirm({ title: t('comments.deleteConfirm'), confirmLabel: t('common.delete'), destructive: true })) remove.mutate(comment);
-                },
-              },
-            ]
-          : [{ label: t('common.report'), icon: Flag, destructive: true, onPress: () => reportFlow('comment', comment.id) }],
-      });
-    },
-    [me.data?.id, remove, t],
-  );
   const renderItem = useCallback(({ item }: { item: Comment }) => <CommentRow comment={item} onReply={onReply} onLongPress={onLongPress} />, [onReply, onLongPress]);
 
   return (
@@ -91,6 +70,36 @@ export function CommentThread({ thread, focus, bottomInset }: { thread: Thread; 
       />
       <Composer thread={thread} focus={focus} bottomInset={bottomInset} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} inputRef={input} />
     </>
+  );
+}
+
+/**
+ * Long-press on a comment: delete it when it is yours, report it when it is someone else's. The
+ * thread screen and the paper summary's discussion preview share it.
+ */
+export function useCommentMenu(thread: Thread) {
+  const t = useT();
+  const me = useMe();
+  const remove = useDeleteComment(thread);
+  return useCallback(
+    (comment: Comment) => {
+      const mine = comment.author?.id === me.data?.id;
+      showActions({
+        actions: mine
+          ? [
+              {
+                label: t('common.delete'),
+                icon: Trash,
+                destructive: true,
+                onPress: async () => {
+                  if (await confirm({ title: t('comments.deleteConfirm'), confirmLabel: t('common.delete'), destructive: true })) remove.mutate(comment);
+                },
+              },
+            ]
+          : [{ label: t('common.report'), icon: Flag, destructive: true, onPress: () => reportFlow('comment', comment.id) }],
+      });
+    },
+    [me.data?.id, remove, t],
   );
 }
 
