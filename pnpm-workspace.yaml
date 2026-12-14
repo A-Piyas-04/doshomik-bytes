@@ -9,3 +9,5 @@ allowBuilds:
   onnxruntime-node: false
   # Only prints a version-compatibility notice.
   protobufjs: false
+patchedDependencies:
+  expo-video@58.0.14: patches/expo-video@58.0.14.patch
