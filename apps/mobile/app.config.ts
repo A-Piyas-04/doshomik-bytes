@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
 
 /**
  * Dynamic Expo config. Static values live in app.json; everything that differs
@@ -24,13 +25,27 @@ function resolve(name: string) {
   throw new Error(`Unknown APP_VARIANT "${name}". Expected development, preview or production.`);
 }
 
+/**
+ * The app is portrait; only a full-screen video turns with the phone (LessonVideo frees the lock
+ * at run time with expo-screen-orientation). app.json's `orientation` is "default" because iOS can
+ * only rotate into orientations its Info.plist lists (the plugin's initialOrientation keeps iOS
+ * portrait from launch). On Android that same setting would leave the launch and splash screen
+ * free to start sideways, so the main activity is pinned to portrait here instead; the run-time
+ * lock overrides it while a video is full screen.
+ */
+const withPortraitAndroid: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (mod) => {
+    AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults).$['android:screenOrientation'] = 'portrait';
+    return mod;
+  });
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const { name, package: androidPackage } = resolve(variant);
 
-  return {
+  return withPortraitAndroid({
     ...config,
     name,
     slug: config.slug ?? 'doshomik-bytes',
     android: { ...config.android, package: androidPackage },
-  };
+  });
 };

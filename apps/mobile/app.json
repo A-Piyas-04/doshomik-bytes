@@ -2,7 +2,7 @@
   "expo": {
     "slug": "doshomik-bytes",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "scheme": "doshomikbytes",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#000000",
@@ -42,6 +42,12 @@
           "photosPermission": "Doshomik Bytes needs your photos to attach an image or reel to a post.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
         }
       ],
       "expo-localization",

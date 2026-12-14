@@ -982,7 +982,7 @@ The owner: "Remove this mark read button and the mechanism behind it completely.
   - its ⋮ menu (Download, Playback speed) did not close on a tap outside.
 - **How full screen works now:** `LessonVideo` opens a black modal with the same player and the same controls (seek, ±10 s, volume slider, speed, exit). On web it also asks the browser for full screen; Esc leaves both. The system controls and the download menu are never shown, in lessons too.
 - **Web workaround:** each view is its own `<video>`. Removing one fires a pause that expo-video passes to the others, so the place and play state are carried over and play resumes 250 ms after the switch.
-- **Known gap:** the app is locked to portrait, so a landscape lesson video plays letterboxed in full screen. The modal allows landscape, but the app does not rotate.
+- **Known gap (closed in §38):** the app is locked to portrait, so a landscape lesson video plays letterboxed in full screen. The modal allows landscape, but the app does not rotate.
 
 
 ## 30. The brief's discussion is a comment section, not a sixth card (13 Dec 2026)
@@ -1120,3 +1120,17 @@ All values were checked for the five areas, the two extra colours, the neutral g
 - `accentWash`, `highlightWash` and area `tint` on small things: chips and tags (`Bits.Tag`), selected rows in sheets, an unread notification row, search-match highlights. These are flat selection states, not 3D blocks.
 - The dark-theme rgba values of those tokens. A follow-up should make them opaque if the owner flags them.
 - Research V2 (`features/research-v2`, the mock prototype) only got the renames. Its text tones on faces were not re-checked.
+
+## 38. Full-screen video turns with the phone (14 Dec 2026)
+
+Closes the §29 gap. The app stays portrait everywhere. Only a full-screen video (`LessonVideo`, so lessons and the paper brief's Video tab) frees the rotation.
+
+- **Behaviour:** in full screen, with the phone's auto-rotate on, turning the phone turns the video. A landscape lesson fills the turned screen. A portrait one turns too and plays pillarboxed (`contain`, nothing cropped). With auto-rotate off, nothing turns. Leaving full screen (button, Android Back, or leaving the lesson while full screen) puts portrait back, even if the phone is still sideways.
+- **How:** `expo-screen-orientation` (new native module, so it needs a new dev build). Entering full screen calls `lockAsync(OrientationLock.DEFAULT)`, and the effect's cleanup calls `lockAsync(PORTRAIT_UP)`.
+  - Why `DEFAULT` and not `ALL`: on Android `DEFAULT` is `SCREEN_ORIENTATION_UNSPECIFIED`, which obeys the auto-rotate switch. `ALL` is `FULL_SENSOR`, which ignores it. On iOS `DEFAULT` is all but upside down, and the Control Centre rotation lock still applies.
+- **Config:** app.json `orientation` is now `"default"`, because iOS can only rotate into orientations listed in Info.plist. The `expo-screen-orientation` plugin's `initialOrientation: "PORTRAIT_UP"` keeps iOS portrait from launch.
+  - On Android, `"default"` would let the launch and splash screen start sideways. So `app.config.ts` has a small `withPortraitAndroid` plugin that pins the main activity to `portrait`, and the run-time lock overrides it.
+  - Checked with `expo config --type introspect`: the manifest has `screenOrientation="portrait"`, Info.plist lists all four orientations, and `EXDefaultScreenOrientationMask` is Portrait.
+- **Web:** no change. A mobile browser turns the page itself, and the full-screen layout reads the window size, so it re-lays out.
+- **Not changed:** the reels feed and the single-reel viewer stay portrait. Reels are vertical, and those screens have no full-screen mode.
+- **Follow-up to watch:** on iPad (iPhone compatibility mode, `supportsTablet` is not set) and on Android 16+ large screens, the system may ignore orientation locks. Phones are the target, so this is accepted for now.

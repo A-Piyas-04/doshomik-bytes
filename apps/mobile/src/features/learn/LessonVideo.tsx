@@ -1,5 +1,6 @@
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
@@ -32,7 +33,7 @@ const DOUBLE_TAP_MS = 280;
  * Full screen is our own: the same player and the same controls over a black screen (a modal, plus
  * the browser's full screen on web), not the system player. The system player's controls are not
  * ours to shape (no volume slider on phones, a ⋮ menu with Download that a tap outside does not
- * close), so it is never shown.
+ * close), so it is never shown. In full screen the video turns with the phone when auto-rotate is on.
  *
  * The box is sized from the space the lesson really has (measured, not the window, which on web or
  * a tablet can be wider than the column) and is exactly the video's shape, so nothing is cropped:
@@ -198,6 +199,19 @@ export function LessonVideo({
     wake();
     if (Platform.OS === 'web' && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
+  // The app is held in portrait; full screen lets the phone turn the video, like any phone player.
+  // DEFAULT follows the system's auto-rotate switch (Android: "unspecified"; iOS: the rotation lock
+  // in Control Centre), so with auto-rotate off it stays put. A landscape lesson then fills the
+  // turned screen, and a portrait one turns too, letterboxed. Leaving full screen, or the lesson,
+  // puts portrait back. A browser turns the page by itself, so web needs nothing.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !fullscreen) return;
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => {});
+    return () => {
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    };
+  }, [fullscreen]);
+
   // Esc (or the browser's own way out) leaves the browser's full screen: leave ours with it.
   useEffect(() => {
     if (Platform.OS !== 'web' || !fullscreen) return;
