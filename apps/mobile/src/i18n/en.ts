@@ -308,7 +308,6 @@ export const en = {
   // ----- Roadmaps -----
   'roadmap.title': 'Roadmaps',
   'roadmap.progress': '{read} of {total} read',
-  'roadmap.next': 'Next',
   'roadmap.empty': 'This field doesn’t have a roadmap yet.',
   'roadmap.why': 'Why here',
 

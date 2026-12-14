@@ -306,7 +306,6 @@ export const bn: Record<MessageKey, string> = {
   // ----- Roadmaps -----
   'roadmap.title': 'রোডম্যাপ',
   'roadmap.progress': '{total}টির মধ্যে {read}টি পড়া',
-  'roadmap.next': 'এরপর',
   'roadmap.empty': 'এই বিষয়ের রোডম্যাপ এখনো তৈরি হয়নি।',
   'roadmap.why': 'কেন এখানে',
 

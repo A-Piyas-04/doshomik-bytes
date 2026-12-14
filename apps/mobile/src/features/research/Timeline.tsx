@@ -1,11 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { useToggleSave } from '@/api/research';
 import type { Step } from '@/api/types';
-import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Tag } from '@/ui/Bits';
 import { PaperRow } from './PaperRow';
 import { useColors } from '@/theme/theme';
 
@@ -19,11 +17,10 @@ export function pathProgress(steps: Step[]) {
 /**
  * A roadmap's papers as a vertical timeline, the rows of its card (RoadmapBody), like a course's
  * journey: a mono step number in a square on a rail (filled teal once read, outlined teal on the
- * next one), the paper, and the line on why it comes at that point. The first unread step is
- * marked Next.
+ * next one) and the paper. No "Next" badge and no line on why a paper comes at that point (owner,
+ * 14 Dec 2026: "don't need these"); the outlined marker alone shows where you are.
  */
 export function Timeline({ steps }: { steps: Step[] }) {
-  const t = useT();
   const colors = useColors();
   const toggleSave = useToggleSave();
   const { next } = pathProgress(steps);
@@ -50,16 +47,6 @@ export function Timeline({ steps }: { steps: Step[] }) {
             </View>
             <View style={styles.body}>
               <PaperRow paper={item.paper} variant="row" compact inset={0} onOpen={go.paper} onToggleSave={(id, save) => toggleSave.mutate({ id, save })} />
-              {isNext ? (
-                <View style={styles.nextTag}>
-                  <Tag label={t('roadmap.next')} tone="highlight" />
-                </View>
-              ) : null}
-              {item.note ? (
-                <AppText variant="body" tone="textSecondary" italic style={styles.note}>
-                  {item.note}
-                </AppText>
-              ) : null}
             </View>
           </View>
         );
@@ -76,7 +63,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   // A square like a course step's marker.
   number: { width: 30, height: 30, borderRadius: radius.xs, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, paddingLeft: space.md, paddingBottom: space.lg },
-  nextTag: { marginTop: -space.sm, marginBottom: space.sm },
-  note: { paddingRight: space.lg, marginTop: -space.sm },
+  // The row's own padding spaces the steps; the note under it used to need more.
+  body: { flex: 1, paddingLeft: space.md },
 });

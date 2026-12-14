@@ -15,7 +15,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { ArrowUpRight, BookmarkSimple, CaretRight, Code, DotsThree, FilePdf, FileText, LinkGlyph, PaperPlaneTilt, Notebook, PlayCircle, TextAlignLeft, TreeStructure } from '@/ui/icons';
+import { ArrowUpRight, BookmarkSimple, CaretRight, Code, DotsThree, FilePdf, FileText, LinkGlyph, PaperPlaneTilt, Notebook } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Bone, Pulse } from '@/ui/Skeleton';
@@ -85,9 +85,9 @@ export function PaperScreen({ id }: { id: string }) {
   const tabs = useMemo(() => {
     if (brief) {
       return [
-        { value: 'video' as const, label: t('paper.tabVideo'), icon: PlayCircle },
-        { value: 'summary' as const, label: t('paper.tabSummary'), icon: TextAlignLeft },
-        { value: 'connections' as const, label: t('paper.tabConnections'), icon: TreeStructure },
+        { value: 'video' as const, label: t('paper.tabVideo') },
+        { value: 'summary' as const, label: t('paper.tabSummary') },
+        { value: 'connections' as const, label: t('paper.tabConnections') },
       ];
     }
     const count = discussion.items.length;
@@ -213,7 +213,7 @@ export function PaperScreen({ id }: { id: string }) {
 
         <View style={{ backgroundColor: colors.surface }} onLayout={(event) => setTabsY(event.nativeEvent.layout.y)}>
           {brief ? (
-            <BriefTabs options={tabs as { value: Tab; label: string; icon: typeof PlayCircle }[]} value={swap.selected} onChange={swap.change} />
+            <BriefTabs options={tabs} value={swap.selected} onChange={swap.change} />
           ) : (
             <SegmentedTabs options={tabs} value={swap.selected} onChange={swap.change} />
           )}

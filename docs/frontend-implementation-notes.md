@@ -1199,3 +1199,5 @@ Files:
 | Brief papers | Untouched: `BriefHero`, `BriefSummary`, the brief cards (`brief/parts.tsx`, their own yellow palette) |
 
 - **Checked:** typecheck and lint are clean. Headless Chrome at 390 px captured the course, concept, roadmap, brief and Explore pages in dark, and the course, concept and roadmap pages in light.
+- **Roadmap rows (owner, same day: "don't need these"):** the "Next" badge and the italic line on why a paper comes at that point ("Start with how words become vectors.") are gone from all five roadmaps (`features/research/Timeline.tsx`, used by the Roadmaps screen and Research's Roadmaps pane). The outlined teal marker still shows the next step. The step notes stay in the data, just not on screen. The `roadmap.next` string was removed, and the row spacing was tightened now that nothing sits under the title.
+- **Brief tabs (owner, same day: "only the names"):** the paper brief's Video | Summary | Connections tabs (`brief/BriefHeader.tsx` `BriefTabs`) have no icons now, just the labels on the same grey track with the sliding teal pill. Each tab is still at least 44 dp tall.

@@ -8,7 +8,7 @@ import { BlockScope, useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
-import { BookOpen, type IconComponent } from '@/ui/icons';
+import { BookOpen } from '@/ui/icons';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
 import { AreaGlyph, fieldName } from '../../fields';
@@ -89,7 +89,6 @@ function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProp
 export interface BriefTabOption<T extends string> {
   value: T;
   label: string;
-  icon: IconComponent;
 }
 
 const EASE = Easing.out(Easing.cubic);
@@ -97,8 +96,8 @@ const EASE = Easing.out(Easing.cubic);
 const TRACK = 4;
 
 /**
- * The brief's tabs: an icon over each label on a soft grey track (owner: the all-white bar made the
- * labels fade), and the selected one a raised teal pill (the accent
+ * The brief's tabs: the labels alone, no icons (owner, 14 Dec 2026: "only the names"), on a soft grey
+ * track (owner: the all-white bar made the labels fade), and the selected one a raised teal pill (the accent
  * on its own deeper ledge, like the primary button) that slides to the tab you pick. Equal widths,
  * so the pill's place is just its index.
  */
@@ -136,11 +135,9 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
         ) : null}
         {options.map((option) => {
           const selected = option.value === value;
-          const Icon = option.icon;
           const tint = selected ? colors.onAccent : colors.text;
           return (
             <Tap key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} style={styles.tab}>
-              <Icon size={18} weight="bold" color={tint} />
               <AppText variant="label" weight={selected ? 'bold' : 'semibold'} style={{ color: tint }}>
                 {option.label}
               </AppText>
@@ -169,5 +166,6 @@ const styles = StyleSheet.create({
   tabRow: { flexDirection: 'row', padding: TRACK, borderRadius: radius.md, borderWidth: 1 },
   pillSlot: { position: 'absolute', top: TRACK, bottom: TRACK, left: TRACK },
   pill: { flex: 1, borderRadius: radius.sm, borderWidth: 1.5, borderBottomWidth: 4 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingTop: space.sm, paddingBottom: space.sm + 2 },
+  // A label alone: still a full touch target, the text a touch above centre to sit on the pill's ledge.
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingTop: space.sm + 2, paddingBottom: space.sm + 4 },
 });
