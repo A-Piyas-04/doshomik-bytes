@@ -12,7 +12,6 @@ import type {
   ReadingStep,
   ReportReason,
   ReportTargetType,
-  TrailStatus,
 } from '@doshomik/shared';
 
 // Response shapes of the API (apps/api), as the app reads them. Dates are ISO strings.
@@ -389,24 +388,6 @@ export interface Step {
 
 export interface Roadmap {
   field: { slug: string; name: string; description: string | null };
-  steps: Step[];
-}
-
-export interface Trail {
-  id: string;
-  title: string;
-  description: string | null;
-  lang: ContentLang;
-  status: TrailStatus;
-  field: Ref | null;
-  creator: UserSummary;
-  paper_count: number;
-  published_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TrailDetail extends Trail {
   steps: Step[];
 }
 

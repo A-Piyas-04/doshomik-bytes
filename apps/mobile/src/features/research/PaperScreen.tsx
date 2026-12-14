@@ -15,7 +15,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
-import { ArrowUpRight, BookmarkSimple, CaretRight, Code, DotsThree, FilePdf, FileText, LinkGlyph, PaperPlaneTilt, Path, Notebook, PlayCircle, TextAlignLeft, TreeStructure } from '@/ui/icons';
+import { ArrowUpRight, BookmarkSimple, CaretRight, Code, DotsThree, FilePdf, FileText, LinkGlyph, PaperPlaneTilt, Notebook, PlayCircle, TextAlignLeft, TreeStructure } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Bone, Pulse } from '@/ui/Skeleton';
@@ -26,7 +26,6 @@ import { AreaGlyph, fieldName } from '../fields';
 import { useArea, useWashBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { StatusBar } from 'expo-status-bar';
-import { AddToTrailSheet } from './AddToTrailSheet';
 import { BriefHero, BriefTabs } from './brief/BriefHeader';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
@@ -79,7 +78,6 @@ export function PaperScreen({ id }: { id: string }) {
   const [cardLang, setCardLang] = useState<Lang | null>(null);
   const [showAllAuthors, setShowAllAuthors] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
-  const [trailOpen, setTrailOpen] = useState(false);
   const [titleInHeader, setTitleInHeader] = useState(false);
   const [viewportH, setViewportH] = useState(0);
   const scrollY = useSharedValue(0);
@@ -135,7 +133,6 @@ export function PaperScreen({ id }: { id: string }) {
         // A brief's header has no link row: the PDF and code live here (§31).
         ...(brief && data.links.pdf_url ? [{ label: t('paper.pdf'), icon: FilePdf, onPress: () => void openExternal(data.links.pdf_url!) }] : []),
         ...(brief && data.links.code_url ? [{ label: t('paper.code'), icon: Code, onPress: () => void openExternal(data.links.code_url!) }] : []),
-        { label: t('paper.addToTrail'), icon: Path, onPress: () => setTrailOpen(true) },
         { label: t('common.share'), icon: PaperPlaneTilt, onPress: () => void shareLink(data.share_url, data.title) },
         { label: t('common.copyLink'), icon: LinkGlyph, onPress: () => void copyLink(data.share_url) },
       ],
@@ -331,7 +328,6 @@ export function PaperScreen({ id }: { id: string }) {
       </View>
 
       <NoteSheet paperId={id} saved={data.my_reading?.note ?? null} visible={noteOpen} onClose={() => setNoteOpen(false)} />
-      <AddToTrailSheet paperId={id} visible={trailOpen} onClose={() => setTrailOpen(false)} />
     </View>
   );
 }

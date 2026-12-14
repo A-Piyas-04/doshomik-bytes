@@ -111,7 +111,6 @@ export const keys = {
   user: (id: string) => ['user', id] as const,
   userPosts: (id: string) => ['user', id, 'posts'] as const,
   userReading: (id: string) => ['user', id, 'reading'] as const,
-  userTrails: (id: string) => ['user', id, 'trails'] as const,
   savedPosts: ['me', 'saved'] as const,
   blocks: ['me', 'blocks'] as const,
   // Research
@@ -126,8 +125,6 @@ export const keys = {
   myPapers: (list: 'saved' | 'read') => ['me', 'papers', list] as const,
   readingStats: ['me', 'reading', 'stats'] as const,
   roadmap: (field: string) => ['roadmap', field] as const,
-  trails: (field?: string) => ['trails', field ?? 'all'] as const,
-  trail: (id: string) => ['trail', id] as const,
   // Learn
   courses: (field?: string) => ['courses', field ?? 'all'] as const,
   myCourses: ['me', 'courses'] as const,

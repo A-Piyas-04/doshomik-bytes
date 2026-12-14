@@ -40,7 +40,6 @@ function RootStack() {
       <Stack screenOptions={stackOptions({ background: colors.bg })}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, background: colors.surface })} />
-        <Stack.Screen name="trail-editor" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, background: colors.bg })} />
         <Stack.Screen name="edit-profile" options={stackOptions({ presentation: 'fullScreenModal', animation: 'slide_from_bottom', background: colors.bg })} />
         <Stack.Screen name="reels" options={stackOptions({ animation: 'slide_from_right', background: '#000' })} />
         <Stack.Screen name="reel/[id]" options={stackOptions({ animation: 'fade', background: '#000' })} />

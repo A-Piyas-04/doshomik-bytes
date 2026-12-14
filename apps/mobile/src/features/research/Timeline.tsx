@@ -3,11 +3,10 @@ import { useToggleSave } from '@/api/research';
 import type { Step } from '@/api/types';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
-import { layout, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
 import { PaperRow } from './PaperRow';
-import { Sheet } from '@/ui/Raised';
 import { useColors } from '@/theme/theme';
 
 /** "3 of 8 read", from the reading step of each paper in a path. */
@@ -18,9 +17,10 @@ export function pathProgress(steps: Step[]) {
 }
 
 /**
- * A reading path (a roadmap or a trail) as a vertical timeline on one white sheet, like a course's
- * journey: a mono step number on a rail, the paper, and the line on why it comes at that point. The
- * first unread step is marked Next.
+ * A roadmap's papers as a vertical timeline, the rows of its card (RoadmapBody), like a course's
+ * journey: a mono step number in a square on a rail (filled teal once read, outlined teal on the
+ * next one), the paper, and the line on why it comes at that point. The first unread step is
+ * marked Next.
  */
 export function Timeline({ steps }: { steps: Step[] }) {
   const t = useT();
@@ -28,7 +28,7 @@ export function Timeline({ steps }: { steps: Step[] }) {
   const toggleSave = useToggleSave();
   const { next } = pathProgress(steps);
   return (
-    <Sheet style={styles.list}>
+    <View style={styles.list}>
       {steps.map((item, index) => {
         const done = item.paper.my_step > 0;
         const isNext = item.step === next;
@@ -64,18 +64,19 @@ export function Timeline({ steps }: { steps: Step[] }) {
           </View>
         );
       })}
-    </Sheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingTop: space.sm },
-  step: { flexDirection: 'row', paddingLeft: layout.screenPadding },
-  rail: { width: 32, alignItems: 'center' },
+  list: { paddingTop: space.xs },
+  step: { flexDirection: 'row', paddingLeft: space.lg },
+  rail: { width: 30, alignItems: 'center' },
   segment: { width: 2, height: 18 },
   grow: { flex: 1 },
-  number: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  // A square like a course step's marker.
+  number: { width: 30, height: 30, borderRadius: radius.xs, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, paddingLeft: space.md, paddingBottom: space.lg },
   nextTag: { marginTop: -space.sm, marginBottom: space.sm },
-  note: { paddingRight: layout.screenPadding, marginTop: -space.sm },
+  note: { paddingRight: space.lg, marginTop: -space.sm },
 });

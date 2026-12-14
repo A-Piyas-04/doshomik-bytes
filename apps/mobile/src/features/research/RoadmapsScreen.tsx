@@ -4,15 +4,16 @@ import { useFields, useInterests, useRoadmap } from '@/api/research';
 import { useLang, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
 import { useArea, useAreaPalette, useWashBlock } from '@/theme/area';
-import { layout, radius, space } from '@/theme/tokens';
-import { block } from '@/ui/Raised';
+import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CardBand, LayerCard } from '@/ui/LayerCard';
+import { ProgressBar } from '@/ui/ProgressBar';
 import { ChipRow } from '@/ui/Chips';
 import { MapTrifold } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { AreaGlyph, areaIcon, fieldName } from '../fields';
+import { areaIcon, fieldName } from '../fields';
 import { pathProgress, Timeline } from './Timeline';
 
 /**
@@ -48,51 +49,41 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
 }
 
 /**
- * One field's roadmap: its head (a block washed in the field's colour, its glyph, what it is, how
- * far you are) and its papers in reading order on a rail. Shared by the Roadmaps screen and the
- * Research tab's Roadmaps pane.
+ * One field's roadmap, on one layered card in the field's colour (owner, 14 Dec 2026: "only the
+ * progress bar, then 1 of 5 read"; the field's name is on the ring above). The card's band holds
+ * the progress, and its papers follow in reading order on a rail. Shared by the Roadmaps screen and
+ * the Research tab's Roadmaps pane.
  */
 export function RoadmapBody({ field }: { field: string | undefined }) {
   const t = useT();
-  const lang = useLang();
   const colors = useColors();
   const washBlock = useWashBlock();
-  const fields = useFields();
   const roadmap = useRoadmap(field);
   const area = useArea(field);
-  const head = washBlock(area.solid);
+  const { face, edge } = washBlock(area.solid);
   const steps = roadmap.data?.steps ?? [];
   const progress = pathProgress(steps);
-  const current = fields.data?.find((f) => f.slug === field);
 
   return (
     <View>
-        {current ? (
-          <View style={[styles.intro, block(head.face, head.edge)]}>
-            <AreaGlyph slug={field} size={112} weight="fill" color={area.solid} style={styles.glyph} />
-            <AppText variant="display">{fieldName(current, lang)}</AppText>
-            {current.description ? (
-              <AppText variant="body" tone="textSecondary" style={styles.description}>
-                {current.description}
-              </AppText>
-            ) : null}
-            {steps.length ? (
-              <View style={styles.progress}>
-                <View style={styles.track}>
-                  <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }]} />
-                  <View style={[styles.fill, { width: `${Math.round((progress.read / Math.max(1, progress.total)) * 100)}%`, backgroundColor: area.solid }]} />
-                </View>
-                <AppText variant="label" weight="semibold" tone="text">
+      {roadmap.isPending ? <RowsSkeleton rows={3} /> : null}
+      {roadmap.isError ? <ErrorState onRetry={() => void roadmap.refetch()} /> : null}
+      {roadmap.data && !steps.length ? <EmptyState icon={MapTrifold} message={t('roadmap.empty')} /> : null}
+      {steps.length ? (
+        <View style={styles.card}>
+          <LayerCard edge={edge}>
+            <CardBand face={face} edge={edge}>
+              <View style={styles.progress} accessible accessibilityLabel={t('roadmap.progress', { read: progress.read, total: progress.total })}>
+                <ProgressBar value={progress.read / Math.max(1, progress.total)} color={area.solid} track={colors.surface} height={8} style={styles.bar} />
+                <AppText variant="label" weight="bold">
                   {t('roadmap.progress', { read: progress.read, total: progress.total })}
                 </AppText>
               </View>
-            ) : null}
-          </View>
-        ) : null}
-        {roadmap.isPending || fields.isPending ? <RowsSkeleton rows={3} /> : null}
-        {roadmap.isError ? <ErrorState onRetry={() => void roadmap.refetch()} /> : null}
-        {roadmap.data && !steps.length ? <EmptyState icon={MapTrifold} message={t('roadmap.empty')} /> : null}
-        {steps.length ? <Timeline steps={steps} /> : null}
+            </CardBand>
+            <Timeline steps={steps} />
+          </LayerCard>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -101,10 +92,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
   chips: { flexGrow: 0, paddingTop: space.md },
-  intro: { marginHorizontal: layout.screenPadding, marginTop: space.md, marginBottom: space.lg, padding: space.lg, borderRadius: radius.lg, gap: space.sm, overflow: 'hidden' },
-  glyph: { position: 'absolute', right: -16, bottom: -22, opacity: 0.28 },
-  description: { maxWidth: '86%' },
-  progress: { gap: 6, marginTop: space.xs },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden', maxWidth: '70%' },
-  fill: { height: 6, borderRadius: 3 },
+  card: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  bar: { flex: 1 },
 });

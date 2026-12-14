@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Field } from '@/api/types';
 import { useLang } from '@/i18n';
 import { tick } from '@/lib/haptics';
+import { space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { fieldName } from '../../fields';
 import { Canvas, useFrame, useThree } from './fiber';
@@ -28,6 +29,7 @@ import { buildStage, slot } from './stage';
  * swipes and taps behave the same on every platform. The neighbours on either side carry their name,
  * faint, over their model, so the next field either way is never a guess. The ring's physics live in a RingController
  * outside React, so a frame never waits on a render. The renderer stops when `active` is false.
+ * `corner` sits in the stage's top-right corner, above the touch layer (the Library button).
  */
 
 const STAGE_H = 380;
@@ -51,9 +53,11 @@ interface Props {
   onOpen: (slug: string) => void;
   /** Render only while the pane is on screen. */
   active: boolean;
+  /** A small control in the top-right corner, over the stage (it takes its own taps). */
+  corner?: ReactNode;
 }
 
-export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fields, initial, onFront, onOpen, active }, ref) {
+export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fields, initial, onFront, onOpen, active, corner }, ref) {
   const lang = useLang();
   const reduced = useReducedMotion();
   const n = fields.length;
@@ -143,6 +147,7 @@ export const HoloRing = forwardRef<HoloRingHandle, Props>(function HoloRing({ fi
           </View>
         </View>
       </GestureDetector>
+      {corner ? <View style={styles.corner}>{corner}</View> : null}
     </View>
   );
 });
@@ -207,7 +212,9 @@ function HoloScene({ slugs, ring, reduced, labels }: { slugs: string[]; ring: Ri
 
 const styles = StyleSheet.create({
   stage: { height: STAGE_H, backgroundColor: '#02050b', overflow: 'hidden' },
-  caption: { position: 'absolute', left: 0, right: 0, top: 20, alignItems: 'center' },
+  // Low enough that a long name clears the corner control above it.
+  caption: { position: 'absolute', left: 0, right: 0, top: 26, alignItems: 'center' },
+  corner: { position: 'absolute', top: space.sm, right: space.md },
   captionInner: { alignItems: 'center', gap: 4 },
   index: { letterSpacing: 3 },
   name: { color: '#F2F8FF', letterSpacing: 0.5 },

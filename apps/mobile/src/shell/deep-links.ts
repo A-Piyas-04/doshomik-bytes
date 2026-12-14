@@ -25,8 +25,6 @@ const HOME_TAB: Record<string, Tab> = {
   paper: '(research)',
   'paper-search': '(research)',
   roadmaps: '(research)',
-  trails: '(research)',
-  trail: '(research)',
   library: '(research)',
   // Social.
   post: '(home)',

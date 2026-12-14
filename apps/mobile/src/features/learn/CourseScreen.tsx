@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useCourse, usePracticeTopics } from '@/api/learn';
 import type { CourseDetail } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
-import { useLang, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useArea, useAreaPalette, useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
@@ -12,15 +12,12 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ArrowRight, Check, Exam, Question, Target } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
-import { BLOCK } from '@/ui/Raised';
-import { SmoothHeight } from '@/ui/Reveal';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
+import { LayerCard } from '@/ui/LayerCard';
 import { ErrorState } from '@/ui/States';
-import { Tap } from '@/ui/Tap';
-import { AreaGlyph, fieldName } from '../fields';
 import { ChapterQuizStop, ExamStop } from './exam';
-import { type Chapter, ChapterBand, chaptersOf, JourneyCard, JourneyStep, MilestoneIndicator, type StepState } from './journey';
+import { type Chapter, ChapterBand, chaptersOf, JourneyHero, JourneyStep, MilestoneIndicator, type StepState } from './journey';
 import { OutsideCourse } from './OutsideCourseScreen';
 import { useCourseXp } from './rows';
 
@@ -67,7 +64,6 @@ const entryKey = (entry: Entry) => (entry.kind === 'step' ? entry.item.id : entr
  */
 function OurCourse({ course }: { course: CourseDetail }) {
   const t = useT();
-  const lang = useLang();
   const colors = useColors();
   const xpOf = useRuleXp();
   const courseXp = useCourseXp();
@@ -75,7 +71,6 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const areaOf = useAreaPalette();
   const washBlock = useWashBlock();
   const { face: heroFace, edge: heroEdge } = washBlock(area.solid);
-  const [expanded, setExpanded] = useState(false);
   // A chapter quiz skipped from the bar on this visit: the bar goes on to the next lesson instead.
   const [skippedQuiz, setSkippedQuiz] = useState<string | null>(null);
   const total = course.items.length;
@@ -123,27 +118,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScreenHeader tint={{ bg: heroFace, fg: colors.text }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.hero, { backgroundColor: heroFace, borderBottomColor: heroEdge }]}>
-          {course.field ? (
-            <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
-              <AreaGlyph slug={course.field.slug} size={13} weight="fill" color={area.ink} />
-              <AppText variant="micro" tone="text">
-                {fieldName(course.field, lang)}
-              </AppText>
-            </View>
-          ) : null}
-          <AppText variant="headline" accessibilityRole="header">
-            {course.title}
-          </AppText>
-          {course.description ? (
-            <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityState={{ expanded }} accessibilityHint={t('common.more')}>
-              <SmoothHeight>
-                <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 2}>
-                  {course.description}
-                </AppText>
-              </SmoothHeight>
-            </Tap>
-          ) : null}
+        <JourneyHero field={course.field} title={course.title} description={course.description} face={heroFace} edge={heroEdge}>
           {/* How far you got, on a crisp raised tile: a white face on an ink rim and ledge, like the paper's "Before you read". */}
           <View style={[styles.progress, { backgroundColor: colors.surface, borderColor: colors.text }]}>
             <View style={styles.status}>
@@ -167,7 +142,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
             </View>
             <ProgressBar value={done ? 1 : total ? reached / total : 0} height={8} />
           </View>
-        </View>
+        </JourneyHero>
 
         <View style={styles.cards}>
           {groups.map((group, g) => {
@@ -178,7 +153,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
             const above = (k: number) => (k === 0 ? null : group.entries[k - 1]!.passed);
             const below = (k: number) => (k === last ? null : group.entries[k]!.passed);
             return (
-              <JourneyCard key={group.chapter ? `chapter-${group.chapter.n}` : 'steps'} edge={edge} order={g}>
+              <LayerCard key={group.chapter ? `chapter-${group.chapter.n}` : 'steps'} edge={edge} order={g}>
                 {group.chapter ? (
                   // Complete once its steps are done and its quiz (if it has one) is passed.
                   <ChapterBand
@@ -206,13 +181,13 @@ function OurCourse({ course }: { course: CourseDetail }) {
                     )}
                   </View>
                 ))}
-              </JourneyCard>
+              </LayerCard>
             );
           })}
           {exam ? (
-            <JourneyCard edge={colors.practiceEdge} order={groups.length}>
+            <LayerCard edge={colors.practiceEdge} order={groups.length}>
               <ExamStop exam={exam} courseDone={done} onPress={() => go.exam(exam.id)} />
-            </JourneyCard>
+            </LayerCard>
           ) : null}
         </View>
       </ScrollView>
@@ -280,9 +255,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x4 },
-  // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
-  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
-  areaPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
   progress: { marginTop: space.sm, padding: space.md, gap: space.sm, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 4 },
   status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

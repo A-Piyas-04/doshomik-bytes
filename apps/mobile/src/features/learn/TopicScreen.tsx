@@ -1,27 +1,26 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { usePracticeTopics, useQuizzes, useTopic } from '@/api/learn';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
+import { useArea, useWashBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
 import { Divider } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
-import { Target } from '@/ui/icons';
+import { ArrowRight, Target } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
+import { CardBand, LayerCard } from '@/ui/LayerCard';
 import { ErrorState } from '@/ui/States';
-import { Tap } from '@/ui/Tap';
-import { Wash } from '@/ui/Wash';
-import { useArea } from '@/theme/area';
-import { AreaName, ExamRow, LessonRow, ROW_TEXT_INSET } from './rows';
-import { Heading, Rows } from './Section';
-import { SmoothHeight } from '@/ui/Reveal';
+import { JourneyHero, LessonStop } from './journey';
+import { ExamRow, ROW_TEXT_INSET } from './rows';
 
 /**
- * A concept: what it is (its head washed in its area's colour, fading into the page, as a course's
- * is), its lessons and its exams on sheets, and practice on it.
+ * A concept, laid out like the course page and the paper page (owner, 14 Dec 2026). What it is,
+ * on one solid block in its area's wash that carries on from the header (JourneyHero). Then its
+ * lessons on one raised card in the area's colour, numbered on a rail in their order (watch, work
+ * it through, try it), and its exams on a card rimmed in Practice's yellow. The bar at the bottom
+ * starts the first lesson, with practice beside it when the concept has questions.
  */
 export function TopicScreen({ slug }: { slug: string }) {
   const t = useT();
@@ -29,63 +28,77 @@ export function TopicScreen({ slug }: { slug: string }) {
   const topic = useTopic(slug);
   const quizzes = useQuizzes({ kind: 'concept', topic: slug });
   // Offer practice only when the concept has questions (from the cached list of practisable concepts).
-  const practisable = usePracticeTopics().data?.some((topic) => topic.slug === slug);
-  const [expanded, setExpanded] = useState(false);
+  const practisable = !!usePracticeTopics().data?.some((topic) => topic.slug === slug);
   const area = useArea(topic.data?.field?.slug);
+  const washBlock = useWashBlock();
+  const { face, edge } = washBlock(area.solid);
+  const examBand = washBlock(colors.practice).face;
+  const data = topic.data;
+  const lessons = data?.learn_items ?? [];
+  const first = lessons[0];
+  const practise = () => go.practiceSession({ topic: slug });
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader />
+      <ScreenHeader tint={data ? { bg: face, fg: colors.text } : undefined} />
       {topic.isPending ? <RowsSkeleton rows={3} /> : null}
       {topic.isError ? <ErrorState onRetry={() => void topic.refetch()} /> : null}
-      {topic.data ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.intro}>
-            <Wash color={area.solid} until={1} />
-            <AreaName slug={topic.data.field?.slug} variant="label" />
-            <AppText variant="display" accessibilityRole="header">
-              {topic.data.name}
-            </AppText>
-            {topic.data.summary ? (
-              <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityHint={t('common.more')}>
-                <SmoothHeight>
-                  <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 4}>
-                    {topic.data.summary}
-                  </AppText>
-                </SmoothHeight>
-              </Tap>
-            ) : null}
-            {practisable ? (
-              <Button label={t('learn.practiseConcept')} icon={Target} kind="secondary" onPress={() => go.practiceSession({ topic: slug })} style={styles.practice} />
-            ) : null}
-          </View>
-          {topic.data.learn_items.length ? (
-            <>
-              <Heading label={t('learn.lessons')} />
-              <Rows>
-                {topic.data.learn_items.map((item, index) => (
-                  <View key={item.id}>
-                    {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                    <LessonRow item={item} />
-                  </View>
-                ))}
-              </Rows>
-            </>
+      {data ? (
+        <>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            <JourneyHero field={data.field} title={data.name} description={data.summary} face={face} edge={edge} />
+            <View style={styles.cards}>
+              {lessons.length ? (
+                <LayerCard edge={edge}>
+                  <CardBand title={t('learn.lessons')} face={face} edge={edge} />
+                  {lessons.map((item, index) => (
+                    <LessonStop
+                      key={item.id}
+                      item={item}
+                      n={index + 1}
+                      face={face}
+                      edge={edge}
+                      ink={area.ink}
+                      above={index === 0 ? null : false}
+                      below={index === lessons.length - 1 ? null : false}
+                      onPress={() => go.lesson(item.id)}
+                    />
+                  ))}
+                </LayerCard>
+              ) : null}
+              {quizzes.items.length ? (
+                <LayerCard edge={colors.practiceEdge} order={1}>
+                  <CardBand title={t('exam.conceptExams')} face={examBand} edge={colors.practiceEdge} />
+                  {quizzes.items.map((quiz, index) => (
+                    <View key={quiz.id}>
+                      {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
+                      <ExamRow quiz={quiz} />
+                    </View>
+                  ))}
+                </LayerCard>
+              ) : null}
+            </View>
+          </ScrollView>
+          {first || practisable ? (
+            // The page's actions in one bar, like the paper's "Open paper".
+            <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+              {first ? (
+                <>
+                  <Button
+                    label={t('learn.startLesson', { n: 1 })}
+                    trailingIcon={ArrowRight}
+                    accessibilityHint={first.title}
+                    style={styles.flex}
+                    onPress={() => go.lesson(first.id)}
+                  />
+                  {practisable ? <Button kind="practice" icon={Target} label={t('learn.practiseShort')} onPress={practise} /> : null}
+                </>
+              ) : (
+                <Button kind="practice" icon={Target} label={t('learn.practiseConcept')} style={styles.flex} onPress={practise} />
+              )}
+            </View>
           ) : null}
-          {quizzes.items.length ? (
-            <>
-              <Heading label={t('exam.conceptExams')} />
-              <Rows>
-                {quizzes.items.map((quiz, index) => (
-                  <View key={quiz.id}>
-                    {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}
-                    <ExamRow quiz={quiz} />
-                  </View>
-                ))}
-              </Rows>
-            </>
-          ) : null}
-        </ScrollView>
+        </>
       ) : null}
     </View>
   );
@@ -93,8 +106,9 @@ export function TopicScreen({ slug }: { slug: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingBottom: space.x5 },
-  // The area's colour washes down the head and fades into the page.
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.sm, gap: space.sm, overflow: 'hidden' },
-  practice: { alignSelf: 'flex-start', marginTop: space.sm },
+  flex: { flex: 1 },
+  scroll: { paddingBottom: space.x4 },
+  // The cards on the page, apart; each wrapper reserves its own back layer's offset.
+  cards: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.lg },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

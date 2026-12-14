@@ -27,8 +27,8 @@ const openPaper = (paper: RxPaper) => (paper.apiId ? go.paper(paper.apiId) : rxG
  *   - Papers: V2's Explore, the same component, with its filters behind a filter button
  *     (domains multiple-choice; difficulty and "used for" one each). Every paper is from the app's
  *     library and opens V1's own paper page, with its 11-part summary tree.
- *   - Roadmaps (ResearchHome): the Library in an ink block with Trails beside its heading, then the
- *     fields as 3D holograms on a ring (holo/HoloRing) and the front field's roadmap.
+ *   - Roadmaps (ResearchHome): the fields as 3D holograms on a ring (holo/HoloRing), with a small
+ *     Library button in its corner, and the front field's roadmap on a card below (14 Dec 2026).
  * Search opens in place (the icon widens into the field; see search/ResearchSearch). A pane mounts
  * the first time it is opened and then stays mounted while hidden, so it keeps its scroll and
  * filters, and slides in from the side of the tab you picked. Tapping the tab again scrolls the pane

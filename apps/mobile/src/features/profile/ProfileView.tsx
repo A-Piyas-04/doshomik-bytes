@@ -1,10 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { useScrollToTop , router } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
-import { useUserTrails } from '@/api/research';
 import { useBlock, useFollow, useUser, useUserPosts } from '@/api/social';
 import type { Post, Profile, XpSummary } from '@/api/types';
 import { compactNumber, useLang, useT } from '@/i18n';
@@ -15,24 +14,20 @@ import { layout, space } from '@/theme/tokens';
 import { confirm, showActions } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
 import { Avatar } from '@/ui/Avatar';
-import { Divider, ListFooter, SectionLabel } from '@/ui/Bits';
+import { ListFooter } from '@/ui/Bits';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { CaretLeft, CaretRight, DotsThree, Flag, Gear, ImageGlyph, Lock, Prohibit } from '@/ui/icons';
-import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Tap } from '@/ui/Tap';
 import { GridSkeleton, RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { PostTile } from '../explore/PostTile';
-import { TrailRow } from '../research/TrailsScreen';
 import { reportFlow } from '../social/menus';
 import { Emblem } from '../xp/Emblem';
 import { localName } from '../xp/xp-text';
 import { Sheet } from '@/ui/Raised';
-import { FadeInView, TabSwap } from '@/ui/TabSwap';
+import { FadeInView } from '@/ui/TabSwap';
 
-type Tab = 'posts' | 'research';
-const TABS: readonly Tab[] = ['posts', 'research'];
 const GAP = 2;
 
 /** A profile, yours (tab) or someone else's (pushed). */
@@ -42,7 +37,6 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const user = useUser(userId);
-  const [tab, setTab] = useState<Tab>('posts');
   const profile = user.data;
   const locked = !!profile && profile.is_private && !profile.is_me && profile.follow_status !== 'accepted';
   const posts = useUserPosts(locked ? undefined : userId);
@@ -56,13 +50,6 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
       </FadeInView>
     ),
     [size],
-  );
-  const options = useMemo(
-    () => [
-      { value: 'posts' as const, label: t('profile.tabPosts') },
-      { value: 'research' as const, label: t('profile.tabResearch') },
-    ],
-    [t],
   );
 
   const top = (
@@ -93,10 +80,10 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
     );
   }
 
+  // Posts only: the Research tab showed published trails, which went with trails (14 Dec 2026).
   const header = (
-    <View>
+    <View style={styles.headerWrap}>
       <ProfileHeader profile={profile} />
-      {locked ? null : <SegmentedTabs options={options} value={tab} onChange={setTab} style={styles.tabs} />}
     </View>
   );
 
@@ -105,26 +92,22 @@ export function ProfileView({ userId, isTab }: { userId: string | undefined; isT
       {top}
       <FlashList
         ref={list}
-        data={tab === 'posts' && !locked ? posts.items : []}
+        data={locked ? [] : posts.items}
         numColumns={3}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         ItemSeparatorComponent={GridGap}
         ListEmptyComponent={
-          <TabSwap value={tab} order={TABS}>
-          {locked ? (
+          locked ? (
             <EmptyState icon={Lock} title={t('profile.private')} message={t('profile.privateBody')} />
-          ) : tab === 'research' ? (
-            <ResearchTab userId={profile.id} />
           ) : posts.isPending ? (
             <GridSkeleton rows={2} />
           ) : profile.is_me ? (
             <EmptyState icon={ImageGlyph} title={t('profile.noPostsTitle')} message={t('profile.noPostsMine')} />
           ) : (
             <EmptyState icon={ImageGlyph} message={t('profile.noPosts')} />
-          )}
-          </TabSwap>
+          )
         }
         onEndReached={posts.loadMore}
         ListFooterComponent={<ListFooter loading={posts.isFetchingNextPage} />}
@@ -251,34 +234,6 @@ function OtherMenu({ profile }: { profile: Profile }) {
   );
 }
 
-/** Profile › Research: the trails they published. (Reading stats went with the reading tracker, 13 Dec 2026.) */
-function ResearchTab({ userId }: { userId: string }) {
-  const t = useT();
-  const trails = useUserTrails(userId);
-  const published = trails.items.filter((trail) => trail.status === 'published');
-  return (
-    <View style={styles.research}>
-      <SectionLabel label={t('profile.trails')} />
-      {trails.isPending ? <RowsSkeleton rows={2} /> : null}
-      {!trails.isPending && !published.length ? (
-        <AppText variant="body" tone="textSecondary" style={styles.pad}>
-          {t('profile.noTrails')}
-        </AppText>
-      ) : null}
-      {published.length ? (
-        <Sheet>
-          {published.map((trail, i) => (
-            <View key={trail.id}>
-              {i > 0 ? <Divider /> : null}
-              <TrailRow trail={trail} />
-            </View>
-          ))}
-        </Sheet>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
@@ -286,14 +241,12 @@ const styles = StyleSheet.create({
   spacer: { width: layout.screenPadding - 6 - space.xs },
   topBar: { flexDirection: 'row', alignItems: 'center', minHeight: layout.headerHeight, paddingHorizontal: 6, gap: space.xs },
   header: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.lg, gap: space.md },
-  // The page shows between the head's ledge and the tabs.
-  tabs: { marginTop: space.sm },
+  // The page shows between the head's ledge and the grid.
+  headerWrap: { paddingBottom: space.sm },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center' },
   bio: { gap: 2 },
   levelLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', marginVertical: space.xxs },
   cell: { paddingHorizontal: GAP / 2 },
-  research: { paddingBottom: space.x4 },
-  pad: { paddingHorizontal: layout.screenPadding },
 });

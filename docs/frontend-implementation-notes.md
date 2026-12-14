@@ -1054,4 +1054,31 @@ Reduce motion turns every one of these into a plain switch.
 | **Exam** | The last row of the last chapter's sheet, with a rail line from nowhere. | Its own card, rimmed in Practice's yellow, with no rail. |
 | **Bottom bar** | The lesson's kind, number and title beside a Start button. | One full-width button, "Start lesson 1" / "Continue lesson 3", like "Open paper". The step it opens is the one marked on its card. The quiz-first, exam and practice endings are unchanged. |
 
-**Not done:** the outside-course and topic pages keep their own layouts.
+**The concept (topic) page, the same day (owner: "do the same for the topic page"):** the same head (`JourneyHero`, shared with the course page). Its lessons sit on one layered card in the area's colour, under a "Lessons" band, numbered on a rail in their order (`LessonStop`; a concept has no progress to show, so the marker is the number). Its exams sit on a card rimmed in Practice's yellow under a "Concept exams" band. The bottom bar starts lesson 1, with Practise beside it when the concept has questions. The layered card and its band moved to `ui/LayerCard.tsx` (`LayerCard`, `CardBand`), which the roadmap card below also uses.
+
+**Not done:** the outside-course page keeps its own layout.
+
+## 35. Trails removed; the Roadmaps pane starts on the ring (14 Dec 2026)
+
+**Owner:** the Trails button's purpose was unclear and the feature was redundant: "we don't need trails for now; remove the mechanism and the UI." The Roadmaps pane should start on the 3D hologram, with no headings or hints above it, and with a small Library button on the hologram stage. The block under the ring (the field's name, description and glyph) should keep only the progress bar and "1 of 5 read". Everything should take the paper and course pages' look.
+
+| Part | Now |
+|---|---|
+| **Trails, in the app** | Removed: the Trails list, a trail's page, the trail editor, "Add to a trail" in a paper's ⋯ menu, the Library's "My trails" tab, the profile's Research tab (it showed only published trails; the profile now shows its posts directly), their routes, links and deep links, API hooks, types, query keys, and 61 strings in each language. |
+| **Roadmaps pane** | Starts on the ring. The Library block (up next, pick your fields, start a roadmap), the Trails button, the "Roadmaps" heading and the swipe hint are gone. A small raised Library button (white face, ink rim and ledge, like "Before you read") sits in the stage's top-right corner (`HoloRing corner`); the ring's caption moved down 6 dp to clear it. |
+| **The roadmap** | One layered card in the field's colour (`LayerCard`): its band holds only the progress bar and "1 of 5 read", and the papers follow on the rail, their step numbers now squares like a course step's. Same on the Roadmaps screen. |
+| **Library** | Saved papers only, no tabs. |
+
+**Kept on purpose:**
+- **The API's trails module and tables.** `apps/api/src/modules/trails` and its tables stay, unused by the app. The owner said "for now", and dropping the tables would delete users' trails for good. If trails won't come back, a follow-up removes the module, its moderation and report hooks, its seed data, and the tables in one migration.
+- **Research V2's mock trails** (`features/research-v2`, behind the V1/V2 switch). They are a separate prototype on mock data, out of scope like the rest of V2.
+
+## 36. three's CommonJS entry crashed the Android app (14 Dec 2026)
+
+**Symptom:** on Android (Expo Go), opening the app threw `TypeError: undefined is not a function` at `process.emitWarning` in `three/build/three.cjs`. The chain was the Library route → `ResearchHome` → `HoloRing` → `holo/fiber.native.ts` → `@react-three/fiber/native`. Because that module threw while loading, Expo Router also warned that `library.tsx`, `paper-search.tsx` and `research.tsx` had no default export. Those routes were fine; the crash stopped them loading.
+
+**Cause:** three 0.187 is ESM-only. Its CommonJS entry, which Metro serves for `require('three')`, is now a shim that calls Node's `process.emitWarning` and then re-exports the ES module. React Native's `process` has no `emitWarning`. React Three Fiber's native build uses `require('three')`, so it hit the shim. Our own `import * as THREE from 'three'` was already getting the ES module.
+
+**Fix:** `apps/mobile/metro.config.js` (new) resolves every request for `three` straight to `build/three.module.js`. That leaves one copy of three and no Node-only call. A dev Android export was checked: `three.module.js` and `three.core.js` are in the bundle, and the CJS shim is not.
+
+**Follow-up:** drop the redirect once React Three Fiber's native build imports three as ESM. Check this when upgrading `@react-three/fiber`.

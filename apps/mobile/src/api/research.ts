@@ -1,4 +1,4 @@
-import { SEARCH_SUGGEST_MAX_CHARS, SEARCH_SUGGEST_MIN_CHARS, type ContentLang, type ReportReason, type ReportTargetType } from '@doshomik/shared';
+import { SEARCH_SUGGEST_MAX_CHARS, SEARCH_SUGGEST_MIN_CHARS, type ReportReason, type ReportTargetType } from '@doshomik/shared';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { translate } from '@/i18n';
@@ -19,8 +19,6 @@ import type {
   ReadingPass,
   Ref,
   Roadmap,
-  Trail,
-  TrailDetail,
 } from './types';
 
 const failed = () => toast(translate('common.actionFailed'), { tone: 'error' });
@@ -151,22 +149,6 @@ export function useRoadmap(field: string | undefined) {
   });
 }
 
-export function useTrails(field?: string) {
-  return useCursorList<Trail>(keys.trails(field), '/trails', { field });
-}
-
-export function useUserTrails(userId: string | undefined) {
-  return useCursorList<Trail>(keys.userTrails(userId ?? ''), `/users/${userId}/trails`, {}, { enabled: !!userId });
-}
-
-export function useTrail(id: string | undefined) {
-  return useQuery({
-    queryKey: keys.trail(id ?? ''),
-    queryFn: ({ signal }) => api.get<TrailDetail>(`/trails/${id}`, undefined, signal),
-    enabled: !!id,
-  });
-}
-
 // ---------- Saving and the private note ----------
 // The reading tracker (Mark read and its three steps) was removed on 13 Dec 2026. The API keeps
 // its endpoints and data: V2's paper page still sets the step and the note.
@@ -228,90 +210,6 @@ export function useSetInterests() {
       queryClient.setQueryData(keys.interests, result.items);
       void queryClient.invalidateQueries({ queryKey: ['papers'] });
       toast(translate('int.saved'));
-    },
-    onError: failed,
-  });
-}
-
-// ---------- Trails ----------
-
-export interface TrailInput {
-  title: string;
-  description: string | null;
-  lang: ContentLang;
-  field: string | null;
-  items: { paper_id: string; note: string | null }[];
-}
-
-const invalidateTrails = (id?: string) => {
-  void queryClient.invalidateQueries({ queryKey: ['trails'] });
-  void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'user' && q.queryKey[2] === 'trails' });
-  if (id) void queryClient.invalidateQueries({ queryKey: keys.trail(id) });
-};
-
-export function useCreateTrail() {
-  return useMutation({
-    mutationFn: ({ input, publish }: { input: TrailInput; publish: boolean }) => api.post<TrailDetail>('/trails', { ...input, publish }),
-    onSuccess: (trail) => {
-      queryClient.setQueryData(keys.trail(trail.id), trail);
-      invalidateTrails();
-    },
-  });
-}
-
-/** Saves an existing trail: fields, then steps, then (optionally) its status. */
-export function useSaveTrail(id: string) {
-  return useMutation({
-    mutationFn: async ({ input, status }: { input: TrailInput; status?: 'draft' | 'published' }) => {
-      const { items, ...fields } = input;
-      await api.patch<TrailDetail>(`/trails/${id}`, fields);
-      let trail = await api.put<TrailDetail>(`/trails/${id}/items`, { items });
-      if (status && status !== trail.status) trail = await api.put<TrailDetail>(`/trails/${id}/status`, { status });
-      return trail;
-    },
-    onSuccess: (trail) => {
-      queryClient.setQueryData(keys.trail(id), trail);
-      invalidateTrails(id);
-    },
-  });
-}
-
-export function useTrailStatus(id: string) {
-  return useMutation({
-    mutationFn: (status: 'draft' | 'published') => api.put<TrailDetail>(`/trails/${id}/status`, { status }),
-    onSuccess: (trail) => {
-      queryClient.setQueryData(keys.trail(id), trail);
-      invalidateTrails(id);
-      toast(translate(trail.status === 'published' ? 'trails.published' : 'trails.savedDraft'));
-    },
-    onError: failed,
-  });
-}
-
-export function useDeleteTrail() {
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/trails/${id}`),
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: keys.trail(id) });
-      invalidateTrails();
-      toast(translate('trails.deleted'));
-    },
-    onError: failed,
-  });
-}
-
-/** Appends a paper to one of my trails (Add to a trail). */
-export function useAppendToTrail() {
-  return useMutation({
-    mutationFn: async ({ trailId, paperId }: { trailId: string; paperId: string }) => {
-      const trail = await api.get<TrailDetail>(`/trails/${trailId}`);
-      const items = trail.steps.map((step) => ({ paper_id: step.paper.id, note: step.note }));
-      return api.put<TrailDetail>(`/trails/${trailId}/items`, { items: [...items, { paper_id: paperId, note: null }] });
-    },
-    onSuccess: (trail) => {
-      queryClient.setQueryData(keys.trail(trail.id), trail);
-      invalidateTrails(trail.id);
-      toast(translate('att.added', { title: trail.title }));
     },
     onError: failed,
   });

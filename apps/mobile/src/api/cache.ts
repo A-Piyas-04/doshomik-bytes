@@ -6,7 +6,7 @@ type Snapshot = [QueryKey, unknown][];
 /**
  * Applies `patch` to every cached object with this `id` that has `marker` as a key (for example
  * every PaperCard with id X that carries `saved_by_me`), in every query: lists, infinite pages,
- * roadmaps, trails, lineage, details. Returns what it replaced, so a failed request can roll back.
+ * roadmaps, lineage, details. Returns what it replaced, so a failed request can roll back.
  */
 export function patchEverywhere<T extends object>(id: string, marker: keyof T & string, patch: Partial<T>): Snapshot {
   const changed: Snapshot = [];

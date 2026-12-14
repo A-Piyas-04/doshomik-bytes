@@ -1,15 +1,17 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import type { CourseDetail, LearnItem } from '@/api/types';
-import { useT } from '@/i18n';
-import { hasBengali } from '@/lib/script';
-import { displayFamily } from '@/theme/fonts';
+import type { CourseDetail, LearnItem, Ref } from '@/api/types';
+import { useLang, useT } from '@/i18n';
+import { useArea } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { radius, space } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { ArrowRight, Check, Play } from '@/ui/icons';
+import { ArrowRight, CaretRight, Check, Play } from '@/ui/icons';
+import { BLOCK } from '@/ui/Raised';
+import { SmoothHeight } from '@/ui/Reveal';
+import { CardBand } from '@/ui/LayerCard';
 import { Tap } from '@/ui/Tap';
+import { AreaGlyph, fieldName } from '../fields';
 import { LessonTypeIndicator, minutesOf } from './kinds';
 
 export type StepState = 'done' | 'current' | 'upcoming';
@@ -152,57 +154,124 @@ export function chaptersOf(course: Pick<CourseDetail, 'chapters' | 'items'>): { 
 }
 
 /**
- * The course page's card (owner, 14 Dec 2026: the course page should read like the paper page).
- * The same layered depth as the paper brief's section cards, in the chapter's area colour instead
- * of the brief's yellow: a white face on a 2 dp rim and a 5 dp ledge, with a solid back layer offset
- * down and right. `edge` colours the rim, ledge and back (an area's ledge shade from useWashBlock,
- * or practiceEdge for the exam). Cards rise in one after another (`order`).
+ * The head of a course or concept page, laid out like the paper page's (owner, 14 Dec 2026): one
+ * solid block in the area's wash (`face`), flush with the header tinted the same, standing on a
+ * 4 dp ledge of its colour (`edge`). The area tag (glyph and name, as on a paper), the title in the
+ * sans headline, the description at two lines (tap for the rest), then `children` (the course's
+ * progress tile).
  */
-export function JourneyCard({ edge, order = 0, children }: { edge: string; order?: number; children: ReactNode }) {
+export function JourneyHero({
+  field,
+  title,
+  description,
+  face,
+  edge,
+  children,
+}: {
+  field: Ref | null;
+  title: string;
+  description: string | null;
+  face: string;
+  edge: string;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const lang = useLang();
   const colors = useColors();
+  const area = useArea(field?.slug);
+  const [expanded, setExpanded] = useState(false);
   return (
-    <Animated.View entering={FadeInDown.duration(280).delay(Math.min(order, 6) * 60)} style={styles.cardWrap}>
-      <View style={[styles.cardBack, { backgroundColor: edge }]} />
-      <View style={[styles.cardFront, { backgroundColor: colors.surface, borderColor: edge }]}>{children}</View>
-    </Animated.View>
+    <View style={[styles.hero, { backgroundColor: face, borderBottomColor: edge }]}>
+      {field ? (
+        <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
+          <AreaGlyph slug={field.slug} size={13} weight="fill" color={area.ink} />
+          <AppText variant="micro" tone="text">
+            {fieldName(field, lang)}
+          </AppText>
+        </View>
+      ) : null}
+      <AppText variant="headline" accessibilityRole="header">
+        {title}
+      </AppText>
+      {description ? (
+        <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityState={{ expanded }} accessibilityHint={t('common.more')}>
+          <SmoothHeight>
+            <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 2}>
+              {description}
+            </AppText>
+          </SmoothHeight>
+        </Tap>
+      ) : null}
+      {children}
+    </View>
   );
 }
 
 /**
- * A chapter's heading band, the top of its card: the area's wash, ruled off from the steps by the
- * rim colour. "CHAPTER 2" in small mono caps, then the concept's name centred in the display face
- * with a hard coloured emboss, like the paper brief's section titles. A teal check sits in the
- * corner once the chapter is finished: every step done and its quiz, if any, passed.
+ * A chapter's band: "CHAPTER 2" over the concept's name. Its check means the chapter is finished:
+ * every step done and its quiz, if any, passed.
  */
 export function ChapterBand({ chapter, face, edge, complete }: { chapter: Chapter; face: string; edge: string; complete: boolean }) {
   const t = useT();
-  const colors = useColors();
-  const bengali = hasBengali(chapter.name);
   return (
-    <View
-      style={[styles.band, { backgroundColor: face, borderBottomColor: edge }]}
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={`${t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}${complete ? `, ${t('learn.done')}` : ''}`}
-    >
-      <AppText variant="meta" tone="textSecondary" align="center">
-        {t('learn.chapterN', { n: chapter.n })}
-      </AppText>
-      <AppText
-        variant="title"
-        align="center"
-        style={[bengali ? styles.bandTitleBn : styles.bandTitle, { fontFamily: displayFamily(bengali ? 'bengali' : 'latin'), textShadowColor: edge }]}
-      >
-        {chapter.name}
-      </AppText>
-      {complete ? (
-        <View style={[styles.bandCheck, { backgroundColor: colors.accent }]}>
-          <Check size={13} weight="bold" color={colors.onAccent} />
-        </View>
-      ) : null}
-    </View>
+    <CardBand
+      kicker={t('learn.chapterN', { n: chapter.n })}
+      title={chapter.name}
+      face={face}
+      edge={edge}
+      complete={complete}
+      accessibilityLabel={t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}
+    />
   );
 }
+
+/**
+ * A concept's lesson on its card's rail, where there is no progress to show: the marker is the
+ * lesson's number in the area's colour on its wash (the order is the point: watch, work it through,
+ * try it), the title, the kind and length, and a chevron. Opens the lesson on its own.
+ */
+export const LessonStop = memo(function LessonStop({
+  item,
+  n,
+  face,
+  edge,
+  ink,
+  above,
+  below,
+  onPress,
+}: {
+  item: Pick<LearnItem, 'title' | 'kind' | 'duration_seconds'>;
+  n: number;
+  face: string;
+  edge: string;
+  ink: string;
+  above: Segment;
+  below: Segment;
+  onPress: () => void;
+}) {
+  const t = useT();
+  const colors = useColors();
+  return (
+    <Tap feedback="fill" onPress={onPress} accessibilityLabel={`${n}. ${item.title}`} style={styles.step}>
+      <Rail above={above} below={below}>
+        <View style={[styles.marker, { backgroundColor: face, borderColor: edge }]}>
+          <AppText variant="micro" weight="bold" style={{ color: ink }}>
+            {n}
+          </AppText>
+        </View>
+      </Rail>
+      <View style={styles.text}>
+        <AppText variant="body" weight="semibold" numberOfLines={2}>
+          {item.title}
+        </AppText>
+        <LessonTypeIndicator kind={item.kind} extra={minutesOf(item, t)} />
+      </View>
+      <View style={styles.trailing}>
+        <CaretRight size={16} weight="bold" color={colors.textTertiary} />
+      </View>
+    </Tap>
+  );
+});
 
 /** The rail through a row: the segment above, the row's marker, the segment below. */
 export function Rail({ above, below, children }: { above: Segment; below: Segment; children: ReactNode }) {
@@ -216,11 +285,6 @@ export function Rail({ above, below, children }: { above: Segment; below: Segmen
     </View>
   );
 }
-
-/** The card's layers, as the paper brief's (research/brief/parts.tsx), a touch shallower for a list. */
-const BACK = 6;
-const RIM = 2;
-const LEDGE = 5;
 
 const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: space.lg, minHeight: 68 },
@@ -236,12 +300,7 @@ const styles = StyleSheet.create({
   milestone: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingHorizontal: space.lg, minHeight: 44 },
   diamond: { width: 12, height: 12, borderWidth: 2, borderRadius: 2, transform: [{ rotate: '45deg' }], marginVertical: space.xxs },
   milestoneText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  // The wrapper reserves the back layer's offset, so nothing overflows the column.
-  cardWrap: { paddingRight: BACK, paddingBottom: BACK },
-  cardBack: { position: 'absolute', top: BACK, left: BACK, right: 0, bottom: 0, borderRadius: radius.md },
-  cardFront: { borderRadius: radius.md, borderWidth: RIM, borderBottomWidth: LEDGE, overflow: 'hidden', paddingBottom: space.xs },
-  band: { alignItems: 'center', gap: space.xs, paddingHorizontal: space.x4, paddingTop: space.md + 2, paddingBottom: space.md + 2, borderBottomWidth: RIM, marginBottom: space.xs },
-  bandTitle: { fontSize: 16, lineHeight: 22, letterSpacing: 0.4, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
-  bandTitleBn: { fontSize: 22, lineHeight: 32, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
-  bandCheck: { position: 'absolute', top: space.md, right: space.md, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
+  hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
+  areaPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
 });
