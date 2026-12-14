@@ -113,8 +113,8 @@ interface CardProps {
  * the serif, semibold and a size down, a face no other text on the page uses; on the right its level
  * as a muted dot over the bookmark. No original title, year or reading badge: finished papers gather
  * in their own Completed section at the end of the list (ExploreSection). No border in the area's
- * colour either: every tile wears the same soft teal aura (areaColors.ts `PAPER_TILE`) on the app's
- * raised edge and press (1.5 dp rim, 3 dp ledge).
+ * colour either: every tile wears the same edge (areaColors.ts `PAPER_TILE`: solid ink in light,
+ * warm beige in dark) on the app's raised edge and press (1.5 dp rim, 3 dp ledge).
  */
 export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 'card', reason, style }: CardProps) {
   const t = useRxT();

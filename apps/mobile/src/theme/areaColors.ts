@@ -147,12 +147,12 @@ export const LEVEL_DOTS: Record<LevelName, Record<SchemeName, { fill: string; ri
 /**
  * Every paper tile wears the same soft colour, whatever its area (owner, 14 Dec 2026: no green,
  * purple or red border per area; "a different subtle aura of colour to generalize them", the area
- * label says which area). Light: a pale teal `rim` and a deeper `ledge`, solid, and a soft teal
- * `glow` under it (a shadow, like the brief card's). Dark: a warm beige rim and ledge, no glow (a
- * glow on black reads neon).
+ * label says which area). Light: a solid ink `rim` and `ledge`, no glow (owner, 14 Dec 2026: the
+ * raised edge "should be solid blackish", not the pale teal it was, which read green on the white
+ * page). Dark: a warm beige rim and ledge, no glow (a glow on black reads neon).
  */
 export const PAPER_TILE: Record<SchemeName, { rim: string; ledge: string; glow: string | null }> = {
-  light: { rim: '#C9E6EA', ledge: '#9FD0D7', glow: '0px 4px 14px rgba(11, 122, 140, 0.14)' },
+  light: { rim: '#151820', ledge: '#151820', glow: null },
   // Dark: a muted warm beige (owner, 14 Dec 2026: the teal read green on black). Sand, not cream:
   // it only ever draws the rim and ledge on a black tile, never a surface.
   dark: { rim: '#3D372D', ledge: '#7A6B52', glow: null },

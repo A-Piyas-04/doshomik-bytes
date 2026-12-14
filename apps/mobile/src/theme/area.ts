@@ -39,7 +39,7 @@ export function useLevelDot(level: LevelName): { fill: string; ring: string } {
   return LEVEL_DOTS[level][usePageScheme()];
 }
 
-/** The one soft colour every paper tile wears (rim, ledge, light-theme glow), in the app's theme. */
+/** The one edge every paper tile wears (rim, ledge, optional glow), in the app's theme. */
 export function usePaperTileAura(): { rim: string; ledge: string; glow: string | null } {
   return PAPER_TILE[usePageScheme()];
 }
