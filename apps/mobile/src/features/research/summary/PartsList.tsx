@@ -5,7 +5,7 @@ import { useT } from '@/i18n';
 import { layout, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Sheet, SheetGap } from '@/ui/Raised';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { SectionBody } from './SectionBody';
 import { PART_COUNT, PARTS, partNumber } from './sections';
 
@@ -18,7 +18,7 @@ interface PartsListProps {
 }
 
 /**
- * All 11 parts one after another, each its own sheet: a head washed in the area's colour with the
+ * All 11 parts one after another, each its own sheet: a head under a solid cap of the area's colour with the
  * part's number, title and guide, then the part itself. Sheets are laid on the page with a gap, so
  * no two parts run together.
  */
@@ -32,7 +32,7 @@ export function PartsList({ card, area, onOpenFigure, onPartLayout }: PartsListP
           <View onLayout={onPartLayout ? (event) => onPartLayout(index, event) : undefined}>
             <Sheet>
               <View style={styles.head} accessible accessibilityRole="header" accessibilityLabel={`${t('part.position', { n: part.n, total: PART_COUNT })}, ${t(part.title)}`}>
-                <Wash color={area.solid} />
+                <ColorCap color={area.solid} />
                 <AppText variant="mono" style={[styles.numeral, { color: area.ink }]}>
                   {partNumber(part.n)}
                 </AppText>

@@ -13,14 +13,6 @@ export function useAreaPalette(): (slug: string | null | undefined) => AreaColor
   return (slug) => areaColor(slug, scheme);
 }
 
-/**
- * How much colour a background behind text takes (the rest is the card surface). Full-strength
- * fills behind words were too loud (owner, 26 Nov 2026), so every coloured box that holds text uses
- * this wash, with black words: text posts, the paper and roadmap headers, the area spotlight,
- * course covers, path tiles and banners. Solid colour stays for controls and for glyphs.
- */
-const WASH_STRENGTH = 0.24;
-
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** `color` laid over `base` at `amount` (0..1), as an opaque hex. Both are #RRGGBB. */
@@ -32,41 +24,57 @@ function mix(color: string, base: string, amount: number): string {
 }
 
 /**
- * The background of a text post (feed blocks, grid tiles): its area's colour softened onto the
- * card, plus the area's ink for its glyph (the words themselves are always the text colour). A
- * post with no topic keeps the neutral (light grey in the light theme).
+ * A coloured block, every colour solid (owner, 14 Dec 2026: the old 24% wash on a 55% rim read as
+ * glassmorphism; "a more solid colour", like the paper brief's yellow cards). From one colour (an
+ * area's solid, the practice yellow):
+ * - `face`: the block's fill, a clearly coloured solid tone. Light: the colour at 55% on white, ink
+ *   on it 7.6:1 or more. Dark: the colour at 40% on the surface, a deep tone with white text 7:1+.
+ * - `edge`: the rim and ledge. Light: a deep shade of the colour (60% colour, 40% ink). Dark: the
+ *   colour itself, bright on black, as the brief's yellow rim is.
+ * - `back`: the offset layer behind a layered card. Light: the full colour, as the brief's back
+ *   layer is its full yellow. Dark: the colour at 60% on black.
+ * - `ink`: coloured words and marks on the face (a kicker, a part number), 4.7:1 or more.
+ * - `soft`: secondary text on the face, in place of textSecondary/textTertiary, which drop under
+ *   4.5:1 on the stronger fills. 5:1 or more.
+ * - `emboss`: the hard shadow under a display title on the face (white in light, as the brief's).
+ * All checked for the five areas, the two extra colours, the neutral grey and the practice yellow.
  */
-export function useTextPostPaint(slug: string | null | undefined): { bg: string; fg: string } {
-  const { scheme, colors } = useTheme();
-  const area = areaColor(slug, scheme);
-  if (!slug) return { bg: area.solid, fg: area.on };
-  return { bg: mix(area.solid, colors.surface, WASH_STRENGTH), fg: area.ink };
+export interface ColorBlock {
+  face: string;
+  edge: string;
+  back: string;
+  ink: string;
+  soft: string;
+  emboss: string;
 }
 
-/** The wash of any colour (an area's solid, the accent, the highlight) for a box that holds text. */
-export function useWash(): (color: string) => string {
-  const { colors } = useTheme();
-  return (color) => mix(color, colors.surface, WASH_STRENGTH);
+/** A solid coloured block's colours, from one colour (an area's solid, the practice yellow). */
+export function useColorBlock(): (color: string) => ColorBlock {
+  const { scheme, colors } = useTheme();
+  if (scheme === 'dark') {
+    return (color) => {
+      const face = mix(color, colors.surface, 0.4);
+      return { face, edge: color, back: mix(color, '#000000', 0.6), ink: mix(color, '#FFFFFF', 0.5), soft: mix(colors.text, face, 0.8), emboss: '#000000' };
+    };
+  }
+  return (color) => {
+    const face = mix(color, colors.surface, 0.55);
+    return { face, edge: mix(color, colors.text, 0.6), back: color, ink: mix(color, colors.text, 0.4), soft: mix(colors.text, face, 0.78), emboss: '#FFFFFF' };
+  };
 }
 
 /**
- * How much colour the ledge under a washed or coloured block takes: a deeper shade of the block's
- * own colour, so a washed tile (Up next, a reading path, an area spotlight) sits on a ledge of its
- * colour, the way white sheets sit on the grey `edge` (owner, 5 Dec 2026: every block reads as
- * raised, with no shadow).
+ * The background of a text post (feed blocks, grid tiles): its area's solid block face, plus the
+ * area's ink on it for its glyph (the words themselves are always the text colour). A post with no
+ * topic keeps the neutral (light grey in the light theme).
  */
-const LEDGE_STRENGTH = 0.55;
-
-/** A washed block's face and the ledge under it, from one colour (an area's solid, the accent, the highlight). */
-export function useWashBlock(): (color: string) => { face: string; edge: string } {
-  const { colors } = useTheme();
-  return (color) => ({ face: mix(color, colors.surface, WASH_STRENGTH), edge: mix(color, colors.surface, LEDGE_STRENGTH) });
-}
-
-/** The ledge for a block whose face is already set (a text post's wash): the same colour, deeper. */
-export function useLedgeOf(): (color: string) => string {
-  const { colors } = useTheme();
-  return (color) => mix(color, colors.surface, LEDGE_STRENGTH);
+export function useTextPostPaint(slug: string | null | undefined): { bg: string; fg: string } {
+  const { scheme } = useTheme();
+  const colorBlock = useColorBlock();
+  const area = areaColor(slug, scheme);
+  if (!slug) return { bg: area.solid, fg: area.on };
+  const paint = colorBlock(area.solid);
+  return { bg: paint.face, fg: paint.ink };
 }
 
 export function usePersonColor(name: string): AreaColor {

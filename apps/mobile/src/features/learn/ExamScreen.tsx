@@ -15,7 +15,7 @@ import { block, Raised, RaisedTap } from '@/ui/Raised';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
 import { ErrorState } from '@/ui/States';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { useArea } from '@/theme/area';
 import { limitMinutes, passRule, ScoreBar } from './exam';
 import { AreaMark } from './rows';
@@ -27,7 +27,7 @@ import { AreaMark } from './rows';
  * or chapter quiz's title, with the chapter quiz's course under it), and three figures:
  * questions, time and the pass mark. Under it, each part on its own raised panel under a heading on
  * the page: your best run against the pass mark, the rules in plain sentences, your past attempts;
- * then the way back to what it tests, as a sheet washed in its area's colour. The footer starts the
+ * then the way back to what it tests, as a sheet capped in its area's colour. The footer starts the
  * exam (or retakes it).
  */
 export function ExamScreen({ id }: { id: string }) {
@@ -257,7 +257,7 @@ function AttemptRow({ attempt }: { attempt: QuizAttempt }) {
 
 /**
  * Back to what the exam tests, the course or the concept's page: a sheet like a course or concept
- * on Learn, its area's glyph and colour washing across its top.
+ * on Learn, its area's glyph, and a solid cap of its colour across its top.
  */
 function Source({ exam }: { exam: QuizDetail }) {
   const t = useT();
@@ -271,7 +271,7 @@ function Source({ exam }: { exam: QuizDetail }) {
   const label = course ? t('exam.openCourse') : t('exam.studyConcept', { concept: topic!.name });
   return (
     <RaisedTap onPress={() => (course ? go.course(course.id) : go.topic(topic!.slug))} style={styles.source} accessibilityLabel={label}>
-      <Wash color={area.solid} />
+      <ColorCap color={area.solid} />
       <AreaMark slug={field} />
       <AppText variant="bodyStrong" tone="accent" style={styles.flex}>
         {label}

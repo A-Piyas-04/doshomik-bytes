@@ -14,13 +14,13 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Tap } from '@/ui/Tap';
 import { AreaName } from './rows';
 import { Sheet } from '@/ui/Raised';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { useArea } from '@/theme/area';
 import { SmoothHeight } from '@/ui/Reveal';
 
 /**
- * A free course on another site: what it is and where it runs (the head washed in its area's
- * colour, as our courses' are), a button to open it, and "I finished this course" on a sheet for
+ * A free course on another site: what it is and where it runs (the head capped in its area's
+ * colour, as our course rows are), a button to open it, and "I finished this course" on a sheet for
  * when you're done (it pays XP once; undoing keeps the XP).
  */
 export function OutsideCourse({ course }: { course: CourseDetail }) {
@@ -40,7 +40,7 @@ export function OutsideCourse({ course }: { course: CourseDetail }) {
       <ScreenHeader />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.intro}>
-          <Wash color={area.solid} until={1} />
+          <ColorCap color={area.solid} />
           <AreaName slug={course.field?.slug} variant="label" />
           <AppText variant="display" accessibilityRole="header">
             {course.title}
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   scroll: { paddingBottom: space.x5 },
-  // The area's colour washes down the head and fades into the page.
-  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, overflow: 'hidden' },
+  // A solid cap of the area's colour across the head's top; the padding clears it.
+  intro: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.sm, overflow: 'hidden' },
   site: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   description: { marginTop: space.xs },
   open: { alignSelf: 'flex-start', marginTop: space.md },

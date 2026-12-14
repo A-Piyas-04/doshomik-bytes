@@ -25,7 +25,7 @@ export const BLOCK = { side: 1.5, bottom: 4 } as const;
 
 /**
  * A coloured block on its ledge: `face` fills it, `edge` (a deeper shade of the face: practiceEdge,
- * bannerEdge, a wash's ledge from useWashBlock) draws the rim and the 4 dp ledge. Spread it into a
+ * bannerEdge, a colour block's edge from useColorBlock) draws the rim and the 4 dp ledge. Spread it into a
  * view's style; the view keeps its own radius and padding.
  */
 export function block(face: string, edge: string): ViewStyle {

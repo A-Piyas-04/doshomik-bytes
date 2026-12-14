@@ -4,7 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CardContent } from '@/api/types';
 import { useT } from '@/i18n';
-import { useWashBlock } from '@/theme/area';
+import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -40,7 +40,7 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const washBlock = useWashBlock();
+  const colorBlock = useColorBlock();
   const screen = useWindowDimensions();
   // The last open part stays drawn while the window shrinks away, so closing animates like opening.
   const [shownIndex, setShownIndex] = useState(index);
@@ -50,7 +50,7 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
   const part = current === null ? null : PARTS[current];
   if (!motion.mounted || !part || current === null) return null;
 
-  const { face, edge } = washBlock(area.solid);
+  const paint = colorBlock(area.solid);
   const height = Math.min(screen.height * HEIGHT, screen.height - insets.top - insets.bottom - space.xl * 2);
   const previous = current > 0 ? PARTS[current - 1]! : null;
   const next = current < PART_COUNT - 1 ? PARTS[current + 1]! : null;
@@ -65,14 +65,15 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
           accessibilityViewIsModal
           style={[styles.dialog, block(colors.surface, colors.edge), { height, width: Math.min(screen.width - space.md * 2, MAX_WIDTH) }, motion.card]}
         >
-          <View style={[styles.head, { backgroundColor: face, borderBottomColor: edge }]}>
+          <View style={[styles.head, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
             <View style={styles.headTop}>
-              <AppText variant="mono" weight="bold" style={{ color: area.ink }}>
+              <AppText variant="mono" weight="bold" style={{ color: paint.ink }}>
                 {`${partNumber(part.n)} / ${PART_COUNT}`}
               </AppText>
               <View style={styles.track} accessible={false}>
                 {PARTS.map((each, i) => (
-                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i <= current ? area.solid : edge, opacity: i < current ? 0.55 : 1 }]} />
+                  // Solid ticks: parts read in the deep shade, this one in ink, the rest on the surface.
+                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i < current ? paint.edge : i === current ? colors.text : colors.surface }]} />
                 ))}
               </View>
               <IconButton icon={X} label={t('common.close')} onPress={onClose} style={styles.close} />
@@ -80,7 +81,7 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
             <AppText variant="display" accessibilityRole="header">
               {t(part.title)}
             </AppText>
-            <AppText variant="body" tone="textSecondary">
+            <AppText variant="body" style={{ color: paint.soft }}>
               {t(part.guide)}
             </AppText>
           </View>

@@ -6,7 +6,6 @@ import { useT } from '@/i18n';
 import { hasBengali } from '@/lib/script';
 import { go } from '@/shell/nav';
 import { fontFamily } from '@/theme/fonts';
-import { useLedgeOf } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -71,7 +70,8 @@ export function QuizOption({ letter, label, state, onPress }: { letter: string; 
   const look = {
     idle: { edge: colors.border, face: colors.surface, box: colors.elevated, mark: colors.textSecondary },
     picked: { edge: colors.accent, face: colors.surface, box: colors.accentWash, mark: colors.accent },
-    correct: { edge: colors.accent, face: colors.accentWash, box: colors.accent, mark: colors.onAccent },
+    // A solid white face on the solid teal rim, never a see-through wash (owner, 14 Dec 2026).
+    correct: { edge: colors.accent, face: colors.surface, box: colors.accent, mark: colors.onAccent },
     wrong: { edge: colors.danger, face: colors.surface, box: colors.danger, mark: colors.onAccent },
     dimmed: { edge: colors.divider, face: colors.surface, box: colors.elevated, mark: colors.textTertiary },
   }[state];
@@ -147,7 +147,7 @@ export function ShortAnswer({
       <AppText variant="label" weight="semibold" tone="textSecondary">
         {t('practice.yourAnswer')}
       </AppText>
-      <Raised edge={edge} face={result?.correct ? colors.accentWash : colors.surface}>
+      <Raised edge={edge} face={colors.surface}>
         <TextInput
           ref={ref}
           value={value}
@@ -176,23 +176,22 @@ export function ShortAnswer({
 }
 
 /**
- * The verdict, right under the question it answers: a teal wash when right, a plain surface when
- * not (no red block; the wrong option already says so), raised on a ledge like the options above it
- * (a deeper teal under the wash, the grey edge under the surface). Then the correct answer on its own line,
+ * The verdict, right under the question it answers: a white surface on a solid teal rim and ledge
+ * when right, on the grey edge when not (no red block; the wrong option already says so), raised
+ * like the options above it. No see-through wash (owner, 14 Dec 2026). Then the correct answer on its own line,
  * "Why this is correct" in reading size, and a way back to the concept. It rises into place; the
  * screen scrolls to it.
  */
 export function AnswerFeedback({ result, topic }: { result: AnswerResult; topic: TopicRef | null }) {
   const t = useT();
   const colors = useColors();
-  const ledgeOf = useLedgeOf();
   return (
     <Animated.View
       entering={FadeInDown.duration(220)}
       accessibilityLiveRegion="polite"
       style={[
         styles.feedback,
-        result.correct ? { backgroundColor: colors.accentWash, borderColor: ledgeOf(colors.accent) } : { backgroundColor: colors.surface, borderColor: colors.edge },
+        { backgroundColor: colors.surface, borderColor: result.correct ? colors.accent : colors.edge },
       ]}
     >
       <View style={styles.verdict}>

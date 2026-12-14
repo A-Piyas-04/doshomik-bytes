@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { tick } from '@/lib/haptics';
-import { useArea, useWashBlock } from '@/theme/area';
+import { useArea, useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -255,7 +255,7 @@ function Gap() {
 
 function DomainTile({ slug, name, count, onPress }: { slug: string; name: string; count: number; onPress: () => void }) {
   const area = useArea(slug);
-  const { face, edge } = useWashBlock()(area.solid);
+  const { face, edge } = useColorBlock()(area.solid);
   const t = useRxT();
   return (
     <RaisedTap onPress={onPress} face={face} edge={edge} style={styles.tile} accessibilityLabel={name}>
@@ -346,7 +346,7 @@ function DomainOption({ slug, name, count, selected, onPress }: { slug: Domain; 
   const t = useRxT();
   const colors = useColors();
   const area = useArea(slug);
-  const { face, edge } = useWashBlock()(area.solid);
+  const { face, edge } = useColorBlock()(area.solid);
   return (
     <RaisedTap
       onPress={onPress}

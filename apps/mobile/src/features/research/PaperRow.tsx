@@ -10,7 +10,7 @@ import { Tag } from '@/ui/Bits';
 import { IconButton } from '@/ui/IconButton';
 import { BookmarkSimple, Fire, Sparkle } from '@/ui/icons';
 import { EDGE } from '@/ui/Raised';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { Tap } from '@/ui/Tap';
 import { areaIcon, fieldName } from '../fields';
@@ -21,7 +21,7 @@ interface PaperRowProps {
   onOpen: (id: string) => void;
   onToggleSave?: (id: string, save: boolean) => void;
   /**
-   * `card` (lists: a raised sheet of its own, washed in the area's colour) or `row` (inside a
+   * `card` (lists: a raised sheet of its own, capped in the area's colour) or `row` (inside a
    * timeline or a group that is already a surface: no card around it).
    */
   variant?: 'card' | 'row';
@@ -43,7 +43,7 @@ interface PaperRowProps {
 
 /**
  * A paper in a list. As a card it is a raised sheet like a course on Learn: the 1.5 dp edge and
- * 3 dp ledge lift it off the page, the area's colour washes across its top and fades to white, and
+ * 3 dp ledge lift it off the page, a solid cap of the area's colour runs across its top, and
  * it presses in under the finger (owner, 5 Dec 2026: one depth language everywhere). The area
  * badge carries the area's colour, the title is serif (research reads as "paper"), then the
  * question the paper asks, the authors, and a footer with the reading dots and the numbers. One
@@ -74,7 +74,7 @@ export const PaperRow = memo(function PaperRow({ paper, onOpen, onToggleSave, va
         width ? { width, marginHorizontal: 0 } : null,
       ]}
     >
-      {card ? <Wash color={area.solid} /> : null}
+      {card ? <ColorCap color={area.solid} /> : null}
       <Tap
         feedback={card ? 'none' : 'fill'}
         onPress={() => onOpen(paper.id)}

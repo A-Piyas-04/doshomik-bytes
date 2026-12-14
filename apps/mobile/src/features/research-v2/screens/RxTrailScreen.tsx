@@ -15,7 +15,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { toast } from '@/ui/Toast';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { DifficultyTag, DomainTag, headlineOf, StatusTag, trailTitle } from '../components';
 import { useRxCatalog, useRxTrails } from '../data';
 import type { RxTrail, RxTrailStep } from '../model';
@@ -70,7 +70,7 @@ function TrailBody({ trail }: { trail: RxTrail }) {
       <ScreenHeader title={t(evolution ? 'rx.kind.evolution' : 'rx.kind.learning')} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.head}>
-          <Wash color={evolution ? colors.highlight : area.solid} until={1} />
+          <ColorCap color={evolution ? colors.highlight : area.solid} />
           <View style={styles.tags}>
             <Tag label={t(evolution ? 'rx.kind.evolution' : 'rx.kind.learning')} tone={evolution ? 'highlight' : 'accent'} icon={evolution ? Spiral : Path} />
             <DomainTag slug={String(trail.domain)} name={null} />

@@ -9,7 +9,7 @@ import type { Post, Topic } from '@/api/types';
 import { countKey, useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
-import { useArea, useWashBlock } from '@/theme/area';
+import { useArea, useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -18,7 +18,7 @@ import { ArrowRight, MapTrifold, MagnifyingGlass, Target, type IconComponent } f
 import { block, EDGE, RaisedTap } from '@/ui/Raised';
 import { GridSkeleton } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { ALL, AreaGlyph, FieldChips, fieldName } from '../fields';
 import { PaperRow } from '../research/PaperRow';
 import { ExploreHead, pickForDay, RAIL_GAP, RailSkeleton, SectionError } from './parts';
@@ -164,17 +164,17 @@ function GridGap() {
  * A chosen area, in its colour: "Learning area", its name and what it is, how much there is to
  * learn ("14 concepts · 6 courses"), and the two ways in, as raised buttons: its roadmap, and
  * practice on it. The area's glyph sits large and faint in the corner, as its mark. The block is
- * the area's wash on a ledge of the same colour, deeper.
+ * the area's solid colour block on a ledge of its deep shade.
  */
 function AreaSpotlight({ slug }: { slug: string }) {
   const t = useT();
   const lang = useLang();
-  const washBlock = useWashBlock();
+  const colorBlock = useColorBlock();
   const fields = useFields();
   const topics = useTopics(slug);
   const courses = useCourses(slug);
   const area = useArea(slug);
-  const paint = washBlock(area.solid);
+  const paint = colorBlock(area.solid);
   const info = fields.data?.find((f) => f.slug === slug);
   if (!info) return null;
   const conceptCount = topics.data?.length;
@@ -185,15 +185,15 @@ function AreaSpotlight({ slug }: { slug: string }) {
   ].filter(Boolean);
   return (
     <View style={[styles.spotlight, block(paint.face, paint.edge)]}>
-      <AreaGlyph slug={slug} size={120} weight="fill" color={area.solid} style={styles.spotGlyph} />
-      <AppText variant="label" weight="semibold" style={{ color: area.ink }}>
+      <AreaGlyph slug={slug} size={120} weight="fill" color={paint.back} style={styles.spotGlyph} />
+      <AppText variant="label" weight="semibold" style={{ color: paint.ink }}>
         {t('explore.learningArea')}
       </AppText>
       <AppText variant="display" accessibilityRole="header">
         {fieldName(info, lang)}
       </AppText>
       {info.description ? (
-        <AppText variant="body" tone="textSecondary" numberOfLines={3} style={styles.spotText}>
+        <AppText variant="body" numberOfLines={3} style={[styles.spotText, { color: paint.soft }]}>
           {info.description}
         </AppText>
       ) : null}
@@ -224,8 +224,8 @@ function SpotAction({ icon: Icon, label, ink, onPress }: { icon: IconComponent; 
 /**
  * Concepts to explore: eight concepts on raised cards, a different eight each day (in the chosen
  * area, or across all). A card is the concept's area, its name, what it is, and where a tap goes:
- * "Practise it" when it has questions, else "Open concept". Its area's colour washes across its
- * top, as on Learn's concept sheets.
+ * "Practise it" when it has questions, else "Open concept". A solid cap of its area's colour runs
+ * across its top, as on Learn's concept sheets.
  */
 function ConceptRail({ field }: { field?: string }) {
   const t = useT();
@@ -259,7 +259,7 @@ const ConceptCard = memo(function ConceptCard({ topic, practisable }: { topic: T
   const area = useArea(topic.field?.slug);
   return (
     <RaisedTap onPress={() => go.topic(topic.slug)} style={styles.concept} accessibilityLabel={`${topic.name}. ${topic.summary ?? ''}`}>
-      {topic.field ? <Wash color={area.solid} /> : null}
+      {topic.field ? <ColorCap color={area.solid} /> : null}
       {topic.field ? (
         <View style={styles.conceptArea}>
           <AreaGlyph slug={topic.field.slug} size={16} weight="duotone" color={area.ink} />
@@ -316,8 +316,10 @@ const styles = StyleSheet.create({
   chips: { flexGrow: 0, paddingTop: space.xxs, paddingBottom: space.md },
   gridContent: { paddingBottom: space.x4 },
   spotlight: { marginHorizontal: layout.screenPadding, marginTop: space.lg, borderRadius: radius.lg, padding: space.lg, gap: space.xs, overflow: 'hidden', minHeight: 168 },
-  spotGlyph: { position: 'absolute', right: -18, bottom: -22, opacity: 0.28 },
-  spotText: { maxWidth: '82%' },
+  // Solid, in the colour's full strength (light) or deep shade (dark): no see-through ornament.
+  spotGlyph: { position: 'absolute', right: -18, bottom: -22 },
+  // Clear of the solid glyph in the corner.
+  spotText: { maxWidth: '72%' },
   spotActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
   spotAction: { flexDirection: 'row', alignItems: 'center', gap: space.xs + space.xxs, minHeight: 44, paddingHorizontal: space.md },
   rail: { paddingHorizontal: layout.screenPadding, gap: RAIL_GAP, paddingBottom: space.xxs },

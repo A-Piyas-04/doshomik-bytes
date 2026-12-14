@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { useLang } from '@/i18n';
-import { useArea, useWashBlock } from '@/theme/area';
+import { useArea, useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -13,7 +13,7 @@ import { BookmarkSimple, Check, CheckCircle, Flame, Path, Plant, Plus, Spiral, T
 import { EDGE, RaisedTap } from '@/ui/Raised';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { areaIcon, fieldName, shortFieldName } from '../fields';
 import { useRxActions } from './data';
 import type { Difficulty, RxPaper, RxTrail } from './model';
@@ -99,7 +99,7 @@ export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 
         style,
       ]}
     >
-      <Wash color={area.solid} />
+      <ColorCap color={area.solid} />
       <Tap
         feedback="none"
         onPress={() => onOpen(paper.key)}
@@ -182,8 +182,8 @@ export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (i
   const lang = useLang();
   const colors = useColors();
   const area = useArea(String(trail.domain));
-  const washBlock = useWashBlock();
-  const { face, edge } = washBlock(trail.kind === 'evolution' ? colors.highlight : area.solid);
+  const colorBlock = useColorBlock();
+  const { face, edge } = colorBlock(trail.kind === 'evolution' ? colors.highlight : area.solid);
   const title = trailTitle(trail, lang, t);
   const years = trail.kind === 'evolution' ? trail.steps.map((s) => s.year ?? s.item?.year).filter(Boolean) : [];
 

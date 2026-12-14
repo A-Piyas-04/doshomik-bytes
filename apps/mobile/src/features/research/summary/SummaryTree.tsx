@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useReducedMotion, type Sha
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { CardContent } from '@/api/types';
 import { useT } from '@/i18n';
-import { useWashBlock } from '@/theme/area';
+import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { radius, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -211,9 +211,13 @@ interface LeafProps {
 function Leaf({ part, index, card, area, side, left, width, grown, scroll, reduced, onOpen }: LeafProps) {
   const t = useT();
   const colors = useColors();
-  const washBlock = useWashBlock();
+  const colorBlock = useColorBlock();
   const filled = partHasContent(card, part);
-  const { face, edge } = filled ? washBlock(area.solid) : { face: colors.surface, edge: colors.edge };
+  // A written part is a solid block in the area's colour; an unwritten one a plain white card.
+  const paint = filled ? colorBlock(area.solid) : null;
+  const face = paint?.face ?? colors.surface;
+  const edge = paint?.edge ?? colors.edge;
+  const soft = paint?.soft ?? colors.textSecondary;
   const counts = partCounts(card, part);
   const centre = rowCentre(index);
   const { y, viewportH, originY } = scroll;
@@ -248,17 +252,17 @@ function Leaf({ part, index, card, area, side, left, width, grown, scroll, reduc
           style={styles.leaf}
         >
           <View style={styles.leafTop}>
-            <AppText variant="mono" style={[styles.numeral, { color: filled ? area.ink : colors.textTertiary }]}>
+            <AppText variant="mono" style={[styles.numeral, { color: paint?.ink ?? colors.textTertiary }]}>
               {partNumber(part.n)}
             </AppText>
-            <AppText variant="mono" tone="textTertiary">
+            <AppText variant="mono" style={{ color: paint?.soft ?? colors.textTertiary }}>
               {`/ ${PART_COUNT}`}
             </AppText>
           </View>
           <AppText variant="lead" numberOfLines={3} style={styles.title}>
             {t(part.title)}
           </AppText>
-          <AppText variant="caption" tone="textSecondary" numberOfLines={1}>
+          <AppText variant="caption" numberOfLines={1} style={{ color: soft }}>
             {filled ? meta : t('part.notWrittenShort')}
           </AppText>
         </RaisedTap>

@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CardContent, PaperSummarySection } from '@/api/types';
 import { useT } from '@/i18n';
-import { useWashBlock } from '@/theme/area';
+import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { radius, space, type AreaColor } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -16,14 +16,13 @@ import { figuresFor, partHasContent, partNumber, sentencesOf, splitHead, type Su
 // bold head. The same body serves the part's window and the View all page.
 // docs/frontend-implementation-notes.md §20.
 
-/** The one coloured block of a part: its headline sentence on the area's wash. */
+/** The one coloured block of a part: its headline sentence on the area's solid colour. */
 function Headline({ label, text, area }: { label?: string; text: string; area: AreaColor }) {
-  const washBlock = useWashBlock();
-  const { face, edge } = washBlock(area.solid);
+  const paint = useColorBlock()(area.solid);
   return (
-    <View style={[styles.headline, block(face, edge)]}>
+    <View style={[styles.headline, block(paint.face, paint.edge)]}>
       {label ? (
-        <AppText variant="meta" style={{ color: area.ink }}>
+        <AppText variant="meta" style={{ color: paint.ink }}>
           {label}
         </AppText>
       ) : null}

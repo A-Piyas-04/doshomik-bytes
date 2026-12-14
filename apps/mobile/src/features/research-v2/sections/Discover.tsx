@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useInterests } from '@/api/research';
 import { useLang } from '@/i18n';
 import { tick } from '@/lib/haptics';
-import { useArea, useWashBlock } from '@/theme/area';
+import { useArea, useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -160,7 +160,7 @@ function Hero({ paper, reason }: { paper: RxPaper; reason: string | null }) {
   const lang = useLang();
   const colors = useColors();
   const area = useArea(paper.domain);
-  const { face, edge } = useWashBlock()(area.solid);
+  const { face, edge } = useColorBlock()(area.solid);
   return (
     <View style={styles.heroWrap}>
       <RaisedTap onPress={() => rxGo.paper(paper.key)} face={face} edge={edge} style={styles.hero} accessibilityLabel={headlineOf(paper, lang)}>

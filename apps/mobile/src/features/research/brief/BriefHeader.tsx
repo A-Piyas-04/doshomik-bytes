@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { LearnFirst, PaperDetail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
+import type { ColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -24,15 +25,13 @@ import { AreaGlyph, fieldName } from '../../fields';
 export function BriefHero({
   paper,
   areaInk,
-  face,
-  edge,
+  paint,
   learnFirst,
   onLearnFirst,
 }: {
   paper: PaperDetail;
   areaInk: string;
-  face: string;
-  edge: string;
+  paint: ColorBlock;
   learnFirst: LearnFirst | undefined;
   onLearnFirst: () => void;
 }) {
@@ -42,7 +41,7 @@ export function BriefHero({
   const lf = learnFirst && learnFirst.total > 0 ? learnFirst : null;
 
   return (
-    <View style={[styles.hero, { backgroundColor: face, borderBottomColor: edge }]}>
+    <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
       <View style={styles.metaLine}>
         <View style={[styles.areaPill, { borderColor: areaInk, backgroundColor: colors.surface }]}>
           <AreaGlyph slug={paper.field.slug} size={13} weight="fill" color={areaInk} />
@@ -50,7 +49,7 @@ export function BriefHero({
             {fieldName(paper.field, lang)}
           </AppText>
         </View>
-        <AppText variant="micro" weight="bold" tone="textSecondary" style={styles.venue}>
+        <AppText variant="micro" weight="bold" style={[styles.venue, { color: paint.soft }]}>
           {String(paper.venue ?? paper.year ?? '')}
         </AppText>
         {paper.is_new ? <Tag label={t('common.new')} tone="highlight" /> : paper.is_trending ? <Tag label={t('common.trending')} tone="highlight" /> : null}

@@ -23,7 +23,7 @@ import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { go } from '@/shell/nav';
 import { AreaGlyph, fieldName } from '../fields';
-import { useArea, useWashBlock } from '@/theme/area';
+import { useArea, useColorBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { StatusBar } from 'expo-status-bar';
 import { BriefHero, BriefTabs } from './brief/BriefHeader';
@@ -65,9 +65,9 @@ export function PaperScreen({ id }: { id: string }) {
   const paper = usePaperDetail(id);
   const learnFirst = useLearnFirst(id);
   const area = useArea(paper.data?.field.slug);
-  const washBlock = useWashBlock();
+  const colorBlock = useColorBlock();
   const { scheme } = useTheme();
-  const { face: heroBg, edge: heroEdge } = washBlock(area.solid);
+  const hero = colorBlock(area.solid);
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
   const brief = paperBrief(id);
@@ -156,7 +156,7 @@ export function PaperScreen({ id }: { id: string }) {
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ScreenHeader
-        tint={{ bg: heroBg, fg: colors.text }}
+        tint={{ bg: hero.face, fg: colors.text }}
         title={titleInHeader ? data.title : ''}
         right={
           <>
@@ -184,14 +184,13 @@ export function PaperScreen({ id }: { id: string }) {
           <BriefHero
             paper={data}
             areaInk={area.ink}
-            face={heroBg}
-            edge={heroEdge}
+            paint={hero}
             learnFirst={learnFirst.data}
             onLearnFirst={() => go.learnFirst(id)}
           />
         ) : (
         <View>
-        <View style={[styles.hero, { backgroundColor: heroBg, borderBottomColor: heroEdge }]}>
+        <View style={[styles.hero, { backgroundColor: hero.face, borderBottomColor: hero.edge }]}>
           <View style={styles.metaLine}>
             <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
               <AreaGlyph slug={data.field.slug} size={13} weight="fill" color={area.ink} />
@@ -199,7 +198,7 @@ export function PaperScreen({ id }: { id: string }) {
                 {fieldName(data.field, lang)}
               </AppText>
             </View>
-            <AppText variant="meta" tone="textSecondary">
+            <AppText variant="meta" style={{ color: hero.soft }}>
               {String(data.venue ?? data.year ?? '')}
             </AppText>
             {data.is_new ? <Tag label={t('common.new')} tone="highlight" /> : data.is_trending ? <Tag label={t('common.trending')} tone="highlight" /> : null}
@@ -210,14 +209,14 @@ export function PaperScreen({ id }: { id: string }) {
           {data.authors ? (
             <Tap feedback="none" onPress={() => setShowAllAuthors((v) => !v)} accessibilityState={{ expanded: showAllAuthors }}>
               <SmoothHeight>
-                <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} tone="textSecondary">
+                <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} style={{ color: hero.soft }}>
                   {data.authors}
                 </AppText>
               </SmoothHeight>
             </Tap>
           ) : null}
           {metrics.length ? (
-            <AppText variant="caption" tone="textTertiary">
+            <AppText variant="caption" style={{ color: hero.soft }}>
               {metrics.join(' · ')}
             </AppText>
           ) : null}
@@ -225,7 +224,7 @@ export function PaperScreen({ id }: { id: string }) {
             {links.map((link, index) => (
               <Tap key={link.label} onPress={() => void openExternal(link.url)} style={styles.link} accessibilityRole="link" accessibilityHint={t('common.opensOutside')}>
                 {index > 0 ? (
-                  <AppText variant="label" tone="textTertiary">
+                  <AppText variant="label" style={{ color: hero.soft }}>
                     {'·  '}
                   </AppText>
                 ) : null}

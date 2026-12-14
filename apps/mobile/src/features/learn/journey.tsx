@@ -2,7 +2,7 @@ import { memo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CourseDetail, LearnItem, Ref } from '@/api/types';
 import { useLang, useT } from '@/i18n';
-import { useArea } from '@/theme/area';
+import { useArea, type ColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -155,8 +155,8 @@ export function chaptersOf(course: Pick<CourseDetail, 'chapters' | 'items'>): { 
 
 /**
  * The head of a course or concept page, laid out like the paper page's (owner, 14 Dec 2026): one
- * solid block in the area's wash (`face`), flush with the header tinted the same, standing on a
- * 4 dp ledge of its colour (`edge`). The area tag (glyph and name, as on a paper), the title in the
+ * solid block in the area's colour (`paint.face`), flush with the header tinted the same, standing
+ * on a 4 dp ledge of its deep shade (`paint.edge`). The area tag (glyph and name, as on a paper), the title in the
  * sans headline, the description at two lines (tap for the rest), then `children` (the course's
  * progress tile).
  */
@@ -164,15 +164,13 @@ export function JourneyHero({
   field,
   title,
   description,
-  face,
-  edge,
+  paint,
   children,
 }: {
   field: Ref | null;
   title: string;
   description: string | null;
-  face: string;
-  edge: string;
+  paint: ColorBlock;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -181,7 +179,7 @@ export function JourneyHero({
   const area = useArea(field?.slug);
   const [expanded, setExpanded] = useState(false);
   return (
-    <View style={[styles.hero, { backgroundColor: face, borderBottomColor: edge }]}>
+    <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
       {field ? (
         <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
           <AreaGlyph slug={field.slug} size={13} weight="fill" color={area.ink} />
@@ -196,7 +194,7 @@ export function JourneyHero({
       {description ? (
         <Tap feedback="none" onPress={() => setExpanded((value) => !value)} accessibilityState={{ expanded }} accessibilityHint={t('common.more')}>
           <SmoothHeight>
-            <AppText variant="body" tone="textSecondary" numberOfLines={expanded ? undefined : 2}>
+            <AppText variant="body" numberOfLines={expanded ? undefined : 2} style={{ color: paint.soft }}>
               {description}
             </AppText>
           </SmoothHeight>
@@ -211,14 +209,13 @@ export function JourneyHero({
  * A chapter's band: "CHAPTER 2" over the concept's name. Its check means the chapter is finished:
  * every step done and its quiz, if any, passed.
  */
-export function ChapterBand({ chapter, face, edge, complete }: { chapter: Chapter; face: string; edge: string; complete: boolean }) {
+export function ChapterBand({ chapter, paint, complete }: { chapter: Chapter; paint: ColorBlock; complete: boolean }) {
   const t = useT();
   return (
     <CardBand
       kicker={t('learn.chapterN', { n: chapter.n })}
       title={chapter.name}
-      face={face}
-      edge={edge}
+      paint={paint}
       complete={complete}
       accessibilityLabel={t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}
     />
@@ -227,24 +224,20 @@ export function ChapterBand({ chapter, face, edge, complete }: { chapter: Chapte
 
 /**
  * A concept's lesson on its card's rail, where there is no progress to show: the marker is the
- * lesson's number in the area's colour on its wash (the order is the point: watch, work it through,
+ * lesson's number in the area's ink on its solid face (the order is the point: watch, work it through,
  * try it), the title, the kind and length, and a chevron. Opens the lesson on its own.
  */
 export const LessonStop = memo(function LessonStop({
   item,
   n,
-  face,
-  edge,
-  ink,
+  paint,
   above,
   below,
   onPress,
 }: {
   item: Pick<LearnItem, 'title' | 'kind' | 'duration_seconds'>;
   n: number;
-  face: string;
-  edge: string;
-  ink: string;
+  paint: ColorBlock;
   above: Segment;
   below: Segment;
   onPress: () => void;
@@ -254,8 +247,8 @@ export const LessonStop = memo(function LessonStop({
   return (
     <Tap feedback="fill" onPress={onPress} accessibilityLabel={`${n}. ${item.title}`} style={styles.step}>
       <Rail above={above} below={below}>
-        <View style={[styles.marker, { backgroundColor: face, borderColor: edge }]}>
-          <AppText variant="micro" weight="bold" style={{ color: ink }}>
+        <View style={[styles.marker, { backgroundColor: paint.face, borderColor: paint.edge }]}>
+          <AppText variant="micro" weight="bold" style={{ color: paint.ink }}>
             {n}
           </AppText>
         </View>

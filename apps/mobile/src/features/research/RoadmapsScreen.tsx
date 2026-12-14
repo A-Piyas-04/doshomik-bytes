@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFields, useInterests, useRoadmap } from '@/api/research';
 import { useLang, useT } from '@/i18n';
 import { useColors } from '@/theme/theme';
-import { useArea, useAreaPalette, useWashBlock } from '@/theme/area';
+import { useArea, useAreaPalette, useColorBlock } from '@/theme/area';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { CardBand, LayerCard } from '@/ui/LayerCard';
@@ -57,10 +57,10 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
 export function RoadmapBody({ field }: { field: string | undefined }) {
   const t = useT();
   const colors = useColors();
-  const washBlock = useWashBlock();
+  const colorBlock = useColorBlock();
   const roadmap = useRoadmap(field);
   const area = useArea(field);
-  const { face, edge } = washBlock(area.solid);
+  const paint = colorBlock(area.solid);
   const steps = roadmap.data?.steps ?? [];
   const progress = pathProgress(steps);
 
@@ -71,10 +71,10 @@ export function RoadmapBody({ field }: { field: string | undefined }) {
       {roadmap.data && !steps.length ? <EmptyState icon={MapTrifold} message={t('roadmap.empty')} /> : null}
       {steps.length ? (
         <View style={styles.card}>
-          <LayerCard edge={edge}>
-            <CardBand face={face} edge={edge}>
+          <LayerCard paint={paint}>
+            <CardBand paint={paint}>
               <View style={styles.progress} accessible accessibilityLabel={t('roadmap.progress', { read: progress.read, total: progress.total })}>
-                <ProgressBar value={progress.read / Math.max(1, progress.total)} color={area.solid} track={colors.surface} height={8} style={styles.bar} />
+                <ProgressBar value={progress.read / Math.max(1, progress.total)} color={paint.edge} track={colors.surface} height={8} style={styles.bar} />
                 <AppText variant="label" weight="bold">
                   {t('roadmap.progress', { read: progress.read, total: progress.total })}
                 </AppText>

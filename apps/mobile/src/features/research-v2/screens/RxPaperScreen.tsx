@@ -19,7 +19,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { pickCard } from '../../research/paper-text';
 import { SummaryTab } from '../../research/PaperSections';
 import { DifficultyTag, DomainTag, FollowChip, headlineOf, RxPaperCard, Shelf, StatusTag, TrailCard, useTopicNames } from '../components';
@@ -126,7 +126,7 @@ function PaperBody({ paper, catalog }: { paper: RxPaper; catalog: ReturnType<typ
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.head}>
-          <Wash color={area.solid} until={1} />
+          <ColorCap color={area.solid} />
           <View style={styles.tags}>
             <DomainTag slug={paper.domain} name={paper.domainName} />
             <DifficultyTag difficulty={paper.difficulty} />

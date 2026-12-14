@@ -14,7 +14,7 @@ import { AreaGlyph } from '../fields';
 
 /**
  * A post in a grid (Explore, profiles). Images and reel posters fill the tile. A text post is set
- * as black type on a soft wash of its area's colour (light grey when it has no topic), so a grid of
+ * as black type on a solid tile of its area's colour (light grey when it has no topic), so a grid of
  * ideas is as bright as a grid of photos. Big tiles (the Explore mosaic) get bigger type.
  */
 export const PostTile = memo(function PostTile({ post, size, height = size }: { post: Post; size: number; height?: number }) {

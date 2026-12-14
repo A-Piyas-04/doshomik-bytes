@@ -14,7 +14,7 @@ import { ArrowUpRight, CaretRight, Check } from '@/ui/icons';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
-import { Wash } from '@/ui/Wash';
+import { ColorCap } from '@/ui/ColorCap';
 import { AreaGlyph, fieldName } from '../fields';
 import { ExamStatus, passRule, useExamFacts } from './exam';
 import { KindCounts, kindIcon, useKindLine } from './kinds';
@@ -100,8 +100,8 @@ export function CourseProgress({ reached, total, completed, onBanner }: { reache
 }
 
 /**
- * A course, as its own raised sheet: the area's colour washes across its top and fades into the
- * white, and the 3 dp ledge lifts it off the page, so one course never runs into the next (owner,
+ * A course, as its own raised sheet: a solid cap of the area's colour runs across its top
+ * (ColorCap), and the 3 dp ledge lifts it off the page, so one course never runs into the next (owner,
  * 5 Dec 2026). The title is serif (courses read as editorial content, like papers), with its area
  * mark and name. Ours: the lesson count and what it can pay, then how far you got. Outside: the
  * site it runs on and its XP for finishing. A finished course says so in teal.
@@ -120,7 +120,7 @@ export const CourseRow = memo(function CourseRow({ course }: { course: Course })
 
   return (
     <RaisedTap onPress={() => go.course(course.id)} style={styles.sheet} accessibilityLabel={course.title}>
-      <Wash color={area.solid} />
+      <ColorCap color={area.solid} />
       <AreaMark slug={course.field?.slug} />
       <View style={styles.text}>
         <AppText variant="paperRow" numberOfLines={2}>
@@ -167,7 +167,7 @@ export interface Concept {
 }
 
 /**
- * A concept: the same sheet and anatomy as a course (area wash, mark, name, area) so Courses and
+ * A concept: the same sheet and anatomy as a course (colour cap, mark, name, area) so Courses and
  * Concepts read as one family, but a plain sans name and glyph counts instead of progress. Opens
  * the topic.
  */
@@ -176,7 +176,7 @@ export const ConceptRow = memo(function ConceptRow({ concept }: { concept: Conce
   const area = useArea(concept.field);
   return (
     <RaisedTap onPress={() => go.topic(concept.slug!)} style={styles.sheet} accessibilityLabel={concept.name}>
-      <Wash color={area.solid} />
+      <ColorCap color={area.solid} />
       <AreaMark slug={concept.field} />
       <View style={styles.text}>
         <AppText variant="bodyStrong" numberOfLines={2}>
@@ -268,7 +268,7 @@ export const ExamRow = memo(function ExamRow({ quiz }: { quiz: Quiz }) {
 
 const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.lg },
-  // A course or concept sheet: inset from the screen edge, the wash clipped to its corners.
+  // A course or concept sheet: inset from the screen edge, the colour cap clipped to its corners.
   sheet: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.md, paddingRight: space.lg, paddingVertical: space.lg, overflow: 'hidden' },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 60 },
   mark: { width: MARK, alignItems: 'center' },

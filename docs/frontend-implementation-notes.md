@@ -1082,3 +1082,41 @@ Reduce motion turns every one of these into a plain switch.
 **Fix:** `apps/mobile/metro.config.js` (new) resolves every request for `three` straight to `build/three.module.js`. That leaves one copy of three and no Node-only call. A dev Android export was checked: `three.module.js` and `three.core.js` are in the bundle, and the CJS shim is not.
 
 **Follow-up:** drop the redirect once React Three Fiber's native build imports three as ESM. Check this when upgrading `@react-three/fiber`.
+
+## 37. Solid colour blocks everywhere: no washes, no see-through fills (14 Dec 2026)
+
+**Owner, on the course page's chapter cards:** the area-coloured 3D boxes read as glassmorphism with accent borders: "the semi-solid outer dark green and then low opacity green". The paper brief's pure yellow cards are right. The owner wants a solid colour, especially in the band behind a card's title, everywhere the pattern appears (courses, concepts, roadmaps, research, in every area colour).
+
+**Cause:** one helper drew the pattern everywhere. `useWashBlock` gave a 24% mix of the area colour for the face and a 55% mix for the rim, ledge and back layer, so the face was a pale tint and the rim a muted mid-tone. Separately, `ui/Wash.tsx` laid a 13–20% opacity gradient, fading to nothing, over course, concept, paper and summary cards.
+
+**Now (light / dark):**
+
+| Part | Light | Dark |
+|---|---|---|
+| `face`: bands, heroes, headline blocks, text-post tiles | colour at 55% on white (ink on it ≥ 7.6:1) | colour at 40% on the surface, a deep solid tone (white text ≥ 7:1) |
+| `edge`: rim and ledge | deep shade: 60% colour, 40% ink | the full colour, bright on black, like the brief's yellow rim |
+| `back`: a layered card's offset layer | the full colour, with the rim around it, as the brief's back layer | colour at 60% on black |
+| `ink`: coloured words on the face (kicker, part number, "Learning area") | 40% colour, 60% ink (≥ 4.7:1) | colour at 50% on white (≥ 5.5:1) |
+| `soft`: secondary text on the face, in place of textSecondary/textTertiary (which drop below 4.5:1 on the stronger fills) | ≥ 5:1 | ≥ 5.2:1 |
+| `emboss`: the hard shadow under a band's display title | white, as the brief's | black |
+
+All values were checked for the five areas, the two extra colours, the neutral grey and the practice yellow.
+
+- **`theme/area.ts`:** `useWashBlock` is replaced by `useColorBlock`, which returns `{ face, edge, back, ink, soft, emboss }`. `useWash` (unused) and `useLedgeOf` are removed. `useTextPostPaint` uses the new face and ink.
+- **`ui/LayerCard.tsx`:** `LayerCard` and `CardBand` take `paint` (a `ColorBlock`). The back layer is the full colour with a rim, built like the brief's `Slab`. The kicker ("CHAPTER 2") is in `soft`, and the title emboss is white in light.
+- **Callers:**
+  - the course page: hero, chapter cards, and the exam card in the practice yellow's block;
+  - the concept page: hero, Lessons card, lesson-number markers in `ink`, and Concept exams;
+  - the roadmap card: its progress bar now fills in `edge`;
+  - the paper page: the hero and `BriefHero`, with venue, authors and metrics in `soft`;
+  - Explore's area spotlight: the corner glyph is now solid, with no opacity, and the description is narrowed to 72% to clear it;
+  - the summary's part dialog head: ticks are solid (done `edge`, current ink, the rest the surface) instead of a 0.55 opacity;
+  - the summary's headline block and tree leaves;
+  - feed text posts and grid tiles.
+- **`ui/Wash.tsx` is replaced by `ui/ColorCap.tsx`:** a solid 6 dp cap of the area's full colour across the top of course and concept rows, paper cards, Explore's concept cards, the exam's source link, the outside-course head, and the summary's part heads. Card text stays on white, so no text tones changed there.
+- **Quiz:** the correct option, the short answer and the "Correct" verdict no longer sit on `accentWash`, which is a 16% rgba in dark. They are a white face on the solid teal rim.
+
+**Not changed:**
+- `accentWash`, `highlightWash` and area `tint` on small things: chips and tags (`Bits.Tag`), selected rows in sheets, an unread notification row, search-match highlights. These are flat selection states, not 3D blocks.
+- The dark-theme rgba values of those tokens. A follow-up should make them opaque if the owner flags them.
+- Research V2 (`features/research-v2`, the mock prototype) only got the renames. Its text tones on faces were not re-checked.
