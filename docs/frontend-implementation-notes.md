@@ -1180,3 +1180,22 @@ Files:
 
 - **Checked:** headless Chrome at 390 px in dark, on the course page, concept page, paper (card and brief), Explore, Research, Home and Learn. Light was re-shot on the concept page and Research, and is unchanged. The roadmap card is the same `LayerCard` as the concept page's. The ring above it needs WebGL, which headless Chrome lacked, so it was not shot.
 - **Not changed:** scrims over video and pictures (reels, viewer, lesson player), the hologram's additive glow (light, not a fill), disabled-state opacity and the sheet grip.
+
+## 41. Dark cards are black, and one file holds every area colour (14 Dec 2026)
+
+**Owner, 14 Dec 2026, on §40's dark course and roadmap cards:** "Don't make it white… it just defeats the whole idea of dark mode. Keep the solidity, no transparency at the heading. But the thing you made white, you reverse that." White text on black should stand out, Twitter-style. The two brief papers (InstructGPT, student dropout) stay exactly as they are.
+
+**Then:** the layered card is reused on almost every page (chapters, exams, a concept's lessons, roadmaps), at any length. Put it in one reusable component, and put every colour in one file, light and dark, per area, so colours can be tried by changing that file alone.
+
+| What | Decision |
+|---|---|
+| Card body in dark | The page's surface, `#0F0F0F`, with the dark palette's white text (`#F7F9F9`, 18:1, brighter than X's `#E7E9EA`). The band, rim, ledge and back layer stay the same solid colours as in light |
+| White on a coloured head | The area pill (`HeroAreaPill`, `features/fields.tsx`), the course progress tile, Explore's two spotlight buttons, badges on Research's hero and trail cards, and the roadmap band's empty track take the page's theme. That makes them black with white words in dark. `PageScope` and `usePageColors` in `theme/theme.tsx` |
+| Unchosen domain option (filter sheet) | It was drawn white in dark. Now only a chosen option is a coloured face |
+| **One colour file** | `apps/mobile/src/theme/areaColors.ts`. For each of the five areas, the two extra cycle colours and the neutral grey, it holds a `light` and a `dark` look, each with the chip colours (`solid`, `on`, `tint`, `ink`) and the `block` (face, edge, back, ink, text, soft, emboss). It also holds `TONE_BLOCKS` (Practice's yellow for exam cards, XP's amber for evolution trails) and `LAYER_CARD` (the body colour per theme and the layer sizes). The area colours and the mix recipe left `tokens.ts` and `area.ts`. The block values are written out, so each can be changed by hand. Both themes hold the same block values today, the ones §37/§40 computed, so nothing on screen changed |
+| How code reads it | `useArea(slug)` gives the chips and `.block`. `useAreaBlock(slug)` and `useToneBlock('practice' \| 'highlight')` read the app's own scheme, so a block is right inside a scope. `useColorBlock` and `lightTwin` are gone |
+| **One card component** | `apps/mobile/src/ui/LayerCard.tsx`, `<LayerCard paint title kicker complete band order>`. The band is a `title` (with a kicker and a done check) or custom `band` content (the roadmap's progress), and the rows are its children, any number. Rows read the card's colours with `useCardPaint()` (a concept's lesson numbers). `CardBand` and `ChapterBand` are gone |
+| Words on faces | The card band, the course/concept head (`JourneyHero`) and the roadmap band set `paint.text`/`paint.soft` themselves, so a dark block can be given its own colours in `areaColors.ts` without touching code. The paper head, Explore spotlight and Research tiles still put their words in the light palette (`BlockScope`); give those `paint.text` too if their dark block ever differs |
+| Brief papers | Untouched: `BriefHero`, `BriefSummary`, the brief cards (`brief/parts.tsx`, their own yellow palette) |
+
+- **Checked:** typecheck and lint are clean. Headless Chrome at 390 px captured the course, concept, roadmap, brief and Explore pages in dark, and the course, concept and roadmap pages in light.

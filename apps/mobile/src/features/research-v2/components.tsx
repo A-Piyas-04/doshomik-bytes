@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { useLang } from '@/i18n';
-import { useArea, useColorBlock } from '@/theme/area';
+import { useArea, useAreaBlock, useToneBlock } from '@/theme/area';
 import { BlockScope, PageScope, useColors, usePageColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -190,9 +190,9 @@ function TrailCardBody({ trail, onOpen, width }: { trail: RxTrail; onOpen: (id: 
   const lang = useLang();
   const colors = useColors();
   const page = usePageColors();
-  const area = useArea(String(trail.domain));
-  const colorBlock = useColorBlock();
-  const { face, edge } = colorBlock(trail.kind === 'evolution' ? colors.highlight : area.solid);
+  const areaBlock = useAreaBlock(String(trail.domain));
+  const evolutionBlock = useToneBlock('highlight');
+  const { face, edge } = trail.kind === 'evolution' ? evolutionBlock : areaBlock;
   const title = trailTitle(trail, lang, t);
   const years = trail.kind === 'evolution' ? trail.steps.map((s) => s.year ?? s.item?.year).filter(Boolean) : [];
 

@@ -7,7 +7,7 @@ import type { MediaView, Post } from '@/api/types';
 import { compactNumber, countKey, relativeTime, useLang, useT } from '@/i18n';
 import { shareLink } from '@/lib/share';
 import { go } from '@/shell/nav';
-import { useArea, useColorBlock, useTextPostPaint } from '@/theme/area';
+import { useArea, useTextPostPaint } from '@/theme/area';
 import { useTheme } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -58,10 +58,9 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onMore, w
   const lang = useLang();
   const area = useArea(post.topic?.field);
   const paint = useTextPostPaint(post.topic?.field);
-  const colorBlock = useColorBlock();
   // A post with no topic sits on the neutral grey, which has no deep shade of its own: the grey edge
   // takes the ledge in light, the page in dark.
-  const ledge = post.topic?.field ? colorBlock(area.solid).edge : scheme === 'dark' ? colors.bg : colors.edge;
+  const ledge = post.topic?.field ? area.block.edge : scheme === 'dark' ? colors.bg : colors.edge;
   const { width: screen } = useWindowDimensions();
   const width = Math.min(widthProp ?? screen, 640);
   // Recycling state: a recycled card starts folded for its new post.

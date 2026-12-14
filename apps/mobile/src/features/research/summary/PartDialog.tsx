@@ -4,9 +4,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CardContent } from '@/api/types';
 import { useT } from '@/i18n';
-import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { layout, radius, space, type AreaColor } from '@/theme/tokens';
+import type { AreaColor } from '@/theme/areaColors';
+import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { IconButton } from '@/ui/IconButton';
 import { ArrowLeft, ArrowRight, X } from '@/ui/icons';
@@ -40,7 +40,6 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
   const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const colorBlock = useColorBlock();
   const screen = useWindowDimensions();
   // The last open part stays drawn while the window shrinks away, so closing animates like opening.
   const [shownIndex, setShownIndex] = useState(index);
@@ -50,7 +49,7 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
   const part = current === null ? null : PARTS[current];
   if (!motion.mounted || !part || current === null) return null;
 
-  const paint = colorBlock(area.solid);
+  const paint = area.block;
   const height = Math.min(screen.height * HEIGHT, screen.height - insets.top - insets.bottom - space.xl * 2);
   const previous = current > 0 ? PARTS[current - 1]! : null;
   const next = current < PART_COUNT - 1 ? PARTS[current + 1]! : null;

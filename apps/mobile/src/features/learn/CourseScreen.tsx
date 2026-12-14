@@ -5,7 +5,7 @@ import type { CourseDetail } from '@/api/types';
 import { useRuleXp } from '@/api/xp';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
-import { useArea, useAreaPalette, useColorBlock } from '@/theme/area';
+import { useArea, useAreaPalette, useToneBlock } from '@/theme/area';
 import { PageScope, useColors, useTheme } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -17,7 +17,7 @@ import { RowsSkeleton } from '@/ui/Skeleton';
 import { LayerCard } from '@/ui/LayerCard';
 import { ErrorState } from '@/ui/States';
 import { ChapterQuizStop, ExamStop } from './exam';
-import { type Chapter, ChapterBand, chaptersOf, JourneyHero, JourneyStep, MilestoneIndicator, type StepState } from './journey';
+import { type Chapter, chaptersOf, JourneyHero, JourneyStep, MilestoneIndicator, type StepState } from './journey';
 import { OutsideCourse } from './OutsideCourseScreen';
 import { useCourseXp } from './rows';
 
@@ -69,8 +69,8 @@ function OurCourse({ course }: { course: CourseDetail }) {
   const courseXp = useCourseXp();
   const area = useArea(course.field?.slug);
   const areaOf = useAreaPalette();
-  const colorBlock = useColorBlock();
-  const hero = colorBlock(area.solid);
+  const hero = area.block;
+  const examPaint = useToneBlock('practice');
   // A chapter quiz skipped from the bar on this visit: the bar goes on to the next lesson instead.
   const [skippedQuiz, setSkippedQuiz] = useState<string | null>(null);
   const total = course.items.length;
@@ -127,21 +127,26 @@ function OurCourse({ course }: { course: CourseDetail }) {
         <View style={styles.cards}>
           {groups.map((group, g) => {
             // A chapter's card in its concept's area colour; a course without chapters in its own.
-            const paint = colorBlock(areaOf(group.chapter?.field ?? course.field?.slug).solid);
+            const paint = areaOf(group.chapter?.field ?? course.field?.slug).block;
             const last = group.entries.length - 1;
             // A segment of the rail is teal once the entry above it has been passed; the rail stops at the card's edge.
             const above = (k: number) => (k === 0 ? null : group.entries[k - 1]!.passed);
             const below = (k: number) => (k === last ? null : group.entries[k]!.passed);
             return (
-              <LayerCard key={group.chapter ? `chapter-${group.chapter.n}` : 'steps'} paint={paint} order={g}>
-                {group.chapter ? (
-                  // Complete once its steps are done and its quiz (if it has one) is passed.
-                  <ChapterBand
-                    chapter={group.chapter}
-                    paint={paint}
-                    complete={(done || reached >= group.chapter.last) && (!group.chapter.quiz || !!group.chapter.quiz.my_best?.passed)}
-                  />
-                ) : null}
+              <LayerCard
+                key={group.chapter ? `chapter-${group.chapter.n}` : 'steps'}
+                paint={paint}
+                order={g}
+                {...(group.chapter
+                  ? {
+                      kicker: t('learn.chapterN', { n: group.chapter.n }),
+                      title: group.chapter.name,
+                      accessibilityLabel: t('learn.chapterLabel', { n: group.chapter.n, name: group.chapter.name }),
+                      // Complete once its steps are done and its quiz (if it has one) is passed.
+                      complete: (done || reached >= group.chapter.last) && (!group.chapter.quiz || !!group.chapter.quiz.my_best?.passed),
+                    }
+                  : {})}
+              >
                 {group.entries.map((entry, k) => (
                   <View key={entryKey(entry)}>
                     {entry.kind === 'step' ? (
@@ -164,7 +169,7 @@ function OurCourse({ course }: { course: CourseDetail }) {
             );
           })}
           {exam ? (
-            <LayerCard paint={colorBlock(colors.practice)} order={groups.length}>
+            <LayerCard paint={examPaint} order={groups.length}>
               <ExamStop exam={exam} courseDone={done} onPress={() => go.exam(exam.id)} />
             </LayerCard>
           ) : null}

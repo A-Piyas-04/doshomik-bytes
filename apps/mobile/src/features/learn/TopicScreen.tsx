@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { usePracticeTopics, useQuizzes, useTopic } from '@/api/learn';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
-import { useArea, useColorBlock } from '@/theme/area';
+import { useArea, useToneBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { Divider } from '@/ui/Bits';
@@ -10,7 +10,7 @@ import { Button } from '@/ui/Button';
 import { ArrowRight, Target } from '@/ui/icons';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { RowsSkeleton } from '@/ui/Skeleton';
-import { CardBand, LayerCard } from '@/ui/LayerCard';
+import { LayerCard } from '@/ui/LayerCard';
 import { ErrorState } from '@/ui/States';
 import { JourneyHero, LessonStop } from './journey';
 import { ExamRow, ROW_TEXT_INSET } from './rows';
@@ -30,9 +30,8 @@ export function TopicScreen({ slug }: { slug: string }) {
   // Offer practice only when the concept has questions (from the cached list of practisable concepts).
   const practisable = !!usePracticeTopics().data?.some((topic) => topic.slug === slug);
   const area = useArea(topic.data?.field?.slug);
-  const colorBlock = useColorBlock();
-  const paint = colorBlock(area.solid);
-  const examPaint = colorBlock(colors.practice);
+  const paint = area.block;
+  const examPaint = useToneBlock('practice');
   const data = topic.data;
   const lessons = data?.learn_items ?? [];
   const first = lessons[0];
@@ -49,14 +48,12 @@ export function TopicScreen({ slug }: { slug: string }) {
             <JourneyHero field={data.field} title={data.name} description={data.summary} paint={paint} />
             <View style={styles.cards}>
               {lessons.length ? (
-                <LayerCard paint={paint}>
-                  <CardBand title={t('learn.lessons')} paint={paint} />
+                <LayerCard paint={paint} title={t('learn.lessons')}>
                   {lessons.map((item, index) => (
                     <LessonStop
                       key={item.id}
                       item={item}
                       n={index + 1}
-                      paint={paint}
                       above={index === 0 ? null : false}
                       below={index === lessons.length - 1 ? null : false}
                       onPress={() => go.lesson(item.id)}
@@ -65,8 +62,7 @@ export function TopicScreen({ slug }: { slug: string }) {
                 </LayerCard>
               ) : null}
               {quizzes.items.length ? (
-                <LayerCard paint={examPaint} order={1}>
-                  <CardBand title={t('exam.conceptExams')} paint={examPaint} />
+                <LayerCard paint={examPaint} order={1} title={t('exam.conceptExams')}>
                   {quizzes.items.map((quiz, index) => (
                     <View key={quiz.id}>
                       {index > 0 ? <Divider inset={ROW_TEXT_INSET} /> : null}

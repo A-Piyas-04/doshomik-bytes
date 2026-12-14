@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import type { CourseDetail, LearnItem, Ref } from '@/api/types';
 import { useT } from '@/i18n';
 import type { ColorBlock } from '@/theme/area';
-import { BlockScope, useColors } from '@/theme/theme';
+import { useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowRight, CaretRight, Check, Play } from '@/ui/icons';
 import { BLOCK } from '@/ui/Raised';
 import { SmoothHeight } from '@/ui/Reveal';
-import { CardBand } from '@/ui/LayerCard';
+import { useCardPaint } from '@/ui/LayerCard';
 import { Tap } from '@/ui/Tap';
 import { HeroAreaPill } from '../fields';
 import { LessonTypeIndicator, minutesOf } from './kinds';
@@ -158,9 +158,8 @@ export function chaptersOf(course: Pick<CourseDetail, 'chapters' | 'items'>): { 
  * solid block in the area's colour (`paint.face`), flush with the header tinted the same, standing
  * on a 4 dp ledge of its deep shade (`paint.edge`). The area tag (glyph and name, as on a paper), the title in the
  * sans headline, the description at two lines (tap for the rest), then `children` (the course's
- * progress tile). The block's solid colour and the ink on it are the same in both themes (BlockScope);
- * the pill and any tile on it are surfaces of the page, black in dark (PageScope). Pass `children` as
- * components that read their colours themselves.
+ * progress tile). The block and its words take `paint` (areaColors.ts); the pill and any tile on it
+ * are surfaces of the page, black in dark: wrap `children` in PageScope.
  */
 type JourneyHeroProps = {
   field: Ref | null;
@@ -170,21 +169,13 @@ type JourneyHeroProps = {
   children?: ReactNode;
 };
 
-export function JourneyHero(props: JourneyHeroProps) {
-  return (
-    <BlockScope>
-      <JourneyHeroBody {...props} />
-    </BlockScope>
-  );
-}
-
-function JourneyHeroBody({ field, title, description, paint, children }: JourneyHeroProps) {
+export function JourneyHero({ field, title, description, paint, children }: JourneyHeroProps) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
       {field ? <HeroAreaPill field={field} style={styles.pillStart} /> : null}
-      <AppText variant="headline" accessibilityRole="header">
+      <AppText variant="headline" accessibilityRole="header" style={{ color: paint.text }}>
         {title}
       </AppText>
       {description ? (
@@ -202,44 +193,27 @@ function JourneyHeroBody({ field, title, description, paint, children }: Journey
 }
 
 /**
- * A chapter's band: "CHAPTER 2" over the concept's name. Its check means the chapter is finished:
- * every step done and its quiz, if any, passed.
- */
-export function ChapterBand({ chapter, paint, complete }: { chapter: Chapter; paint: ColorBlock; complete: boolean }) {
-  const t = useT();
-  return (
-    <CardBand
-      kicker={t('learn.chapterN', { n: chapter.n })}
-      title={chapter.name}
-      paint={paint}
-      complete={complete}
-      accessibilityLabel={t('learn.chapterLabel', { n: chapter.n, name: chapter.name })}
-    />
-  );
-}
-
-/**
  * A concept's lesson on its card's rail, where there is no progress to show: the marker is the
- * lesson's number in the area's ink on its solid face (the order is the point: watch, work it through,
- * try it), the title, the kind and length, and a chevron. Opens the lesson on its own.
+ * lesson's number in the card's ink on its solid face (the order is the point: watch, work it through,
+ * try it), the title, the kind and length, and a chevron. Opens the lesson on its own. Only inside a
+ * LayerCard, whose colours it takes.
  */
 export const LessonStop = memo(function LessonStop({
   item,
   n,
-  paint,
   above,
   below,
   onPress,
 }: {
   item: Pick<LearnItem, 'title' | 'kind' | 'duration_seconds'>;
   n: number;
-  paint: ColorBlock;
   above: Segment;
   below: Segment;
   onPress: () => void;
 }) {
   const t = useT();
   const colors = useColors();
+  const paint = useCardPaint();
   return (
     <Tap feedback="fill" onPress={onPress} accessibilityLabel={`${n}. ${item.title}`} style={styles.step}>
       <Rail above={above} below={below}>

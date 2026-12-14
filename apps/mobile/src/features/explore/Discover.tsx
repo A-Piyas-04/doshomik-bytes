@@ -9,7 +9,7 @@ import type { Post, Topic } from '@/api/types';
 import { countKey, useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
-import { useArea, useColorBlock } from '@/theme/area';
+import { useArea, useAreaBlock } from '@/theme/area';
 import { BlockScope, PageScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -178,12 +178,10 @@ function AreaSpotlight({ slug }: { slug: string }) {
 function AreaSpotlightBody({ slug }: { slug: string }) {
   const t = useT();
   const lang = useLang();
-  const colorBlock = useColorBlock();
   const fields = useFields();
   const topics = useTopics(slug);
   const courses = useCourses(slug);
-  const area = useArea(slug);
-  const paint = colorBlock(area.solid);
+  const paint = useAreaBlock(slug);
   const info = fields.data?.find((f) => f.slug === slug);
   if (!info) return null;
   const conceptCount = topics.data?.length;

@@ -4,9 +4,9 @@ import Animated, { useAnimatedStyle, useDerivedValue, useReducedMotion, type Sha
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { CardContent } from '@/api/types';
 import { useT } from '@/i18n';
-import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { radius, space, type AreaColor } from '@/theme/tokens';
+import type { AreaColor } from '@/theme/areaColors';
+import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { RaisedTap } from '@/ui/Raised';
 import { PART_COUNT, PARTS, partCounts, partHasContent, partNumber, type SummaryPart } from './sections';
@@ -211,10 +211,9 @@ interface LeafProps {
 function Leaf({ part, index, card, area, side, left, width, grown, scroll, reduced, onOpen }: LeafProps) {
   const t = useT();
   const colors = useColors();
-  const colorBlock = useColorBlock();
   const filled = partHasContent(card, part);
   // A written part is a solid block in the area's colour; an unwritten one a plain white card.
-  const paint = filled ? colorBlock(area.solid) : null;
+  const paint = filled ? area.block : null;
   const face = paint?.face ?? colors.surface;
   const edge = paint?.edge ?? colors.edge;
   const soft = paint?.soft ?? colors.textSecondary;

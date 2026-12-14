@@ -28,6 +28,8 @@ export const useTheme = () => useContext(ThemeContext);
 export const useColors = () => useContext(ThemeContext).colors;
 /** The app's own palette, whatever scope this sits in (a page-coloured mark on a coloured face). */
 export const usePageColors = () => useContext(RootThemeContext).colors;
+/** The app's own scheme, whatever scope this sits in (a block's colours follow the app's theme). */
+export const usePageScheme = () => useContext(RootThemeContext).scheme;
 
 /**
  * A subtree drawn in another palette: a paper brief's white card keeps ink text in the dark theme.
@@ -39,7 +41,7 @@ export function ThemeScope({ scheme, colors, children }: { scheme: SchemeName; c
 }
 
 /**
- * Words drawn straight on a coloured face (useColorBlock): a hero, a card's heading band, a tile. The
+ * Words drawn straight on a coloured face (areaColors.ts blocks): a hero, a card's heading band, a tile. The
  * face is the same solid colour in both themes, so in the dark theme what is written on it takes the
  * light palette's ink (owner, 14 Dec 2026: nothing coloured dims into "glass" on black). Only the
  * face: a card's body, and any white tile, pill or chip on the face, stays in the page's own theme

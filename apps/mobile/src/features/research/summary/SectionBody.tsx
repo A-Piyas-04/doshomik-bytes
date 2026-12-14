@@ -2,9 +2,9 @@ import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CardContent, PaperSummarySection } from '@/api/types';
 import { useT } from '@/i18n';
-import { useColorBlock } from '@/theme/area';
 import { useColors } from '@/theme/theme';
-import { radius, space, type AreaColor } from '@/theme/tokens';
+import type { AreaColor } from '@/theme/areaColors';
+import { radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { block } from '@/ui/Raised';
 import { FigureView } from './FigureView';
@@ -18,7 +18,7 @@ import { figuresFor, partHasContent, partNumber, sentencesOf, splitHead, type Su
 
 /** The one coloured block of a part: its headline sentence on the area's solid colour. */
 function Headline({ label, text, area }: { label?: string; text: string; area: AreaColor }) {
-  const paint = useColorBlock()(area.solid);
+  const paint = area.block;
   return (
     <View style={[styles.headline, block(paint.face, paint.edge)]}>
       {label ? (

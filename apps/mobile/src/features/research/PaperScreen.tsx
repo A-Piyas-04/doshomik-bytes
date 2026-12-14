@@ -23,7 +23,7 @@ import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { go } from '@/shell/nav';
 import { HeroAreaPill } from '../fields';
-import { useArea, useColorBlock, type ColorBlock } from '@/theme/area';
+import { useArea, type ColorBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
 import { BriefHero, BriefTabs } from './brief/BriefHeader';
 import { BriefSummary } from './brief/BriefSummary';
@@ -64,8 +64,7 @@ export function PaperScreen({ id }: { id: string }) {
   const paper = usePaperDetail(id);
   const learnFirst = useLearnFirst(id);
   const area = useArea(paper.data?.field.slug);
-  const colorBlock = useColorBlock();
-  const hero = colorBlock(area.solid);
+  const hero = area.block;
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
   const brief = paperBrief(id);

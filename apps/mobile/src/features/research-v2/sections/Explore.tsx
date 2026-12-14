@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { tick } from '@/lib/haptics';
-import { useArea, useColorBlock } from '@/theme/area';
+import { useArea, useAreaBlock } from '@/theme/area';
 import { BlockScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -263,7 +263,7 @@ function DomainTile(props: { slug: string; name: string; count: number; onPress:
 
 function DomainTileBody({ slug, name, count, onPress }: { slug: string; name: string; count: number; onPress: () => void }) {
   const area = useArea(slug);
-  const { face, edge } = useColorBlock()(area.solid);
+  const { face, edge } = useAreaBlock(slug);
   const t = useRxT();
   return (
     <RaisedTap onPress={onPress} face={face} edge={edge} style={styles.tile} accessibilityLabel={name}>
@@ -364,7 +364,7 @@ function DomainOptionBody({ slug, name, count, selected, onPress }: { slug: Doma
   const t = useRxT();
   const colors = useColors();
   const area = useArea(slug);
-  const { face, edge } = useColorBlock()(area.solid);
+  const { face, edge } = useAreaBlock(slug);
   return (
     <RaisedTap
       onPress={onPress}
