@@ -5,9 +5,11 @@ import { edges, papers, prerequisites, roadmaps, topics } from '../src/scripts/s
 
 // The app shows every paper from this library, so each must have the whole card: all 11 parts.
 describe('paper library', () => {
-  it('has twenty papers, four per area, with unique ids, keys and titles', () => {
-    expect(PAPER_LIBRARY).toHaveLength(20);
-    for (const field of LIBRARY_FIELDS) expect(PAPER_LIBRARY.filter((paper) => paper.field === field.slug), field.slug).toHaveLength(4);
+  it('has twenty-one papers, four per area and five in ML fundamentals, with unique ids, keys and titles', () => {
+    expect(PAPER_LIBRARY).toHaveLength(21);
+    for (const field of LIBRARY_FIELDS) {
+      expect(PAPER_LIBRARY.filter((paper) => paper.field === field.slug), field.slug).toHaveLength(field.slug === 'ml-fundamentals' ? 5 : 4);
+    }
     for (const key of ['id', 'key', 'title'] as const) expect(new Set(PAPER_LIBRARY.map((paper) => paper[key])).size, key).toBe(PAPER_LIBRARY.length);
     for (const paper of PAPER_LIBRARY) expect(paper.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });

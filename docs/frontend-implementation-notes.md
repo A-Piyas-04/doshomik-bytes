@@ -1134,3 +1134,22 @@ Closes the §29 gap. The app stays portrait everywhere. Only a full-screen video
 - **Web:** no change. A mobile browser turns the page itself, and the full-screen layout reads the window size, so it re-lays out.
 - **Not changed:** the reels feed and the single-reel viewer stay portrait. Reels are vertical, and those screens have no full-screen mode.
 - **Follow-up to watch:** on iPad (iPhone compatibility mode, `supportsTablet` is not set) and on Android 16+ large screens, the system may ignore orientation locks. Phones are the target, so this is accepted for now.
+
+## 39. A second paper with a brief: student dropout prediction (14 Dec 2026)
+
+The owner asked for a second brief paper, built exactly like InstructGPT's (§27–§31), video still to come. The paper: Dermol and Skrbinjek, "Predicting student dropout in higher education using Random Forest and survival analysis", *Discover Education* 5:655 (2026), CC BY-NC-ND 4.0.
+
+Files:
+- **Library paper:** `packages/shared/src/papers/studentdropout.ts` (key `studentdropout`, id `f1f0684a-179a-4c49-9214-429e91782ca6`, ML fundamentals), with its whole 11-part card and four figures described in words. Added to `PAPER_LIBRARY` after DQN.
+- **Brief:** `packages/shared/src/papers/briefs/studentdropout.ts`, added to `PAPER_BRIEFS`. The page, blocks and tabs are InstructGPT's, unchanged. No UI code changed.
+- **Editorial:** a `CATALOG` entry in `research-v2/mock/catalog.ts`.
+- **Seed:** Learn first (Overfitting and regularisation), and two lineage edges: it cites Random Forests (supporting, influential) and XGBoost (background). It also cites GPT-3 (ref. 10), but only in passing, so that edge is left out. Roadmaps are unchanged.
+- **Test:** `apps/api/test/paper-library.test.ts` now expects 21 papers, five in ML fundamentals.
+
+| Decision | Why | Consequence / later |
+| --- | --- | --- |
+| **Five papers in ML fundamentals.** The "four per area" rule has one exception | The owner placed the paper in machine learning, and dropping a paper was not asked for | The filter sheet and roadmaps show one more ML paper. Revisit when the library grows towards ~50 |
+| **The owner's draft (ChatGPT) was rechecked line by line against the PDF.** Kept: its three research questions (the paper states them, §2.4), the accuracy chart, the limits and future work. Changed: "96.1%" for AUC (AUC is not a percentage), the 4-step flow worded for a beginner, and facts trimmed to InstructGPT's five labels | The same accuracy bar as InstructGPT: every number has a page | `checkedOn` 2026-12-14, against the published version |
+| **A data chart drawn from counts.** "Students in the data": 60.9% dropout, 39.1% no dropout, computed from Table 1's 843 and 542 of 1,385 | InstructGPT's Data section has a chart, and the split is the one share this paper gives. The paper prints the counts, not the shares, so the comment in the brief says so | None |
+| **The paper's own inconsistencies are worked around, not repeated.** Table 1's percentages don't match its counts (42/542 is 7.7%, not 9.3%); Table 2 computes accuracy as 92.2% and F1 as 93.5%, against 88.6% and 88.5% everywhere else; §3.2 says 8 features but lists 9 | The brief uses only the figures that agree across the abstract, §4, Table 3 and the conclusion (accuracy 88.6%, AUC 0.961) and Table 1's counts, which add up. It gives no feature count | If a corrected version is published, recheck these |
+| **Video: the placeholder for now.** `video.status: 'coming'`, 2–3 min, three beats | The owner is making the video separately | When it arrives: add it to `apps/api/demo/explainers/manifest.json` (paper id above, `lang: "en"`) and run `pnpm db:seed`, as for InstructGPT (Prototype 2 notes §2.23) |

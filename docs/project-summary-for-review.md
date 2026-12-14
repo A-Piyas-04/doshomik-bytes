@@ -134,7 +134,7 @@ Research results also appear in Explore's global search, and share links open th
 
 ### 4.5 Current content
 
-**Papers:** the app carries **20 papers** in its own code (the paper library, `@doshomik/shared/papers`), four per area, each with all 11 parts; the database holds the same papers under the same ids. The launch target is about 50.
+**Papers:** the app carries **21 papers** in its own code (the paper library, `@doshomik/shared/papers`), four per area and five in ML fundamentals, each with all 11 parts; the database holds the same papers under the same ids. The launch target is about 50.
 - ML fundamentals: Random Forests, Adam, XGBoost, DQN
 - Deep learning: LSTM, Dropout, Batch Normalization, GANs
 - Computer vision: LeNet, AlexNet, ResNet, ViT
@@ -153,7 +153,7 @@ The Learn side has 38 topics, 59 learn items, 13 courses and 63 questions.
 ### 4.6 Known gaps and deferred research work
 
 - **No admin dashboard.** Writing about 50 bilingual structured summaries, with prerequisites and figures, has no proper authoring tool yet.
-- **Bangla coverage is thin.** Only 3 of 20 papers have a Bangla card.
+- **Bangla coverage is thin.** Only 3 of 21 papers have a Bangla card.
 - **Paper discovery queue:** auto-suggest new papers from Hugging Face into a review queue for staff. Designed, not built.
 - **Paper Clubs and comment upvotes on discussions:** planned, not built.
 - **Semantic search and "papers like this one" by meaning:** Elasticsearch was planned but deferred. Related papers currently rely on shared topics.

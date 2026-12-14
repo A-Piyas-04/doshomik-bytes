@@ -1,6 +1,6 @@
 // Starter content for local testing: the five learn areas, concepts under them, short lessons,
-// courses (ours and free outside ones), practice questions and a quiz, the paper library (twenty
-// well-known papers with whole Paper Cards, from @doshomik/shared/papers), Learn first links,
+// courses (ours and free outside ones), practice questions and a quiz, the paper library (twenty-one
+// papers with whole Paper Cards, from @doshomik/shared/papers), Learn first links,
 // lineage and one roadmap per area.
 // `devActivity` is sample social and reading activity for the dev users; it is never seeded in
 // production.
@@ -338,6 +338,9 @@ export const prerequisites: Record<string, PrerequisiteSeed[]> = {
     { topic: 'Gradient descent', why: 'Each new tree follows the gradient of the loss.', lesson: 'Gradient descent in one minute' },
     { topic: 'Overfitting and regularisation', why: 'Its objective adds a penalty that keeps trees small.', quiz: 'Overfitting check' },
   ],
+  studentdropout: [
+    { topic: 'Overfitting and regularisation', why: 'Cross-validation tests the model on students it never saw.', lesson: 'Overfitting, and how to spot it' },
+  ],
   dqn: [
     { topic: 'Convolutional neural networks', why: 'The agent sees the screen through a CNN.', lesson: 'Convolutions by hand' },
     { topic: 'Gradient descent', why: 'Q-values are learned by gradient steps towards their targets.', lesson: 'Gradient descent in one minute' },
@@ -464,6 +467,8 @@ export const edges: { citing: string; cited: string; intent: 'background' | 'sup
   { citing: T('flashattention'), cited: T('bert'), intent: 'background' },
   { citing: T('flashattention'), cited: T('gpt3'), intent: 'background' },
   { citing: T('instructgpt'), cited: T('gpt3'), intent: 'supporting', influential: true },
+  { citing: T('studentdropout'), cited: T('randomforest'), intent: 'supporting', influential: true },
+  { citing: T('studentdropout'), cited: T('xgboost'), intent: 'background' },
 ];
 
 /** One starting roadmap per area, in reading order. A roadmap may use papers from other areas. */

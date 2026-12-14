@@ -70,6 +70,20 @@ export const CATALOG: CatalogEntry[] = [
     findings: 'Human-level play on 29 of 49 games with the same network and settings.',
     limitations: 'Needs millions of frames; fails at games that need long-term planning.',
   },
+  {
+    key: 'studentdropout',
+    difficulty: 'beginner',
+    topics: ['random-forests', 'model-evaluation'],
+    applications: ['everyday'],
+    headline: { en: 'Can a university tell who will drop out on day one?', bn: 'ভর্তির দিনেই কি বোঝা যায় কে পড়া ছেড়ে দেবে?' },
+    simple: 'A Random Forest reads only the basic details students give at enrolment and flags who is likely to drop out.',
+    why: 'Universities could offer help early, with data they already hold.',
+    problem: 'Universities spot at-risk students too late, and most models need data they can’t collect.',
+    idea: 'Random Forest for who drops out, survival analysis for when.',
+    method: ['Collect enrolment records of 1,385 students', 'Compare four models with 10-fold cross-validation', 'Rank the details that matter, then model the timing'],
+    findings: 'Random Forest reached 88.6% accuracy; residence and secondary school mattered most.',
+    limitations: 'One school and two programmes, with no external test.',
+  },
   // ---------- Deep learning ----------
   {
     key: 'lstm',

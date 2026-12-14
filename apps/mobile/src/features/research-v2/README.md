@@ -30,7 +30,7 @@ two one each). V2 keeps `filterMode="inline"`. V1 passes `onOpenPaper`, so every
 (`/paper/[id]`, the 11-part summary); V2 passes nothing, so its cards open V2's page.
 
 Since 12 Dec 2026 (owner's request) every paper is from the app's **paper library**
-(`packages/shared/src/papers/`, imported as `@doshomik/shared/papers`): 20 papers, four per area, each
+(`packages/shared/src/papers/`, imported as `@doshomik/shared/papers`): 21 papers, four per area and five in ML fundamentals, each
 with all 11 parts in its code. The catalog (`data.ts`) is built from it with no request; only the
 student's saved state and reading step come from the server, which has the same papers under the
 same ids. There are no sample (device-only) papers any more.
