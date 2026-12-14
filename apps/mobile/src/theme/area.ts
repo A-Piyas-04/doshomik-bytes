@@ -1,7 +1,7 @@
 import { usePageScheme, useTheme } from './theme';
-import { areaColor, personColor, TONE_BLOCKS, type AreaColor, type ColorBlock, type ToneName } from './areaColors';
+import { areaColor, LEVEL_DOTS, PAPER_TILE, personColor, TONE_BLOCKS, type AreaColor, type ColorBlock, type LevelName, type ToneName } from './areaColors';
 
-export type { AreaColor, ColorBlock, ToneName } from './areaColors';
+export type { AreaColor, ColorBlock, LevelName, ToneName } from './areaColors';
 
 /**
  * Hooks over areaColors.ts, the one file that holds every area and block colour: they pick the
@@ -32,6 +32,16 @@ export function useAreaBlock(slug: string | null | undefined): ColorBlock {
 /** A block that is not an area's: Practice's yellow (an exam's card) or XP's amber. */
 export function useToneBlock(tone: ToneName): ColorBlock {
   return TONE_BLOCKS[tone][usePageScheme()];
+}
+
+/** A paper's level dot (green beginner, yellow intermediate, red advanced), in the app's theme. */
+export function useLevelDot(level: LevelName): { fill: string; ring: string } {
+  return LEVEL_DOTS[level][usePageScheme()];
+}
+
+/** The one soft colour every paper tile wears (rim, ledge, light-theme glow), in the app's theme. */
+export function usePaperTileAura(): { rim: string; ledge: string; glow: string | null } {
+  return PAPER_TILE[usePageScheme()];
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;

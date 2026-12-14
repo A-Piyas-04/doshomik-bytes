@@ -93,7 +93,13 @@ export interface BriefTabOption<T extends string> {
 
 const EASE = Easing.out(Easing.cubic);
 /** The grey track's inner padding around the tabs and the pill. */
-const TRACK = 4;
+const TRACK = 3;
+/**
+ * The bar is 20% shorter than it was (owner, 14 Dec 2026): 70 → 55 dp, the track 54 → 43. A tab is 35 dp
+ * tall, so a hit slop above and below keeps the touch target at 45 dp.
+ */
+const TAB_HEIGHT = 35;
+const TAB_SLOP = { top: 5, bottom: 5 } as const;
 
 /**
  * The brief's tabs: the labels alone, no icons (owner, 14 Dec 2026: "only the names"), on a soft grey
@@ -137,8 +143,8 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
           const selected = option.value === value;
           const tint = selected ? colors.onAccent : colors.text;
           return (
-            <Tap key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} style={styles.tab}>
-              <AppText variant="label" weight={selected ? 'bold' : 'semibold'} style={{ color: tint }}>
+            <Tap key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} hitSlop={TAB_SLOP} style={styles.tab}>
+              <AppText variant="caption" weight={selected ? 'bold' : 'semibold'} style={{ color: tint }}>
                 {option.label}
               </AppText>
             </Tap>
@@ -161,11 +167,12 @@ const styles = StyleSheet.create({
   ready: { width: 92, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.xs, paddingVertical: space.sm, borderWidth: 2 },
   badge: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   readyLabel: { fontSize: 12, lineHeight: 15 },
-  tabBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  tabBar: { paddingHorizontal: layout.screenPadding, paddingVertical: space.xs + 2, borderBottomWidth: StyleSheet.hairlineWidth },
   // A soft grey track, so the unselected tabs sit on something and the white bar isn't all white.
-  tabRow: { flexDirection: 'row', padding: TRACK, borderRadius: radius.md, borderWidth: 1 },
+  // Corners scaled with the bar (12 → 10, the pill 8 → 6) so it keeps its shape.
+  tabRow: { flexDirection: 'row', padding: TRACK, borderRadius: 10, borderWidth: 1 },
   pillSlot: { position: 'absolute', top: TRACK, bottom: TRACK, left: TRACK },
-  pill: { flex: 1, borderRadius: radius.sm, borderWidth: 1.5, borderBottomWidth: 4 },
-  // A label alone: still a full touch target, the text a touch above centre to sit on the pill's ledge.
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingTop: space.sm + 2, paddingBottom: space.sm + 4 },
+  pill: { flex: 1, borderRadius: 6, borderWidth: 1.5, borderBottomWidth: 3 },
+  // A label alone, the text a touch above centre to sit on the pill's ledge.
+  tab: { flex: 1, minHeight: TAB_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingTop: space.xs + 1, paddingBottom: space.sm },
 });

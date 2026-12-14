@@ -17,7 +17,7 @@ import { RaisedTap } from '@/ui/Raised';
 import { Tap } from '@/ui/Tap';
 import { EmptyState } from '@/ui/States';
 import { AreaGlyph } from '../../fields';
-import { FollowChip, RxPaperCard, Shelf, useDomainName, useTopicNames } from '../components';
+import { FollowChip, LevelLegend, RxPaperCard, Shelf, useDomainName, useTopicNames } from '../components';
 import { useRxCatalog } from '../data';
 import { APPLICATIONS, DIFFICULTIES, DOMAINS, type Application, type Difficulty, type Domain, type RxPaper } from '../model';
 import { rxGo } from '../nav';
@@ -26,6 +26,22 @@ import { useRx } from '../store';
 import { useRxT, type RxKey } from '../strings';
 
 const ANY = 'any' as const;
+
+/** A row of the list: a paper, or the head of the Completed section that ends it. */
+type Row = { kind: 'paper'; paper: RxPaper } | { kind: 'completed' };
+const COMPLETED_HEAD: Row = { kind: 'completed' };
+
+/**
+ * The papers in their order, then a Completed section with every paper already read (owner, 14 Dec
+ * 2026: no "Completed" badge on a tile; finished papers gather at the end instead).
+ */
+function withCompletedLast(papers: RxPaper[]): Row[] {
+  const open = papers.filter((p) => p.status !== 'completed');
+  const done = papers.filter((p) => p.status === 'completed');
+  const rows: Row[] = open.map((paper) => ({ kind: 'paper', paper }));
+  if (done.length) rows.push(COMPLETED_HEAD, ...done.map((paper): Row => ({ kind: 'paper', paper })));
+  return rows;
+}
 
 export interface ExploreHandle {
   scrollToTop: () => void;
@@ -67,7 +83,7 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
   const [difficulty, setDifficulty] = useState<Difficulty | typeof ANY>(ANY);
   const [application, setApplication] = useState<Application | typeof ANY>(ANY);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const listRef = useRef<FlashListRef<RxPaper>>(null);
+  const listRef = useRef<FlashListRef<Row>>(null);
 
   useImperativeHandle(ref, () => ({ scrollToTop: () => listRef.current?.scrollToOffset({ offset: 0, animated: true }) }), []);
 
@@ -80,6 +96,7 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
     () => explore(catalog.papers, { q, domains, difficulty: difficulty === ANY ? null : difficulty, application: application === ANY ? null : application }, topicName),
     [catalog.papers, q, domains, difficulty, application, topicName],
   );
+  const rows = useMemo(() => withCompletedLast(results), [results]);
   const activeFilters = domains.length + (difficulty !== ANY ? 1 : 0) + (application !== ANY ? 1 : 0);
   const filtering = q.trim().length > 0 || activeFilters > 0;
   const sheet = filterMode === 'sheet';
@@ -116,7 +133,10 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
     },
     [catalog.byKey, onOpenPaper],
   );
-  const renderItem = useCallback(({ item }: { item: RxPaper }) => <RxPaperCard paper={item} onOpen={openKey} />, [openKey]);
+  const renderItem = useCallback(
+    ({ item }: { item: Row }) => (item.kind === 'paper' ? <RxPaperCard paper={item.paper} onOpen={openKey} /> : <CompletedHead />),
+    [openKey],
+  );
 
   const top = (
     <View>
@@ -188,7 +208,13 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
         </>
       ) : null}
 
-      <SectionLabel label={results.length === 1 ? t('rx.resultOne') : t('rx.results', { n: results.length })} style={styles.count} />
+      {/* The count, and once what the tiles' dots mean. */}
+      <View style={styles.countRow}>
+        <AppText variant="meta" tone="textTertiary" accessibilityRole="header">
+          {results.length === 1 ? t('rx.resultOne') : t('rx.results', { n: results.length })}
+        </AppText>
+        {results.length ? <LevelLegend /> : null}
+      </View>
 
       {sheet ? (
         <BottomSheet
@@ -224,9 +250,10 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
   return (
     <FlashList
       ref={listRef}
-      data={results}
+      data={rows}
       renderItem={renderItem}
-      keyExtractor={paperKey}
+      keyExtractor={rowKey}
+      getItemType={rowType}
       ListHeaderComponent={top}
       ListEmptyComponent={<EmptyState icon={MagnifyingGlass} message={t('rx.noResults')} />}
       ItemSeparatorComponent={Gap}
@@ -247,7 +274,20 @@ export const ExploreSection = forwardRef<ExploreHandle, ExploreProps>(function E
   );
 });
 
-const paperKey = (paper: RxPaper) => paper.key;
+const rowKey = (row: Row) => (row.kind === 'paper' ? row.paper.key : 'completed');
+const rowType = (row: Row) => row.kind;
+
+/** The head of the Completed section, set off from the papers above by a rule. */
+function CompletedHead() {
+  const t = useRxT();
+  const colors = useColors();
+  return (
+    <View style={styles.completedHead}>
+      <View style={[styles.rule, { backgroundColor: colors.border }]} />
+      <SectionTitle icon={CheckCircle} color={colors.accent} title={t('rx.status.completed')} />
+    </View>
+  );
+}
 
 function Gap() {
   return <View style={styles.gap} />;
@@ -441,7 +481,9 @@ const styles = StyleSheet.create({
   option: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, minHeight: 64 },
   sheetChips: { paddingHorizontal: layout.screenPadding },
   sheetFooter: { flexDirection: 'row', gap: space.sm },
-  count: { paddingTop: space.xl },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingTop: space.xl, paddingBottom: space.md },
+  completedHead: { marginTop: space.md },
+  rule: { height: StyleSheet.hairlineWidth, marginHorizontal: layout.screenPadding },
   gap: { height: space.md },
   domainHead: { paddingTop: space.sm },
   domainTitle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: layout.screenPadding - 10 },

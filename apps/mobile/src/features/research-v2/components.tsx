@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { useLang } from '@/i18n';
-import { useArea, useAreaBlock, useToneBlock } from '@/theme/area';
+import { useArea, useAreaBlock, useLevelDot, usePaperTileAura, useToneBlock } from '@/theme/area';
 import { BlockScope, PageScope, useColors, usePageColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -13,8 +13,7 @@ import { BookmarkSimple, Check, CheckCircle, Flame, Path, Plant, Plus, Spiral, T
 import { EDGE, RaisedTap } from '@/ui/Raised';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Tap } from '@/ui/Tap';
-import { ColorCap } from '@/ui/ColorCap';
-import { areaIcon, fieldName, shortFieldName } from '../fields';
+import { areaAbbreviation, fieldName } from '../fields';
 import { useRxActions } from './data';
 import type { Difficulty, RxPaper, RxTrail } from './model';
 import { useRx } from './store';
@@ -36,11 +35,44 @@ export function DifficultyTag({ difficulty }: { difficulty: Difficulty }) {
   return <Tag label={t(d.key)} tone={d.tone} icon={d.icon} />;
 }
 
-export function DomainTag({ slug, name }: { slug: string; name: string | null }) {
+/**
+ * An area's badge: its short label in its colour, no glyph (owner, 14 Dec 2026: "just ML"). `small`
+ * on a paper tile, so the label sits well under the headline ("as big as the title… looks so bad").
+ */
+export function DomainTag({ slug, name, size }: { slug: string; name: string | null; size?: 'regular' | 'small' }) {
   const lang = useLang();
   const area = useArea(slug);
-  return <Tag label={shortFieldName({ slug, name: name ?? slug }, lang)} color={area} icon={areaIcon(slug)} />;
+  return <Tag label={areaAbbreviation({ slug, name: name ?? slug }, lang)} color={area} size={size} />;
 }
+
+/**
+ * A paper's level as a small dot, no words: green beginner, yellow intermediate, red advanced
+ * (colours in theme/areaColors.ts). Screen readers hear the level.
+ */
+export function LevelDot({ difficulty }: { difficulty: Difficulty }) {
+  const t = useRxT();
+  const dot = useLevelDot(difficulty);
+  return <View accessible accessibilityLabel={t(DIFF[difficulty].key)} style={[styles.dot, { backgroundColor: dot.fill, borderColor: dot.ring }]} />;
+}
+
+/** What the dots mean, once, above a list of tiles: each dot with its level's name. */
+export function LevelLegend() {
+  const t = useRxT();
+  return (
+    <View style={styles.legend} accessible={false}>
+      {DIFFICULTY_ORDER.map((level) => (
+        <View key={level} style={styles.legendItem}>
+          <LevelDot difficulty={level} />
+          <AppText variant="caption" tone="textSecondary">
+            {t(DIFF[level].key)}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const DIFFICULTY_ORDER: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
 
 /** The headline in the reader's language (Bangla when written), else the original title. */
 export function headlineOf(paper: RxPaper, lang: 'en' | 'bn'): string {
@@ -64,80 +96,79 @@ export function StatusTag({ status }: { status: RxPaper['status'] }) {
   return <Tag label={t(status === 'completed' ? 'rx.status.completed' : 'rx.status.reading')} tone="accent" icon={status === 'completed' ? CheckCircle : undefined} />;
 }
 
-// ---------- Paper card ----------
+// ---------- Paper tile ----------
 
 interface CardProps {
   paper: RxPaper;
   onOpen: (key: string) => void;
-  /** `rail`: fixed width for horizontal shelves; `card`: a full-width list card. */
+  /** `rail`: fixed width for horizontal shelves; `card`: a full-width list tile. */
   variant?: 'card' | 'rail';
   reason?: string | null;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
- * A paper as V2 lists it: the same raised card as V1's (1.5 dp edge, 3 dp ledge, the area's wash
- * fading down, pressing in), but led by a curiosity headline instead of the academic title, with
- * difficulty and reading time instead of an abstract. The bookmark sits beside the tap target.
+ * A paper as a compact tile (owner, 14 Dec 2026: tiles, not tall boxes, so more papers fit on a
+ * screen). Its area as a short label (ML, DL, CV, Transformers, LLM) and the headline under it in
+ * the serif, semibold and a size down, a face no other text on the page uses; on the right its level
+ * as a muted dot over the bookmark. No original title, year or reading badge: finished papers gather
+ * in their own Completed section at the end of the list (ExploreSection). No border in the area's
+ * colour either: every tile wears the same soft teal aura (areaColors.ts `PAPER_TILE`) on the app's
+ * raised edge and press (1.5 dp rim, 3 dp ledge).
  */
 export const RxPaperCard = memo(function RxPaperCard({ paper, onOpen, variant = 'card', reason, style }: CardProps) {
   const t = useRxT();
   const lang = useLang();
   const colors = useColors();
-  const area = useArea(paper.domain);
+  const aura = usePaperTileAura();
   const actions = useRxActions();
   const [pressed, setPressed] = useState(false);
   const rail = variant === 'rail';
+  const headline = headlineOf(paper, lang);
 
   return (
     <View
       style={[
-        styles.card,
+        styles.tile,
         rail ? styles.rail : styles.full,
-        { backgroundColor: colors.surface, borderColor: colors.edge },
+        { backgroundColor: colors.surface, borderColor: aura.rim, borderBottomColor: aura.ledge, boxShadow: aura.glow ?? undefined },
         pressed ? styles.pressed : null,
         style,
       ]}
     >
-      <ColorCap color={area.solid} />
       <Tap
         feedback="none"
         onPress={() => onOpen(paper.key)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        accessibilityLabel={headlineOf(paper, lang)}
-        style={[styles.cardInner, rail ? styles.railInner : null]}
+        accessibilityLabel={`${headline}, ${fieldName({ slug: paper.domain, name: paper.domainName ?? paper.domain }, lang)}, ${t(DIFF[paper.difficulty].key)}`}
+        style={styles.tileBody}
       >
-        <View style={styles.tags}>
-          <DomainTag slug={paper.domain} name={paper.domainName} />
-          <DifficultyTag difficulty={paper.difficulty} />
+        <View style={styles.tileMeta}>
+          <DomainTag slug={paper.domain} name={paper.domainName} size="small" />
         </View>
         {reason ? (
           <AppText variant="caption" tone="accent" weight="semibold" numberOfLines={1}>
             {reason}
           </AppText>
         ) : null}
-        <AppText variant="title" numberOfLines={3} style={rail ? styles.railTitle : null}>
-          {headlineOf(paper, lang)}
+        <AppText variant="paperTile" numberOfLines={rail ? 2 : 3} style={rail ? styles.railTitle : null}>
+          {headline}
         </AppText>
-        <AppText variant="caption" tone="textTertiary" numberOfLines={rail ? 1 : 2}>
-          {paper.title}
-          {paper.year ? ` · ${paper.year}` : ''}
-        </AppText>
-        <View style={styles.footer}>
-          <StatusTag status={paper.status} />
-        </View>
       </Tap>
-      <IconButton
-        icon={BookmarkSimple}
-        weight={paper.saved ? 'fill' : 'regular'}
-        color={paper.saved ? colors.accent : colors.textSecondary}
-        size={22}
-        label={paper.saved ? t('rx.unsave') : t('rx.save')}
-        selected={paper.saved}
-        onPress={() => actions.toggleSave(paper)}
-        style={styles.save}
-      />
+      {/* The level dot sits over the bookmark (owner, 14 Dec 2026). */}
+      <View style={styles.side}>
+        <LevelDot difficulty={paper.difficulty} />
+        <IconButton
+          icon={BookmarkSimple}
+          weight={paper.saved ? 'fill' : 'regular'}
+          color={paper.saved ? colors.accent : colors.textSecondary}
+          size={22}
+          label={paper.saved ? t('rx.unsave') : t('rx.save')}
+          selected={paper.saved}
+          onPress={() => actions.toggleSave(paper)}
+        />
+      </View>
     </View>
   );
 });
@@ -240,16 +271,20 @@ export function useDomainName() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom, overflow: 'hidden' },
+  // A tile: one row, the words on the left, the level dot over the bookmark on the right.
+  tile: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, borderWidth: EDGE.side, borderBottomWidth: EDGE.bottom },
   full: { marginHorizontal: layout.screenPadding },
   rail: { width: 264 },
   pressed: { borderBottomWidth: EDGE.pressed, marginTop: EDGE.bottom - EDGE.pressed },
-  cardInner: { padding: space.lg, paddingRight: 48, gap: space.sm },
-  railInner: { minHeight: 200 },
-  railTitle: { minHeight: 72 },
+  tileBody: { flex: 1, paddingLeft: space.lg, paddingVertical: space.md, gap: space.xs + 2 },
+  tileMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Two lines, so tiles on a shelf line up whatever their headline's length.
+  railTitle: { minHeight: 40 },
+  side: { alignItems: 'center', alignSelf: 'stretch', justifyContent: 'center', paddingTop: space.md, marginRight: space.xxs },
+  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 1 },
   tags: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: 'auto', paddingTop: space.xs },
-  save: { position: 'absolute', top: space.xs, right: space.xs },
   shelf: { paddingHorizontal: layout.screenPadding, gap: space.md, paddingBottom: space.xs },
   trail: { padding: space.lg, gap: space.sm, borderRadius: radius.md },
   years: { fontSize: 12 },

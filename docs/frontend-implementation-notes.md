@@ -1200,7 +1200,15 @@ Files:
 
 - **Checked:** typecheck and lint are clean. Headless Chrome at 390 px captured the course, concept, roadmap, brief and Explore pages in dark, and the course, concept and roadmap pages in light.
 - **Roadmap rows (owner, same day: "don't need these"):** the "Next" badge and the italic line on why a paper comes at that point ("Start with how words become vectors.") are gone from all five roadmaps (`features/research/Timeline.tsx`, used by the Roadmaps screen and Research's Roadmaps pane). The outlined teal marker still shows the next step. The step notes stay in the data, just not on screen. The `roadmap.next` string was removed, and the row spacing was tightened now that nothing sits under the title.
-- **Brief tabs (owner, same day: "only the names"):** the paper brief's Video | Summary | Connections tabs (`brief/BriefHeader.tsx` `BriefTabs`) have no icons now, just the labels on the same grey track with the sliding teal pill. Each tab is still at least 44 dp tall.
+- **Brief tabs (owner, same day: "only the names"):** the paper brief's Video | Summary | Connections tabs (`brief/BriefHeader.tsx` `BriefTabs`) have no icons now, just the labels on the same grey track with the sliding teal pill.
+- **Brief tab bar 20% shorter (owner, same day):** everything in the bar is scaled down by about the same 20%:
+  - **Bar:** 70 → 55 dp. Bar padding 8 → 6 dp.
+  - **Track:** 54 → 43 dp. Track padding 4 → 3 dp; corners 12 → 10 dp.
+  - **Tab:** 44 → 35 dp.
+  - **Pill:** corners 8 → 6 dp, ledge 4 → 3 dp.
+  - **Labels:** `label` 13 → `caption` 12.
+  - **Touch target:** a 5 dp hit slop above and below each tab keeps it at 45 dp, over the 44 dp minimum.
+  - The numbers are constants at the top of `BriefTabs` in `brief/BriefHeader.tsx`.
 
 ## 42. expo-video on web: play() interrupted (14 Dec 2026)
 
@@ -1212,3 +1220,25 @@ Files:
 - **Upgrading expo-video:** the patch is tied to 58.0.14. On upgrade, check whether upstream now handles `play()`'s promise. If it does, drop the patch. If not, recreate it with `pnpm patch expo-video@<version>`.
 - `pnpm patch-commit` reinstalled, which also rewrote the peer-dependency keys of `eslint-import-resolver-typescript` and `eslint-module-utils` in the lockfile. Their versions are unchanged.
 - A running Metro has to be restarted (`npx expo start -c`) after the install: the old expo-video folder is gone, and a Metro started before the change took about 56 s per bundle.
+
+## 43. Research's paper list as tiles (14 Dec 2026)
+
+**Owner, 14 Dec 2026, on the Papers sub-tab's cards:** make them tiles, short enough that more papers fit in one view. A green, yellow or red dot for the level instead of "Intermediate" and its icon. The area as "ML", "DL", "CV", "Transformers" (not "Trans") or "LLM", with no icon. No "Reading"/"Completed" badge: finished papers go in a Completed section at the end. No original title and year line. The headline lighter, smaller and in a face nothing else on the page uses. Keep the bookmark. Then: no border in each area's colour (green ML, purple DL…), but one subtle colour aura for all tiles.
+
+| What | Decision |
+|---|---|
+| The tile | `RxPaperCard` (`features/research-v2/components.tsx`), shared by V1's Papers list and V2's lists and shelves. One row: on the left the level dot, the area label and the headline; on the right the bookmark, centred. About 95 dp tall, down from about 210, so about 5½ tiles fit on a 390 × 844 screen instead of 2½. Shelf tiles keep a 2-line headline box so they line up |
+| Level dot | `LevelDot`: 10 dp, green, yellow or red. Colours are `LEVEL_DOTS` in `theme/areaColors.ts`, with a deeper 1 dp ring in light so the yellow holds on white. Screen readers hear the level, and the tile's label reads "headline, area, level" |
+| Legend | Text on the tile was ruled out, so the list's count row shows the key once: "21 PAPERS · ● Beginner ● Intermediate ● Advanced" (`LevelLegend`). Without it the dots would mean nothing to a new reader. Remove it if it isn't wanted |
+| Area label | `DomainTag` is now just `areaAbbreviation()` (`features/fields.tsx`): ML, DL, CV, Transformers, LLM. Bangla uses "ট্রান্সফর্মার" for Transformers and keeps the acronyms. No glyph. It changes V2's other uses of `DomainTag` too |
+| Headline | The new `paperTile` type: Source Serif 4 semibold (600, down from Inter bold 700) at 15/20, down from 18/24. No other text on the Papers page uses the serif |
+| Aura | The coloured cap (`ColorCap`) is gone. Every tile wears `PAPER_TILE` from `areaColors.ts`: a pale teal rim and a deeper teal ledge, plus in light a soft teal glow (a shadow, as the brief card's). Dark has a muted teal rim and no glow, since a glow on black reads as neon (§40) |
+| Completed | `ExploreSection` lists unread and in-progress papers in their order, then a rule and a "✓ Completed" heading, then the finished ones. The same split applies under search and filters. The count still counts all results |
+| Kept elsewhere | `StatusTag` and `DifficultyTag` still exist for V2's paper and trail pages and the trail cards |
+
+- **Checked:** typecheck and lint are clean. Headless Chrome at 390 px captured the top of the list in light and dark, and the end of the list (Completed section) in both.
+- **Follow-ups (owner, same day):**
+  - The level dot moved to the right of the tile, above the bookmark, and all three colours are muted ("less bright"; `LEVEL_DOTS`).
+  - In dark, the tile's rim and ledge are a muted warm beige (`#3D372D` / `#7A6B52`), because the teal read green on black. Light keeps the teal ("it's good").
+  - The beige only ever draws an edge on a black tile, never a surface, so the no-cream rule for pages and cards still holds.
+- **Smaller area label (owner, same day: "as big as the title… looks so bad"):** a tile's area badge is now `Tag size="small"` (`ui/Bits.tsx`). Its text uses the new `tiny` type, 9/11 semibold (down from 11), in a 15 dp chip (down from 22), well under the 15 pt headline. Badges elsewhere keep the regular size.

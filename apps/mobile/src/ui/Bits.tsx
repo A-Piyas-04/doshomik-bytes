@@ -131,12 +131,15 @@ export function Tag({
   tone = 'neutral',
   icon: Icon,
   color,
+  size = 'regular',
 }: {
   label: string;
   tone?: 'neutral' | 'accent' | 'highlight' | 'danger';
   icon?: IconComponent;
   /** An area's colours: its badge background (`tint`) and ink. */
   color?: { tint: string; ink: string };
+  /** `small`: a compact badge for dense tiles (a paper tile's area), far under the text beside it. */
+  size?: 'regular' | 'small';
 }) {
   const { scheme, colors } = useTheme();
   const dark = scheme === 'dark';
@@ -149,9 +152,9 @@ export function Tag({
       ? readableOn(solid)
       : (color?.ink ?? (tone === 'accent' ? colors.accent : tone === 'highlight' ? colors.highlightText : tone === 'danger' ? colors.danger : colors.textSecondary));
   return (
-    <View style={[styles.tag, { backgroundColor: bg }]}>
-      {Icon ? <Icon size={12} weight="bold" color={fg} /> : null}
-      <AppText variant="micro" weight="semibold" style={{ color: fg }}>
+    <View style={[styles.tag, size === 'small' ? styles.tagSmall : null, { backgroundColor: bg }]}>
+      {Icon ? <Icon size={size === 'small' ? 10 : 12} weight="bold" color={fg} /> : null}
+      <AppText variant={size === 'small' ? 'tiny' : 'micro'} weight="semibold" style={{ color: fg }}>
         {label}
       </AppText>
     </View>
@@ -185,5 +188,6 @@ const styles = StyleSheet.create({
   footer: { paddingVertical: space.xxl, alignItems: 'center' },
   footerSpace: { height: space.xxl },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, height: 22, borderRadius: 4, alignSelf: 'flex-start' },
+  tagSmall: { gap: 3, paddingHorizontal: 5, height: 15, borderRadius: 3 },
   group: { marginHorizontal: layout.screenPadding, borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
 });

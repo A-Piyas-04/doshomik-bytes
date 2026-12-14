@@ -84,6 +84,23 @@ function HeroAreaPillBody({ field, style }: { field: Ref; style?: StyleProp<View
   );
 }
 
+/**
+ * An area as the fewest letters that still read (owner, 14 Dec 2026): ML, DL, CV, LLM, and
+ * Transformers in full ("Trans" reads wrong). For a paper tile's area label. An area added later
+ * shows its short name.
+ */
+const AREA_ABBREVIATIONS: Record<string, { en: string; bn: string }> = {
+  'ml-fundamentals': { en: 'ML', bn: 'ML' },
+  'deep-learning': { en: 'DL', bn: 'DL' },
+  'computer-vision': { en: 'CV', bn: 'CV' },
+  transformers: { en: 'Transformers', bn: 'ট্রান্সফর্মার' },
+  llms: { en: 'LLM', bn: 'LLM' },
+};
+
+export function areaAbbreviation(field: Ref, lang: Lang): string {
+  return AREA_ABBREVIATIONS[field.slug]?.[lang] ?? shortFieldName(field, lang);
+}
+
 export function shortFieldName(field: Ref, lang: Lang): string {
   return SHORT[field.slug]?.[lang] ?? fieldName(field, lang);
 }

@@ -31,6 +31,8 @@ const scale = {
   title: { size: 18, line: 24, bnLine: 30, role: 'sans', weight: 'bold', tracking: -0.2 },
   /** Paper titles in lists and cards. */
   paperRow: { size: 16, line: 21, bnLine: 27, role: 'serif', weight: 'semibold' },
+  /** A paper tile's headline (Research's Papers list): the serif a size under paperRow, so more fit. */
+  paperTile: { size: 15, line: 20, bnLine: 25, role: 'serif', weight: 'semibold' },
   /** The paper's question; short text posts on colour. */
   lead: { size: 17, line: 24, bnLine: 30, role: 'sans', weight: 'semibold', tracking: -0.1 },
   /** Post text, captions, comments. */
@@ -46,6 +48,8 @@ const scale = {
   /** Labels in mono, upper-case Latin. */
   meta: { size: 10.5, line: 13, bnLine: 17, role: 'mono', weight: 'medium', tracking: 0.8, upper: true },
   micro: { size: 11, line: 14, bnLine: 17, role: 'sans', weight: 'semibold' },
+  /** A small badge's label (a paper tile's area, "ML"): well under the headline beside it. */
+  tiny: { size: 9, line: 11, bnLine: 14, role: 'sans', weight: 'semibold', tracking: 0.3 },
   mono: { size: 12, line: 17, bnLine: 20, role: 'mono', weight: 'regular' },
 } satisfies Record<string, TextVariant>;
 

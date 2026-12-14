@@ -1,7 +1,8 @@
 /**
  * THE ONE FILE FOR AREA AND BLOCK COLOURS. To try new colours for a learn area (or for Practice's
- * yellow blocks), change them here: every chip, badge, hero, card band, layered card and coloured
- * post in the app reads them from this file, in both themes. Nothing else holds an area colour.
+ * yellow blocks, or a paper's level dot), change them here: every chip, badge, hero, card band,
+ * layered card, level dot and coloured post in the app reads them from this file, in both themes.
+ * Nothing else holds an area colour.
  *
  * Each area has two looks, `light` and `dark`, each with:
  * - `solid`, `on`, `tint`, `ink`: the area as a mark. `solid` a fill and `on` the text on it, `tint`
@@ -115,6 +116,46 @@ export const TONE_BLOCKS: Record<ToneName, Record<SchemeName, ColorBlock>> = {
     light: { face: '#F4CB78', edge: '#956A13', back: '#EBA10A', ink: '#6B4F17', text: '#151820', soft: '#463F33', emboss: '#FFFFFF' },
     dark: { face: '#F4CB78', edge: '#956A13', back: '#EBA10A', ink: '#6B4F17', text: '#151820', soft: '#463F33', emboss: '#FFFFFF' },
   },
+};
+
+// ---------- A paper's level, as a dot (Research's paper tiles) ----------
+
+/**
+ * Green beginner, yellow intermediate, red advanced (owner, 14 Dec 2026: "just a small dot, no
+ * writing", then "less bright": muted, not traffic-light vivid). `fill` is the dot; `ring` its 1 dp
+ * outline, a deeper shade so even the yellow holds on white.
+ */
+export type LevelName = 'beginner' | 'intermediate' | 'advanced';
+
+export const LEVEL_DOTS: Record<LevelName, Record<SchemeName, { fill: string; ring: string }>> = {
+  beginner: {
+    light: { fill: '#6AAE80', ring: '#4A8A5F' },
+    dark: { fill: '#5E9E73', ring: '#4E8762' },
+  },
+  intermediate: {
+    light: { fill: '#DDBC5E', ring: '#AE8E36' },
+    dark: { fill: '#C9AA55', ring: '#AD9045' },
+  },
+  advanced: {
+    light: { fill: '#D27373', ring: '#AA5252' },
+    dark: { fill: '#C06464', ring: '#A55252' },
+  },
+};
+
+// ---------- A paper tile's aura (Research's paper tiles) ----------
+
+/**
+ * Every paper tile wears the same soft colour, whatever its area (owner, 14 Dec 2026: no green,
+ * purple or red border per area; "a different subtle aura of colour to generalize them", the area
+ * label says which area). Light: a pale teal `rim` and a deeper `ledge`, solid, and a soft teal
+ * `glow` under it (a shadow, like the brief card's). Dark: a warm beige rim and ledge, no glow (a
+ * glow on black reads neon).
+ */
+export const PAPER_TILE: Record<SchemeName, { rim: string; ledge: string; glow: string | null }> = {
+  light: { rim: '#C9E6EA', ledge: '#9FD0D7', glow: '0px 4px 14px rgba(11, 122, 140, 0.14)' },
+  // Dark: a muted warm beige (owner, 14 Dec 2026: the teal read green on black). Sand, not cream:
+  // it only ever draws the rim and ledge on a black tile, never a surface.
+  dark: { rim: '#3D372D', ledge: '#7A6B52', glow: null },
 };
 
 // ---------- The layered card (ui/LayerCard) ----------
