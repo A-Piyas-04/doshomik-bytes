@@ -33,16 +33,16 @@ export const PostTile = memo(function PostTile({ post, size, height = size }: { 
     >
       {post.type === 'text' ? (
         <View style={[styles.text, big ? styles.textBig : null]}>
-          {big ? <Quotes size={26} weight="fill" color={paint.fg} style={styles.quote} /> : null}
+          {big ? <Quotes size={26} weight="fill" color={paint.fg} /> : null}
           <View style={styles.body}>
-            <AppText variant={big ? 'lead' : 'label'} weight="medium" tone="text" numberOfLines={big ? 7 : height > size ? 7 : 4}>
+            <AppText variant={big ? 'lead' : 'label'} weight="medium" style={{ color: paint.text }} numberOfLines={big ? 7 : height > size ? 7 : 4}>
               {post.caption ?? ''}
             </AppText>
           </View>
           {post.topic ? (
             <View style={styles.topic}>
               <AreaGlyph slug={post.topic.field} size={big ? 14 : 11} weight="fill" color={paint.fg} />
-              <AppText variant="micro" weight="semibold" tone="text" numberOfLines={1} style={styles.flex}>
+              <AppText variant="micro" weight="semibold" numberOfLines={1} style={[styles.flex, { color: paint.text }]}>
                 {post.topic.name}
               </AppText>
             </View>
@@ -65,8 +65,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, overflow: 'hidden' },
   text: { flex: 1, padding: space.sm, gap: space.xs },
   textBig: { padding: space.lg, gap: space.sm },
-  quote: { opacity: 0.55 },
-  topic: { flexDirection: 'row', alignItems: 'center', gap: 4, opacity: 0.92 },
+  topic: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   reel: { position: 'absolute', top: space.sm, right: space.sm },
   // The play mark sits on any frame, light paper included: a soft shadow keeps it visible (as on reels).
   onPicture: { filter: 'drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.55))' },

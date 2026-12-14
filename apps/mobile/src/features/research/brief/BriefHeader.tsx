@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { LearnFirst, PaperDetail } from '@/api/types';
 import { useLang, useT } from '@/i18n';
-import type { ColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { useArea, type ColorBlock } from '@/theme/area';
+import { BlockScope, useColors } from '@/theme/theme';
 import { layout, motion, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
@@ -21,23 +21,28 @@ import { AreaGlyph, fieldName } from '../../fields';
  * No authors and no arXiv id (owner: "don't need these"). The Abstract page and PDF links moved to
  * the options menu; "Open paper" stays in the bottom bar.
  * Papers without a brief keep their own header (PaperScreen).
+ * The same in both themes: in dark the block and all on it take the light palette (BlockScope).
  */
-export function BriefHero({
-  paper,
-  areaInk,
-  paint,
-  learnFirst,
-  onLearnFirst,
-}: {
+type BriefHeroProps = {
   paper: PaperDetail;
-  areaInk: string;
   paint: ColorBlock;
   learnFirst: LearnFirst | undefined;
   onLearnFirst: () => void;
-}) {
+};
+
+export function BriefHero(props: BriefHeroProps) {
+  return (
+    <BlockScope>
+      <BriefHeroBody {...props} />
+    </BlockScope>
+  );
+}
+
+function BriefHeroBody({ paper, paint, learnFirst, onLearnFirst }: BriefHeroProps) {
   const t = useT();
   const lang = useLang();
   const colors = useColors();
+  const areaInk = useArea(paper.field.slug).ink;
   const lf = learnFirst && learnFirst.total > 0 ? learnFirst : null;
 
   return (

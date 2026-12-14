@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 're
 import { useTopics } from '@/api/learn';
 import { useLang } from '@/i18n';
 import { useArea, useColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { BlockScope, PageScope, useColors, usePageColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
@@ -177,10 +177,19 @@ export function FollowChip({ slug, name }: { slug: string; name: string }) {
  * A trail as a washed tile on its ledge (like V1's reading-path tiles): its kind, title, size and
  * time, and progress once started. Evolution trails show their years as a strip.
  */
-export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (id: string) => void; width?: number }) {
+export function TrailCard(props: { trail: RxTrail; onOpen: (id: string) => void; width?: number }) {
+  return (
+    <BlockScope>
+      <TrailCardBody {...props} />
+    </BlockScope>
+  );
+}
+
+function TrailCardBody({ trail, onOpen, width }: { trail: RxTrail; onOpen: (id: string) => void; width?: number }) {
   const t = useRxT();
   const lang = useLang();
   const colors = useColors();
+  const page = usePageColors();
   const area = useArea(String(trail.domain));
   const colorBlock = useColorBlock();
   const { face, edge } = colorBlock(trail.kind === 'evolution' ? colors.highlight : area.solid);
@@ -189,10 +198,13 @@ export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (i
 
   return (
     <RaisedTap onPress={() => onOpen(trail.id)} face={face} edge={edge} style={[styles.trail, width ? { width } : null]} accessibilityLabel={title}>
-      <View style={styles.tags}>
-        <Tag label={t(trail.kind === 'evolution' ? 'rx.kind.evolution' : 'rx.kind.learning')} tone={trail.kind === 'evolution' ? 'highlight' : 'accent'} icon={trail.kind === 'evolution' ? Spiral : Path} />
-        {trail.source === 'roadmap' ? <Tag label={t('rx.fromTeam')} /> : <DifficultyTag difficulty={trail.difficulty} />}
-      </View>
+      {/* Badges are page surfaces: solid in dark, not the light palette's washes (PageScope). */}
+      <PageScope>
+        <View style={styles.tags}>
+          <Tag label={t(trail.kind === 'evolution' ? 'rx.kind.evolution' : 'rx.kind.learning')} tone={trail.kind === 'evolution' ? 'highlight' : 'accent'} icon={trail.kind === 'evolution' ? Spiral : Path} />
+          {trail.source === 'roadmap' ? <Tag label={t('rx.fromTeam')} /> : <DifficultyTag difficulty={trail.difficulty} />}
+        </View>
+      </PageScope>
       <AppText variant="title" numberOfLines={2}>
         {title}
       </AppText>
@@ -206,7 +218,7 @@ export function TrailCard({ trail, onOpen, width }: { trail: RxTrail; onOpen: (i
       </AppText>
       {trail.started || trail.done > 0 ? (
         <View style={styles.trailProgress}>
-          <ProgressBar value={trail.total ? trail.done / trail.total : 0} color={colors.accent} track={colors.surface} height={6} />
+          <ProgressBar value={trail.total ? trail.done / trail.total : 0} color={colors.accent} track={page.surface} height={6} />
           <AppText variant="caption" weight="semibold" tone="accent">
             {trail.completed ? t('rx.trailDone') : t('rx.trailProgress', { done: trail.done, total: trail.total })}
           </AppText>

@@ -1152,4 +1152,31 @@ Files:
 | **The owner's draft (ChatGPT) was rechecked line by line against the PDF.** Kept: its three research questions (the paper states them, §2.4), the accuracy chart, the limits and future work. Changed: "96.1%" for AUC (AUC is not a percentage), the 4-step flow worded for a beginner, and facts trimmed to InstructGPT's five labels | The same accuracy bar as InstructGPT: every number has a page | `checkedOn` 2026-12-14, against the published version |
 | **A data chart drawn from counts.** "Students in the data": 60.9% dropout, 39.1% no dropout, computed from Table 1's 843 and 542 of 1,385 | InstructGPT's Data section has a chart, and the split is the one share this paper gives. The paper prints the counts, not the shares, so the comment in the brief says so | None |
 | **The paper's own inconsistencies are worked around, not repeated.** Table 1's percentages don't match its counts (42/542 is 7.7%, not 9.3%); Table 2 computes accuracy as 92.2% and F1 as 93.5%, against 88.6% and 88.5% everywhere else; §3.2 says 8 features but lists 9 | The brief uses only the figures that agree across the abstract, §4, Table 3 and the conclusion (accuracy 88.6%, AUC 0.961) and Table 1's counts, which add up. It gives no feature count | If a corrected version is published, recheck these |
-| **Video: the placeholder for now.** `video.status: 'coming'`, 2–3 min, three beats | The owner is making the video separately | When it arrives: add it to `apps/api/demo/explainers/manifest.json` (paper id above, `lang: "en"`) and run `pnpm db:seed`, as for InstructGPT (Prototype 2 notes §2.23) |
+| **Video: in (14 Dec 2026).** The owner's explainer is `apps/api/demo/explainers/studentdropout-explainer.mp4` (H.264/AAC, 1:54.5, 48 MB, `moov` at the front so it streams), listed in `manifest.json` and seeded like InstructGPT's (Prototype 2 notes §2.23). The brief's `video` block stays as the fallback for a database without it | The owner made it separately with the video prompt | — |
+| **This video is landscape (1920×1080), and the poster in the player is a frame from it.** The player takes its shape from the video (16:9 here, 9:16 for InstructGPT). The owner's poster is portrait (1080×1920) and the player draws its poster with `contain`, so it would sit in a thin strip with wide bars. The in-player poster is therefore `studentdropout-explainer-poster.png`, the frame at 0:07, which shows the poster's own scene (enrolment form, Who? When?, the clock) in 16:9. The owner's portrait poster is kept beside it as `studentdropout-explainer-cover.png` | The poster should fill the frame and match the first moment of the video | The portrait cover is not used yet; it fits a vertical share card or a reel thumbnail. Later explainers should agree on one shape (the video prompt asks for 1080×1920) |
+
+## 40. Dark mode: no glass either (14 Dec 2026)
+
+**Owner, with a dark screenshot of the Research tab's roadmap card:** the "neon glassmorphism" was fixed in light (§37) but not in dark. The same semi-see-through green, yellow, blue and red was still there, on every tab and sub-tab.
+
+**Cause:** §37 changed the light recipe and kept a separate dark one.
+- `face` was the colour at 40% over black: a deep, dimmed tone, such as the navy band on the LLMs roadmap.
+- `edge` was the full bright colour, which glowed around it.
+- The layered card's body was the black surface, so each card read as a dark glass pane in a neon frame.
+- §37 also left every dark wash token see-through: the area `tint` (16–18%), `accentWash`, `highlightWash` and `practiceWash`. That gave muddy chips such as "LLMs", "Transformers" and "Next".
+
+**Now: a coloured block is drawn the same in both themes,** as the paper brief already was (a solid white card with a solid yellow band on the black page).
+
+| Part | What changed |
+|---|---|
+| `useColorBlock` (`theme/area.ts`) | One recipe for both themes, built in dark from the colour's light twin (`lightTwin` in `tokens.ts`): face 55% on white, deep-shade rim, full-colour back. Adds `text`, the words on the face |
+| `BlockScope` (`theme/theme.tsx`) | Renders its subtree in the light palette in dark, and does nothing in light. Everything on a block is inside one, so its text, rows, chips and progress tiles read as in light. Hooks read the scope only below it, so each block's body is its own component |
+| Blocks scoped | `LayerCard` (course chapters, concept Lessons and exams, roadmap card), `JourneyHero` (course and concept heads, with the course progress tile now its own component), the paper hero (`PaperHero`), `BriefHero`, Explore's area spotlight, the roadmap band's progress, and Research V2's trail card, featured hero, domain tile and selected domain option |
+| Inline faces | The summary part dialog head, headline block and tree leaves, and text posts (feed and grid), set `paint.text`. The tinted `ScreenHeader`s (course, concept, paper) take `fg: paint.text` |
+| Status bar | A tinted `ScreenHeader` sets its own status bar style from its colour, so the clock is dark over a light head in the dark theme |
+| `Tag` (`ui/Bits.tsx`) | In dark, an area, accent or highlight badge is the solid colour with black or white text, whichever reads better (`readableOn`). Light is unchanged |
+| Dark tokens | Area `tint` = the solid itself. `accentWash`, `highlightWash` and `practiceWash` = `#1F1F1F` (solid grey: a selected filter row, an unread notification, a search match, a picked quiz box). No dark token is rgba now except scrims and shadows over media |
+| Small fixes | The upload bar's half-opacity mint while processing is the solid accent edge. Text-post quote, glyph and topic no longer fade |
+
+- **Checked:** headless Chrome at 390 px in dark, on the course page, concept page, paper (card and brief), Explore, Research, Home and Learn. Light was re-shot on the concept page and Research, and is unchanged. The roadmap card is the same `LayerCard` as the concept page's. The ring above it needs WebGL, which headless Chrome lacked, so it was not shot.
+- **Not changed:** scrims over video and pictures (reels, viewer, lesson player), the hologram's additive glow (light, not a fill), disabled-state opacity and the sheet grip.

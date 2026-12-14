@@ -1,9 +1,9 @@
 import { memo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CourseDetail, LearnItem, Ref } from '@/api/types';
-import { useLang, useT } from '@/i18n';
-import { useArea, type ColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { useT } from '@/i18n';
+import type { ColorBlock } from '@/theme/area';
+import { BlockScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ArrowRight, CaretRight, Check, Play } from '@/ui/icons';
@@ -11,7 +11,7 @@ import { BLOCK } from '@/ui/Raised';
 import { SmoothHeight } from '@/ui/Reveal';
 import { CardBand } from '@/ui/LayerCard';
 import { Tap } from '@/ui/Tap';
-import { AreaGlyph, fieldName } from '../fields';
+import { HeroAreaPill } from '../fields';
 import { LessonTypeIndicator, minutesOf } from './kinds';
 
 export type StepState = 'done' | 'current' | 'upcoming';
@@ -158,36 +158,32 @@ export function chaptersOf(course: Pick<CourseDetail, 'chapters' | 'items'>): { 
  * solid block in the area's colour (`paint.face`), flush with the header tinted the same, standing
  * on a 4 dp ledge of its deep shade (`paint.edge`). The area tag (glyph and name, as on a paper), the title in the
  * sans headline, the description at two lines (tap for the rest), then `children` (the course's
- * progress tile).
+ * progress tile). The block's solid colour and the ink on it are the same in both themes (BlockScope);
+ * the pill and any tile on it are surfaces of the page, black in dark (PageScope). Pass `children` as
+ * components that read their colours themselves.
  */
-export function JourneyHero({
-  field,
-  title,
-  description,
-  paint,
-  children,
-}: {
+type JourneyHeroProps = {
   field: Ref | null;
   title: string;
   description: string | null;
   paint: ColorBlock;
   children?: ReactNode;
-}) {
+};
+
+export function JourneyHero(props: JourneyHeroProps) {
+  return (
+    <BlockScope>
+      <JourneyHeroBody {...props} />
+    </BlockScope>
+  );
+}
+
+function JourneyHeroBody({ field, title, description, paint, children }: JourneyHeroProps) {
   const t = useT();
-  const lang = useLang();
-  const colors = useColors();
-  const area = useArea(field?.slug);
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
-      {field ? (
-        <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
-          <AreaGlyph slug={field.slug} size={13} weight="fill" color={area.ink} />
-          <AppText variant="micro" tone="text">
-            {fieldName(field, lang)}
-          </AppText>
-        </View>
-      ) : null}
+      {field ? <HeroAreaPill field={field} style={styles.pillStart} /> : null}
       <AppText variant="headline" accessibilityRole="header">
         {title}
       </AppText>
@@ -295,5 +291,5 @@ const styles = StyleSheet.create({
   milestoneText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
   hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
-  areaPill: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
+  pillStart: { alignSelf: 'flex-start' },
 });

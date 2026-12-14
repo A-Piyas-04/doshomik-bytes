@@ -10,7 +10,7 @@ import { countKey, useLang, useT } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { go } from '@/shell/nav';
 import { useArea, useColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { BlockScope, PageScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ListFooter } from '@/ui/Bits';
@@ -164,9 +164,18 @@ function GridGap() {
  * A chosen area, in its colour: "Learning area", its name and what it is, how much there is to
  * learn ("14 concepts · 6 courses"), and the two ways in, as raised buttons: its roadmap, and
  * practice on it. The area's glyph sits large and faint in the corner, as its mark. The block is
- * the area's solid colour block on a ledge of its deep shade.
+ * the area's solid colour block on a ledge of its deep shade, the same in both themes (BlockScope);
+ * its two buttons are surfaces of the page, black in dark (PageScope).
  */
 function AreaSpotlight({ slug }: { slug: string }) {
+  return (
+    <BlockScope>
+      <AreaSpotlightBody slug={slug} />
+    </BlockScope>
+  );
+}
+
+function AreaSpotlightBody({ slug }: { slug: string }) {
   const t = useT();
   const lang = useLang();
   const colorBlock = useColorBlock();
@@ -203,14 +212,18 @@ function AreaSpotlight({ slug }: { slug: string }) {
         </AppText>
       ) : null}
       <View style={styles.spotActions}>
-        <SpotAction icon={MapTrifold} label={t('explore.roadmap')} ink={area.ink} onPress={() => go.roadmaps(slug)} />
-        <SpotAction icon={Target} label={t('explore.practiseArea')} ink={area.ink} onPress={() => go.practiceSession({ field: slug })} />
+        <PageScope>
+          <SpotAction icon={MapTrifold} label={t('explore.roadmap')} slug={slug} onPress={() => go.roadmaps(slug)} />
+          <SpotAction icon={Target} label={t('explore.practiseArea')} slug={slug} onPress={() => go.practiceSession({ field: slug })} />
+        </PageScope>
       </View>
     </View>
   );
 }
 
-function SpotAction({ icon: Icon, label, ink, onPress }: { icon: IconComponent; label: string; ink: string; onPress: () => void }) {
+/** A way in from the spotlight: a raised button in the page's own theme (black in dark), the area's ink on it. */
+function SpotAction({ icon: Icon, label, slug, onPress }: { icon: IconComponent; label: string; slug: string; onPress: () => void }) {
+  const ink = useArea(slug).ink;
   return (
     <RaisedTap onPress={onPress} style={styles.spotAction} accessibilityLabel={label}>
       <Icon size={16} weight="bold" color={ink} />

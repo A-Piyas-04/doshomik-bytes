@@ -259,7 +259,7 @@ function Leaf({ part, index, card, area, side, left, width, grown, scroll, reduc
               {`/ ${PART_COUNT}`}
             </AppText>
           </View>
-          <AppText variant="lead" numberOfLines={3} style={styles.title}>
+          <AppText variant="lead" numberOfLines={3} style={[styles.title, { color: paint?.text ?? colors.text }]}>
             {t(part.title)}
           </AppText>
           <AppText variant="caption" numberOfLines={1} style={{ color: soft }}>

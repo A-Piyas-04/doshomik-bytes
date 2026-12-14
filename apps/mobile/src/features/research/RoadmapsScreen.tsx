@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFields, useInterests, useRoadmap } from '@/api/research';
 import { useLang, useT } from '@/i18n';
-import { useColors } from '@/theme/theme';
-import { useArea, useAreaPalette, useColorBlock } from '@/theme/area';
+import { useColors, usePageColors } from '@/theme/theme';
+import { useArea, useAreaPalette, useColorBlock, type ColorBlock } from '@/theme/area';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { CardBand, LayerCard } from '@/ui/LayerCard';
@@ -56,7 +56,6 @@ export function RoadmapsScreen({ initialField }: { initialField?: string }) {
  */
 export function RoadmapBody({ field }: { field: string | undefined }) {
   const t = useT();
-  const colors = useColors();
   const colorBlock = useColorBlock();
   const roadmap = useRoadmap(field);
   const area = useArea(field);
@@ -73,17 +72,29 @@ export function RoadmapBody({ field }: { field: string | undefined }) {
         <View style={styles.card}>
           <LayerCard paint={paint}>
             <CardBand paint={paint}>
-              <View style={styles.progress} accessible accessibilityLabel={t('roadmap.progress', { read: progress.read, total: progress.total })}>
-                <ProgressBar value={progress.read / Math.max(1, progress.total)} color={paint.edge} track={colors.surface} height={8} style={styles.bar} />
-                <AppText variant="label" weight="bold">
-                  {t('roadmap.progress', { read: progress.read, total: progress.total })}
-                </AppText>
-              </View>
+              <RoadmapProgress read={progress.read} total={progress.total} paint={paint} />
             </CardBand>
             <Timeline steps={steps} />
           </LayerCard>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * The band's progress: its words read the band's scope (ink on the colour); its empty track is the
+ * page's surface, white in light and black in dark, never a white bar on the dark page.
+ */
+function RoadmapProgress({ read, total, paint }: { read: number; total: number; paint: ColorBlock }) {
+  const t = useT();
+  const page = usePageColors();
+  return (
+    <View style={styles.progress} accessible accessibilityLabel={t('roadmap.progress', { read, total })}>
+      <ProgressBar value={read / Math.max(1, total)} color={paint.edge} track={page.surface} height={8} style={styles.bar} />
+      <AppText variant="label" weight="bold">
+        {t('roadmap.progress', { read, total })}
+      </AppText>
     </View>
   );
 }

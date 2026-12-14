@@ -26,7 +26,9 @@ function Headline({ label, text, area }: { label?: string; text: string; area: A
           {label}
         </AppText>
       ) : null}
-      <AppText variant="question">{text}</AppText>
+      <AppText variant="question" style={{ color: paint.text }}>
+        {text}
+      </AppText>
     </View>
   );
 }

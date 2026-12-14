@@ -5,7 +5,7 @@ import { useT } from '@/i18n';
 import type { ColorBlock } from '@/theme/area';
 import { hasBengali } from '@/lib/script';
 import { displayFamily } from '@/theme/fonts';
-import { useColors } from '@/theme/theme';
+import { BlockScope, useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Check } from './icons';
@@ -21,7 +21,10 @@ const LEDGE = 5;
  * every layer solid (no washes): a white face on a 2 dp rim and a 5 dp ledge in the colour's deep
  * `edge`, and behind it, offset down and right, a back layer in the full colour (`back`) with the
  * same rim. `paint` comes from useColorBlock (an area's solid, or the practice yellow for an exam).
- * Cards rise in one after another (`order`).
+ * Cards rise in one after another (`order`). The coloured layers (back, rim, band) are the same solid
+ * colours in both themes; the face is the page's surface, so in dark the card's body is black with
+ * white words and only its band is coloured (owner, 14 Dec 2026: a white card on the black page
+ * "defeats the whole idea of dark mode").
  */
 export function LayerCard({ paint, order = 0, children }: { paint: ColorBlock; order?: number; children: ReactNode }) {
   const colors = useColors();
@@ -37,7 +40,8 @@ export function LayerCard({ paint, order = 0, children }: { paint: ColorBlock; o
  * A card's heading band, its top: the colour's solid face, ruled off from the rows by the rim. An
  * optional `kicker` in small mono caps ("CHAPTER 2"), then the title centred in the display face
  * with a hard emboss (white in light), like the paper brief's section titles. A teal check sits in the
- * corner when `complete`. A band with no title holds its `children` instead (a roadmap's progress).
+ * corner when `complete`. A band with no title holds its `children` instead (a roadmap's progress),
+ * which read the band's scope (BlockScope): ink on the colour in both themes.
  */
 export function CardBand({
   kicker,
@@ -51,6 +55,31 @@ export function CardBand({
   title?: string;
   paint: ColorBlock;
   complete?: boolean;
+  accessibilityLabel?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <BlockScope>
+      <CardBandBody kicker={kicker} title={title} paint={paint} complete={complete} accessibilityLabel={accessibilityLabel}>
+        {children}
+      </CardBandBody>
+    </BlockScope>
+  );
+}
+
+/** The band's face and words, read inside its scope (ink on the solid colour in both themes). */
+function CardBandBody({
+  kicker,
+  title,
+  paint,
+  complete,
+  accessibilityLabel,
+  children,
+}: {
+  kicker?: string;
+  title?: string;
+  paint: ColorBlock;
+  complete: boolean;
   accessibilityLabel?: string;
   children?: ReactNode;
 }) {

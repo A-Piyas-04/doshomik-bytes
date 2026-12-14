@@ -4,7 +4,7 @@ import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { useTopics } from '@/api/learn';
 import { tick } from '@/lib/haptics';
 import { useArea, useColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { BlockScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SectionLabel, SectionTitle } from '@/ui/Bits';
@@ -253,7 +253,15 @@ function Gap() {
   return <View style={styles.gap} />;
 }
 
-function DomainTile({ slug, name, count, onPress }: { slug: string; name: string; count: number; onPress: () => void }) {
+function DomainTile(props: { slug: string; name: string; count: number; onPress: () => void }) {
+  return (
+    <BlockScope>
+      <DomainTileBody {...props} />
+    </BlockScope>
+  );
+}
+
+function DomainTileBody({ slug, name, count, onPress }: { slug: string; name: string; count: number; onPress: () => void }) {
   const area = useArea(slug);
   const { face, edge } = useColorBlock()(area.solid);
   const t = useRxT();
@@ -342,7 +350,17 @@ function ActiveFilters({ items, onClear }: { items: { key: string; label: string
  * A domain in the filter sheet, chosen alongside others: white with a hollow ring while off; washed
  * in the domain's colour on its own ledge, with a filled check, while on.
  */
-function DomainOption({ slug, name, count, selected, onPress }: { slug: Domain; name: string; count: number; selected: boolean; onPress: () => void }) {
+function DomainOption(props: { slug: Domain; name: string; count: number; selected: boolean; onPress: () => void }) {
+  // Only a chosen option is a coloured face; an unchosen one is a page surface (black in dark).
+  if (!props.selected) return <DomainOptionBody {...props} />;
+  return (
+    <BlockScope>
+      <DomainOptionBody {...props} />
+    </BlockScope>
+  );
+}
+
+function DomainOptionBody({ slug, name, count, selected, onPress }: { slug: Domain; name: string; count: number; selected: boolean; onPress: () => void }) {
   const t = useRxT();
   const colors = useColors();
   const area = useArea(slug);

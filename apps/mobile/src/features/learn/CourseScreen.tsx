@@ -6,7 +6,7 @@ import { useRuleXp } from '@/api/xp';
 import { useT } from '@/i18n';
 import { go } from '@/shell/nav';
 import { useArea, useAreaPalette, useColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { PageScope, useColors, useTheme } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -116,32 +116,12 @@ function OurCourse({ course }: { course: CourseDetail }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader tint={{ bg: hero.face, fg: colors.text }} />
+      <ScreenHeader tint={{ bg: hero.face, fg: hero.text }} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <JourneyHero field={course.field} title={course.title} description={course.description} paint={hero}>
-          {/* How far you got, on a crisp raised tile: a white face on an ink rim and ledge, like the paper's "Before you read". */}
-          <View style={[styles.progress, { backgroundColor: colors.surface, borderColor: colors.text }]}>
-            <View style={styles.status}>
-              {done ? (
-                <View style={styles.doneLine}>
-                  <Check size={16} weight="bold" color={colors.accent} />
-                  <AppText variant="label" weight="bold" tone="accent">
-                    {t('learn.courseDone')}
-                  </AppText>
-                </View>
-              ) : (
-                <AppText variant="label" weight="bold">
-                  {t('learn.lessonsDone', { done: reached, total })}
-                </AppText>
-              )}
-              {!done && courseXp(total) ? (
-                <AppText variant="label" weight="bold" style={{ color: colors.highlightText }}>
-                  {t('learn.upToXp', { n: courseXp(total) })}
-                </AppText>
-              ) : null}
-            </View>
-            <ProgressBar value={done ? 1 : total ? reached / total : 0} height={8} />
-          </View>
+          <PageScope>
+            <CourseProgressTile done={done} reached={reached} total={total} upToXp={courseXp(total)} />
+          </PageScope>
         </JourneyHero>
 
         <View style={styles.cards}>
@@ -261,3 +241,39 @@ const styles = StyleSheet.create({
   cards: { paddingHorizontal: layout.screenPadding, paddingTop: space.xl, gap: space.lg },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: layout.screenPadding, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });
+
+/**
+ * How far you got, on a crisp raised tile: the page's surface on a dark rim and ledge, like the
+ * paper's "Before you read". A surface of the page (PageScope): white with an ink rim in light,
+ * black with white words in dark, never a white tile on the dark page. Its own component so it reads
+ * that scope.
+ */
+function CourseProgressTile({ done, reached, total, upToXp }: { done: boolean; reached: number; total: number; upToXp: number }) {
+  const t = useT();
+  const colors = useColors();
+  const { scheme } = useTheme();
+  return (
+    <View style={[styles.progress, { backgroundColor: colors.surface, borderColor: scheme === 'dark' ? colors.bg : colors.text }]}>
+      <View style={styles.status}>
+        {done ? (
+          <View style={styles.doneLine}>
+            <Check size={16} weight="bold" color={colors.accent} />
+            <AppText variant="label" weight="bold" tone="accent">
+              {t('learn.courseDone')}
+            </AppText>
+          </View>
+        ) : (
+          <AppText variant="label" weight="bold">
+            {t('learn.lessonsDone', { done: reached, total })}
+          </AppText>
+        )}
+        {!done && upToXp ? (
+          <AppText variant="label" weight="bold" style={{ color: colors.highlightText }}>
+            {t('learn.upToXp', { n: upToXp })}
+          </AppText>
+        ) : null}
+      </View>
+      <ProgressBar value={done ? 1 : total ? reached / total : 0} height={8} />
+    </View>
+  );
+}

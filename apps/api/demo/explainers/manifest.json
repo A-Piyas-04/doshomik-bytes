@@ -11,6 +11,17 @@
       "height": 1920,
       "duration_ms": 150190,
       "size_bytes": 76435546
+    },
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "title": "Student dropout: can enrolment data predict it?",
+      "video": "studentdropout-explainer.mp4",
+      "poster": "studentdropout-explainer-poster.png",
+      "width": 1920,
+      "height": 1080,
+      "duration_ms": 114500,
+      "size_bytes": 48347894
     }
   ]
 }

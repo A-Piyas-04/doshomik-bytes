@@ -142,7 +142,7 @@ export const PostCard = memo(function PostCard({ post, onLike, onSave, onMore, w
         colourBlock ? (
           <Tap feedback="none" onPress={onMediaPress} accessibilityLabel={caption} style={[styles.block, block(paint.bg, ledge)]}>
             <AreaGlyph slug={post.topic?.field} size={22} weight="fill" color={paint.fg} style={styles.blockGlyph} />
-            <AppText variant="lead" weight="regular" tone="text" style={styles.blockText}>
+            <AppText variant="lead" weight="regular" style={[styles.blockText, { color: paint.text }]}>
               {caption}
             </AppText>
             {heartOverlay(72, colors.like)}
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   more: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },
   // Inset like a raised tile, so its ledge reads as depth and never as a stripe across the post.
   block: { minHeight: 168, marginHorizontal: layout.screenPadding, borderRadius: radius.lg, paddingHorizontal: space.xl, paddingVertical: space.xl, justifyContent: 'center', overflow: 'hidden' },
-  blockGlyph: { position: 'absolute', top: space.lg, left: space.lg, opacity: 0.85 },
+  blockGlyph: { position: 'absolute', top: space.lg, left: space.lg },
   blockText: { marginTop: space.lg },
   textBody: { paddingHorizontal: layout.screenPadding, paddingBottom: space.xs, gap: space.xs },
   media: { overflow: 'hidden' },

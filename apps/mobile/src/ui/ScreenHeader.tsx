@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
+import { readableOn } from '@/theme/area';
 import { useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -54,6 +56,8 @@ export function ScreenHeader({ title, leading = 'back', onLeading, right, divide
         { paddingTop: noInset ? 0 : insets.top, backgroundColor: tint?.bg ?? (surface ? colors.surface : colors.bg), borderBottomColor: divider && !tint ? colors.divider : 'transparent' },
       ]}
     >
+      {/* A coloured header is the same light block in both themes: the clock and icons above it follow its colour. */}
+      {tint ? <StatusBar style={readableOn(tint.bg) === '#000000' ? 'dark' : 'light'} /> : null}
       <View style={styles.row}>
         {leading === 'none' ? (
           <View style={styles.spacer} />

@@ -40,7 +40,7 @@ export function TopicScreen({ slug }: { slug: string }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScreenHeader tint={data ? { bg: paint.face, fg: colors.text } : undefined} />
+      <ScreenHeader tint={data ? { bg: paint.face, fg: paint.text } : undefined} />
       {topic.isPending ? <RowsSkeleton rows={3} /> : null}
       {topic.isError ? <ErrorState onRetry={() => void topic.refetch()} /> : null}
       {data ? (

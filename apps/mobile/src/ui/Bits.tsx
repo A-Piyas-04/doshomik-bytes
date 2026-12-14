@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useColors } from '@/theme/theme';
+import { useColors, useTheme } from '@/theme/theme';
+import { readableOn } from '@/theme/area';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { ArrowRight, CaretRight, type IconComponent } from './icons';
@@ -119,8 +120,11 @@ export function ListFooter({ loading, done, doneLabel }: { loading: boolean; don
 }
 
 /**
- * A small badge on a wash: mint for reading state ("✓ Explored"), amber for New/Trending, neutral
- * for Draft or a language. `icon` goes before the label.
+ * A small badge: mint for reading state ("✓ Explored"), amber for New/Trending/Next, neutral for
+ * Draft or a language, or an area's colours. `icon` goes before the label. In light it sits on a
+ * pale solid wash in the colour's ink. In dark it is the solid colour itself, with black or white
+ * on it, whichever reads better: a pale or deep mix over black reads as see-through glass (owner,
+ * 14 Dec 2026). Neutral stays the elevated grey in both.
  */
 export function Tag({
   label,
@@ -131,12 +135,19 @@ export function Tag({
   label: string;
   tone?: 'neutral' | 'accent' | 'highlight' | 'danger';
   icon?: IconComponent;
-  /** An area's colours: its wash and ink. */
+  /** An area's colours: its badge background (`tint`) and ink. */
   color?: { tint: string; ink: string };
 }) {
-  const colors = useColors();
-  const bg = color?.tint ?? (tone === 'accent' ? colors.accentWash : tone === 'highlight' ? colors.highlightWash : colors.elevated);
-  const fg = color?.ink ?? (tone === 'accent' ? colors.accent : tone === 'highlight' ? colors.highlightText : tone === 'danger' ? colors.danger : colors.textSecondary);
+  const { scheme, colors } = useTheme();
+  const dark = scheme === 'dark';
+  const solid = color?.tint ?? (tone === 'accent' ? colors.accent : tone === 'highlight' ? colors.highlight : null);
+  const bg = dark
+    ? (solid ?? colors.elevated)
+    : (color?.tint ?? (tone === 'accent' ? colors.accentWash : tone === 'highlight' ? colors.highlightWash : colors.elevated));
+  const fg =
+    dark && solid
+      ? readableOn(solid)
+      : (color?.ink ?? (tone === 'accent' ? colors.accent : tone === 'highlight' ? colors.highlightText : tone === 'danger' ? colors.danger : colors.textSecondary));
   return (
     <View style={[styles.tag, { backgroundColor: bg }]}>
       {Icon ? <Icon size={12} weight="bold" color={fg} /> : null}

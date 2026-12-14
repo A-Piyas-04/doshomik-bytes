@@ -202,9 +202,12 @@ export const palettes: Record<SchemeName, Palette> = {
     accent: brand.mint,
     onAccent: '#000000',
     accentEdge: '#178692',
-    accentWash: 'rgba(43, 179, 192, 0.16)',
+    // Solid, never see-through (owner, 14 Dec 2026: low-opacity colour on black reads as neon
+    // glassmorphism). In dark a selected or unread row is the neutral elevated grey; its mark
+    // (a check, a filled icon) carries the colour. Badges on a wash use the solid colour (Bits.Tag).
+    accentWash: '#1F1F1F',
     highlight: '#F0B23A',
-    highlightWash: 'rgba(240, 178, 58, 0.16)',
+    highlightWash: '#1F1F1F',
     highlightText: '#F5C96B',
     inverse: '#F7F9F9',
     onInverse: '#000000',
@@ -224,7 +227,7 @@ export const palettes: Record<SchemeName, Palette> = {
     onPractice: '#000000',
     practiceDeep: '#CFA048',
     practiceEdge: '#A87F30',
-    practiceWash: 'rgba(237, 178, 62, 0.14)',
+    practiceWash: '#1F1F1F',
     practiceText: '#F5C96B',
     // Solid, never see-through (owner, 13 Dec 2026: low-opacity yellow over the ink "just not
     // working"): a white card with a solid yellow rim and band, ink text inside (briefInsideDark).
@@ -261,8 +264,10 @@ export const briefInsideDark: Palette = {
 /**
  * One vivid colour per learn area: the area's identity everywhere it appears (chips, badges, the
  * paper hero, course covers, coloured text posts, Explore tiles). `solid` is the fill, `on` the
- * text on it, `tint` a light wash, `ink` text on the wash. Areas added later cycle through
- * `extraAreas` by slug.
+ * text on it, `ink` the colour as text or a glyph on the page. `tint` is a badge's background: in
+ * light a pale solid wash with `ink` on it; in dark it is the solid itself, with `on` on it, since
+ * any lighter mix over black reads as see-through (owner, 14 Dec 2026). Every value is opaque.
+ * Areas added later cycle through `extraAreas` by slug.
  */
 export interface AreaColor {
   solid: string;
@@ -279,19 +284,19 @@ const AREAS_LIGHT: Record<string, AreaColor> = {
   llms: { solid: '#2A78F0', on: '#FFFFFF', tint: '#E2EDFF', ink: '#1956BB' },
 };
 const AREAS_DARK: Record<string, AreaColor> = {
-  'ml-fundamentals': { solid: '#18B88E', on: '#06231B', tint: 'rgba(24,184,142,0.16)', ink: '#5FD6B2' },
-  'deep-learning': { solid: '#7D63FF', on: '#FFFFFF', tint: 'rgba(125,99,255,0.18)', ink: '#B3A3FF' },
-  'computer-vision': { solid: '#FF6A5E', on: '#2A0805', tint: 'rgba(255,106,94,0.16)', ink: '#FF9E95' },
-  transformers: { solid: '#F7B32B', on: '#1F1600', tint: 'rgba(247,179,43,0.16)', ink: '#FFD27A' },
-  llms: { solid: '#4A8CFF', on: '#FFFFFF', tint: 'rgba(74,140,255,0.18)', ink: '#9CC0FF' },
+  'ml-fundamentals': { solid: '#18B88E', on: '#06231B', tint: '#18B88E', ink: '#5FD6B2' },
+  'deep-learning': { solid: '#7D63FF', on: '#FFFFFF', tint: '#7D63FF', ink: '#B3A3FF' },
+  'computer-vision': { solid: '#FF6A5E', on: '#2A0805', tint: '#FF6A5E', ink: '#FF9E95' },
+  transformers: { solid: '#F7B32B', on: '#1F1600', tint: '#F7B32B', ink: '#FFD27A' },
+  llms: { solid: '#4A8CFF', on: '#FFFFFF', tint: '#4A8CFF', ink: '#9CC0FF' },
 };
 const EXTRA_LIGHT: AreaColor[] = [
   { solid: '#D9448E', on: '#FFFFFF', tint: '#FDE4F0', ink: '#A12A65' },
   { solid: '#0F8FB5', on: '#FFFFFF', tint: '#DDF2F9', ink: '#0A6683' },
 ];
 const EXTRA_DARK: AreaColor[] = [
-  { solid: '#EF5FA6', on: '#2A0517', tint: 'rgba(239,95,166,0.16)', ink: '#F7A3CC' },
-  { solid: '#27A9CF', on: '#03202A', tint: 'rgba(39,169,207,0.16)', ink: '#86D3EA' },
+  { solid: '#EF5FA6', on: '#2A0517', tint: '#EF5FA6', ink: '#F7A3CC' },
+  { solid: '#27A9CF', on: '#03202A', tint: '#27A9CF', ink: '#86D3EA' },
 ];
 /** Content with no area (a post without a topic): light grey with ink text, so it stays quiet. */
 const NEUTRAL_LIGHT: AreaColor = { solid: '#E4E9EC', on: '#15181E', tint: '#EEF2F4', ink: '#3A4048' };
@@ -310,6 +315,26 @@ export function areaColor(slug: string | null | undefined, scheme: SchemeName): 
   if (known) return known;
   const extra = scheme === 'dark' ? EXTRA_DARK : EXTRA_LIGHT;
   return extra[hash(slug) % extra.length]!;
+}
+
+/**
+ * A dark-theme colour's light-theme twin (an area's solid, the practice yellow, the highlight), or
+ * the colour itself when it has none. In the dark theme a coloured block is drawn exactly as in the
+ * light theme (useColorBlock), so it starts from the light colour.
+ */
+export function lightTwin(color: string): string {
+  return LIGHT_TWIN.get(color.toUpperCase()) ?? color;
+}
+
+const LIGHT_TWIN = new Map<string, string>();
+{
+  const pair = (dark: string, light: string) => {
+    if (/^#[0-9a-f]{6}$/i.test(dark) && !LIGHT_TWIN.has(dark.toUpperCase())) LIGHT_TWIN.set(dark.toUpperCase(), light);
+  };
+  for (const [slug, dark] of Object.entries(AREAS_DARK)) pair(dark.solid, AREAS_LIGHT[slug]!.solid);
+  EXTRA_DARK.forEach((dark, i) => pair(dark.solid, EXTRA_LIGHT[i]!.solid));
+  pair(NEUTRAL_DARK.solid, NEUTRAL_LIGHT.solid);
+  for (const key of Object.keys(palettes.dark) as (keyof Palette)[]) pair(palettes.dark[key], palettes.light[key]);
 }
 
 /** A stable colour for a person (avatar fallbacks), drawn from the area palette. */

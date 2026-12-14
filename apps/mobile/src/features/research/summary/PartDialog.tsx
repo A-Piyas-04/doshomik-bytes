@@ -72,13 +72,13 @@ export function PartDialog({ card, area, index, onChange, onClose, onOpenFigure 
               </AppText>
               <View style={styles.track} accessible={false}>
                 {PARTS.map((each, i) => (
-                  // Solid ticks: parts read in the deep shade, this one in ink, the rest on the surface.
-                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i < current ? paint.edge : i === current ? colors.text : colors.surface }]} />
+                  // Solid ticks: parts read in the deep shade, this one in ink, the rest white (the head is the same block in both themes).
+                  <View key={each.key} style={[styles.tickBar, { backgroundColor: i < current ? paint.edge : i === current ? paint.text : '#FFFFFF' }]} />
                 ))}
               </View>
-              <IconButton icon={X} label={t('common.close')} onPress={onClose} style={styles.close} />
+              <IconButton icon={X} color={paint.text} label={t('common.close')} onPress={onClose} style={styles.close} />
             </View>
-            <AppText variant="display" accessibilityRole="header">
+            <AppText variant="display" accessibilityRole="header" style={{ color: paint.text }}>
               {t(part.title)}
             </AppText>
             <AppText variant="body" style={{ color: paint.soft }}>

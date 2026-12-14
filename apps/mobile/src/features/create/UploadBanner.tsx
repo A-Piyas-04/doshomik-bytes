@@ -41,7 +41,7 @@ export function UploadBanner() {
         ) : null}
         {job.status === 'uploading' || job.status === 'processing' ? (
           <View style={[styles.track, { backgroundColor: colors.elevated }]}>
-            <View style={[styles.fill, { backgroundColor: colors.accent, width: `${Math.round((job.status === 'processing' ? 1 : job.progress) * 100)}%`, opacity: job.status === 'processing' ? 0.5 : 1 }]} />
+            <View style={[styles.fill, { backgroundColor: job.status === 'processing' ? colors.accentEdge : colors.accent, width: `${Math.round((job.status === 'processing' ? 1 : job.progress) * 100)}%` }]} />
           </View>
         ) : null}
       </View>

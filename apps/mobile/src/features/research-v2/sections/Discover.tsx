@@ -4,7 +4,7 @@ import { useInterests } from '@/api/research';
 import { useLang } from '@/i18n';
 import { tick } from '@/lib/haptics';
 import { useArea, useColorBlock } from '@/theme/area';
-import { useColors } from '@/theme/theme';
+import { BlockScope, PageScope, useColors } from '@/theme/theme';
 import { layout, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SectionTitle } from '@/ui/Bits';
@@ -155,7 +155,15 @@ export function Discover({ onExplore }: { onExplore: () => void }) {
 }
 
 /** The featured story: one washed block on its ledge, the headline large. */
-function Hero({ paper, reason }: { paper: RxPaper; reason: string | null }) {
+function Hero(props: { paper: RxPaper; reason: string | null }) {
+  return (
+    <BlockScope>
+      <HeroBody {...props} />
+    </BlockScope>
+  );
+}
+
+function HeroBody({ paper, reason }: { paper: RxPaper; reason: string | null }) {
   const t = useRxT();
   const lang = useLang();
   const colors = useColors();
@@ -178,10 +186,13 @@ function Hero({ paper, reason }: { paper: RxPaper; reason: string | null }) {
             {reason}
           </AppText>
         ) : null}
-        <View style={styles.heroFoot}>
-          <DomainTag slug={paper.domain} name={paper.domainName} />
-          <DifficultyTag difficulty={paper.difficulty} />
-        </View>
+        {/* Badges are page surfaces: solid in dark, not the light palette's washes (PageScope). */}
+        <PageScope>
+          <View style={styles.heroFoot}>
+            <DomainTag slug={paper.domain} name={paper.domainName} />
+            <DifficultyTag difficulty={paper.difficulty} />
+          </View>
+        </PageScope>
         <View style={styles.heroCta}>
           <AppText variant="label" weight="semibold">
             {t('rx.readStory')}

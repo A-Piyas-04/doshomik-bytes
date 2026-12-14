@@ -8,8 +8,8 @@ import { useComments } from '@/api/social';
 import { compactNumber, useLang, useT } from '@/i18n';
 import type { Lang } from '@/lib/prefs';
 import { copyLink, openExternal, shareLink } from '@/lib/share';
-import { useColors, useTheme } from '@/theme/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { BlockScope, PageScope, useColors } from '@/theme/theme';
+import { layout, space } from '@/theme/tokens';
 import { showActions } from '@/ui/ActionSheet';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Bits';
@@ -22,10 +22,9 @@ import { Bone, Pulse } from '@/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/ui/States';
 import { Tap } from '@/ui/Tap';
 import { go } from '@/shell/nav';
-import { AreaGlyph, fieldName } from '../fields';
-import { useArea, useColorBlock } from '@/theme/area';
+import { HeroAreaPill } from '../fields';
+import { useArea, useColorBlock, type ColorBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
-import { StatusBar } from 'expo-status-bar';
 import { BriefHero, BriefTabs } from './brief/BriefHeader';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
@@ -66,7 +65,6 @@ export function PaperScreen({ id }: { id: string }) {
   const learnFirst = useLearnFirst(id);
   const area = useArea(paper.data?.field.slug);
   const colorBlock = useColorBlock();
-  const { scheme } = useTheme();
   const hero = colorBlock(area.solid);
   const discussion = useComments({ kind: 'papers', id });
   const toggleSave = useToggleSave();
@@ -154,21 +152,20 @@ export function PaperScreen({ id }: { id: string }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.surface }]}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ScreenHeader
-        tint={{ bg: hero.face, fg: colors.text }}
+        tint={{ bg: hero.face, fg: hero.text }}
         title={titleInHeader ? data.title : ''}
         right={
           <>
             <IconButton
               icon={BookmarkSimple}
               weight={data.saved_by_me ? 'fill' : 'regular'}
-              color={data.saved_by_me ? colors.accent : colors.text}
+              color={data.saved_by_me ? colors.accent : hero.text}
               label={data.saved_by_me ? t('research.unsave') : t('research.save')}
               selected={data.saved_by_me}
               onPress={() => toggleSave.mutate({ id, save: !data.saved_by_me })}
             />
-            <IconButton icon={DotsThree} weight="bold" color={colors.text} label={t('paper.options')} onPress={openMenu} />
+            <IconButton icon={DotsThree} weight="bold" color={hero.text} label={t('paper.options')} onPress={openMenu} />
           </>
         }
       />
@@ -183,59 +180,15 @@ export function PaperScreen({ id }: { id: string }) {
         {brief ? (
           <BriefHero
             paper={data}
-            areaInk={area.ink}
             paint={hero}
             learnFirst={learnFirst.data}
             onLearnFirst={() => go.learnFirst(id)}
           />
         ) : (
         <View>
-        <View style={[styles.hero, { backgroundColor: hero.face, borderBottomColor: hero.edge }]}>
-          <View style={styles.metaLine}>
-            <View style={[styles.areaPill, { borderColor: area.ink, backgroundColor: colors.surface }]}>
-              <AreaGlyph slug={data.field.slug} size={13} weight="fill" color={area.ink} />
-              <AppText variant="micro" tone="text">
-                {fieldName(data.field, lang)}
-              </AppText>
-            </View>
-            <AppText variant="meta" style={{ color: hero.soft }}>
-              {String(data.venue ?? data.year ?? '')}
-            </AppText>
-            {data.is_new ? <Tag label={t('common.new')} tone="highlight" /> : data.is_trending ? <Tag label={t('common.trending')} tone="highlight" /> : null}
-          </View>
-          <AppText variant="paperTitle" accessibilityRole="header">
-            {data.title}
-          </AppText>
-          {data.authors ? (
-            <Tap feedback="none" onPress={() => setShowAllAuthors((v) => !v)} accessibilityState={{ expanded: showAllAuthors }}>
-              <SmoothHeight>
-                <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} style={{ color: hero.soft }}>
-                  {data.authors}
-                </AppText>
-              </SmoothHeight>
-            </Tap>
-          ) : null}
-          {metrics.length ? (
-            <AppText variant="caption" style={{ color: hero.soft }}>
-              {metrics.join(' · ')}
-            </AppText>
-          ) : null}
-          <View style={styles.links}>
-            {links.map((link, index) => (
-              <Tap key={link.label} onPress={() => void openExternal(link.url)} style={styles.link} accessibilityRole="link" accessibilityHint={t('common.opensOutside')}>
-                {index > 0 ? (
-                  <AppText variant="label" style={{ color: hero.soft }}>
-                    {'·  '}
-                  </AppText>
-                ) : null}
-                <AppText variant="label" weight="semibold" tone="text">
-                  {link.label}
-                </AppText>
-                <ArrowUpRight size={12} color={colors.text} weight="bold" />
-              </Tap>
-            ))}
-          </View>
-        </View>
+        <BlockScope>
+          <PaperHero data={data} paint={hero} metrics={metrics} links={links} showAllAuthors={showAllAuthors} onToggleAuthors={() => setShowAllAuthors((v) => !v)} />
+        </BlockScope>
         <View style={styles.below}>
 
           {/* The one prominent secondary action: get ready to read. */}
@@ -331,6 +284,76 @@ export function PaperScreen({ id }: { id: string }) {
   );
 }
 
+
+/**
+ * The head of a paper without a brief: one solid block in the area's colour. The block and the ink on
+ * it are the same in both themes (it is drawn inside BlockScope, so its colours here are the light
+ * palette's, §40); the area pill and the New badge are surfaces of the page, black and solid in dark
+ * (PageScope, §41).
+ */
+function PaperHero({
+  data,
+  paint,
+  metrics,
+  links,
+  showAllAuthors,
+  onToggleAuthors,
+}: {
+  data: NonNullable<ReturnType<typeof usePaperDetail>['data']>;
+  paint: ColorBlock;
+  metrics: (string | null)[];
+  links: { label: string; url: string }[];
+  showAllAuthors: boolean;
+  onToggleAuthors: () => void;
+}) {
+  const t = useT();
+  const colors = useColors();
+  return (
+    <View style={[styles.hero, { backgroundColor: paint.face, borderBottomColor: paint.edge }]}>
+      <View style={styles.metaLine}>
+        <HeroAreaPill field={data.field} />
+        <AppText variant="meta" style={{ color: paint.soft }}>
+          {String(data.venue ?? data.year ?? '')}
+        </AppText>
+        <PageScope>
+          {data.is_new ? <Tag label={t('common.new')} tone="highlight" /> : data.is_trending ? <Tag label={t('common.trending')} tone="highlight" /> : null}
+        </PageScope>
+      </View>
+      <AppText variant="paperTitle" accessibilityRole="header">
+        {data.title}
+      </AppText>
+      {data.authors ? (
+        <Tap feedback="none" onPress={onToggleAuthors} accessibilityState={{ expanded: showAllAuthors }}>
+          <SmoothHeight>
+            <AppText variant="caption" numberOfLines={showAllAuthors ? undefined : 2} style={{ color: paint.soft }}>
+              {data.authors}
+            </AppText>
+          </SmoothHeight>
+        </Tap>
+      ) : null}
+      {metrics.length ? (
+        <AppText variant="caption" style={{ color: paint.soft }}>
+          {metrics.join(' · ')}
+        </AppText>
+      ) : null}
+      <View style={styles.links}>
+        {links.map((link, index) => (
+          <Tap key={link.label} onPress={() => void openExternal(link.url)} style={styles.link} accessibilityRole="link" accessibilityHint={t('common.opensOutside')}>
+            {index > 0 ? (
+              <AppText variant="label" style={{ color: paint.soft }}>
+                {'·  '}
+              </AppText>
+            ) : null}
+            <AppText variant="label" weight="semibold" tone="text">
+              {link.label}
+            </AppText>
+            <ArrowUpRight size={12} color={colors.text} weight="bold" />
+          </Tap>
+        ))}
+      </View>
+    </View>
+  );
+}
 function PaperSkeleton() {
   const colors = useColors();
   return (
@@ -355,7 +378,6 @@ const styles = StyleSheet.create({
   // Flush with the tinted header above, so only the ledge underneath: the block stands on it.
   hero: { paddingHorizontal: layout.screenPadding, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderBottomWidth: BLOCK.bottom },
   below: { paddingHorizontal: layout.screenPadding, paddingBottom: space.lg },
-  areaPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 36, paddingRight: space.sm },

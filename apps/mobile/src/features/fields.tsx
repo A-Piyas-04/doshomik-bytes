@@ -4,14 +4,14 @@ import { useFields, useInterests, useSetInterests } from '@/api/research';
 import type { Ref } from '@/api/types';
 import { useLang, useT } from '@/i18n';
 import type { Lang } from '@/lib/prefs';
-import { useColors } from '@/theme/theme';
+import { PageScope, useColors } from '@/theme/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { ChipRow, type ChipOption } from '@/ui/Chips';
 import { Brain, ChartLineUp, ChatsCircle, Check, Compass, Eye, Lightning, Sparkle, type IconComponent, type IconProps } from '@/ui/icons';
-import { useAreaPalette } from '@/theme/area';
+import { useArea, useAreaPalette } from '@/theme/area';
 import { Tap } from '@/ui/Tap';
 
 /**
@@ -57,6 +57,33 @@ const SHORT: Record<string, { en: string; bn: string }> = {
   transformers: { en: 'Transformers', bn: 'ট্রান্সফর্মার' },
   llms: { en: 'LLMs', bn: 'LLM' },
 };
+/**
+ * The area tag at the top of a course, concept or paper head: the area's glyph and name on a small
+ * page-coloured pill ringed in the area's ink. It is a surface of the page, so it takes the page's
+ * theme even on a coloured face (PageScope): white with ink in light, black with white in dark.
+ */
+export function HeroAreaPill({ field, style }: { field: Ref; style?: StyleProp<ViewStyle> }) {
+  return (
+    <PageScope>
+      <HeroAreaPillBody field={field} style={style} />
+    </PageScope>
+  );
+}
+
+function HeroAreaPillBody({ field, style }: { field: Ref; style?: StyleProp<ViewStyle> }) {
+  const lang = useLang();
+  const colors = useColors();
+  const area = useArea(field.slug);
+  return (
+    <View style={[styles.heroPill, { borderColor: area.ink, backgroundColor: colors.surface }, style]}>
+      <AreaGlyph slug={field.slug} size={13} weight="fill" color={area.ink} />
+      <AppText variant="micro" tone="text">
+        {fieldName(field, lang)}
+      </AppText>
+    </View>
+  );
+}
+
 export function shortFieldName(field: Ref, lang: Lang): string {
   return SHORT[field.slug]?.[lang] ?? fieldName(field, lang);
 }
@@ -166,6 +193,7 @@ function InterestsPicker({ initial, onClose, onSaved }: { initial: string[]; onC
 }
 
 const styles = StyleSheet.create({
+  heroPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.xs, paddingHorizontal: 6, height: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: layout.screenPadding, paddingVertical: space.md, minHeight: 56 },
   text: { flex: 1, gap: 2 },
   box: { width: 22, height: 22, borderRadius: radius.xs, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
