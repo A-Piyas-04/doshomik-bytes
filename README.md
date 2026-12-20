@@ -35,8 +35,10 @@ pnpm start      # development build: scan with the "Doshomik Bytes (Dev)" app in
 
 `expo-dev-client` is installed, so plain `pnpm start` serves a development-build QR code
 (`exp+doshomik-bytes://expo-development-client/…`). Expo Go cannot open that link and says "no app
-on this device can handle it". Use `pnpm start:go` for Expo Go, or press `s` in the running Metro
-terminal to switch between the two modes.
+on this device can handle it". Use `pnpm start:go` for Expo Go. `apps/mobile/.env` must also hold
+`EXPO_NO_REDIRECT_PAGE=1` (it is in `.env.example`): without it, even Go mode encodes a "choose an
+app" web page (`http://<ip>:8081/_expo/loading`) that Expo Go rejects with the same error. The QR
+code is right when it reads `exp://<your Wi-Fi IP>:8081` (press `?` in Metro to show it).
 
 **Terminal 3 — worker**, only when testing media uploads, notifications or paper ingestion:
 

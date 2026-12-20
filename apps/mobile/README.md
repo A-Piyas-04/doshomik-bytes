@@ -68,10 +68,13 @@ npx eas-cli@latest build --platform android --profile development    # ~10-20 mi
 Install the resulting APK on the phone, then `pnpm start` and scan the QR code.
 The phone and this computer must be on the same Wi-Fi.
 
-**Using Expo Go instead:** run `pnpm start:go` (or press `s` in Metro to switch
-modes). Because `expo-dev-client` is installed, plain `pnpm start` serves a
-development-build link that Expo Go rejects with "no app on this device can
-handle it". Expo Go must be the SDK 58 version, and it only has its own bundled
+**Using Expo Go instead:** run `pnpm start:go`. Because `expo-dev-client` is
+installed, plain `pnpm start` serves a development-build link that Expo Go
+rejects with "no app on this device can handle it". Go mode alone is not
+enough either: with `expo-dev-client` present, Expo CLI still puts a "choose an
+app" page (`http://<ip>:8081/_expo/loading`) in the QR code, which fails the
+same way. `EXPO_NO_REDIRECT_PAGE=1` in `.env` (already in `.env.example`) turns
+that page off so the QR code is the plain `exp://<ip>:8081` link. Expo Go must be the SDK 58 version, and it only has its own bundled
 native modules, so anything outside that set needs the development build.
 
 A local build instead of the cloud needs the Android SDK platform 36 and the
