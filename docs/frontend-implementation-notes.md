@@ -1247,21 +1247,30 @@ Files:
 
 **Owner, 20 Dec 2026:** a brief paper gets a new tab between Video and Summary. It holds five videos, one for each of the five Summary sections, each 30–40 s, portrait. The tab needs its own name: not "Video" (the overview already uses it) and not "Summary". The owner makes the videos in a separate chat. The app has the placeholders and everything needed to play them, end to end.
 
+**Second pass, the same day:** the first version had a row of five part buttons with one video showing at a time, in the brief's 3D yellow card. The owner asked for:
+- one page with the five videos in order, a line between each;
+- no heavy 3D frame ("it just hurts the eye"), only a simple thin one.
+
+The table describes the second pass.
+
 | What | Decision |
 |---|---|
 | Name | **Breakdown** (Bangla UI: "ভাগে ভাগে", "part by part"). It says what the tab is: the paper broken into its parts, as opposed to the one overview. Rejected: "Clips" (sounds like highlights), "Chapters" (Learn's chapters), "Deep dive" (two words, too long for a quarter-width tab) |
 | Tabs | Video \| Breakdown \| Summary \| Connections (`PaperScreen.tsx`, `BRIEF_TABS`). The tabs still slide in their order. With four tabs a label is about 80 dp wide at 390 px, so `BriefTabs` labels are one line with `adjustsFontSizeToFit` (down to 85%). At 390 px everything fits at full size |
-| Layout | `brief/BreakdownTab.tsx`, from top to bottom:<br>• A row of five parts with short names (Problem, Method, Data, Results, Limits). Each is a small raised block in brief yellow with an ink rim and a 3 dp ledge. The selected part is pressed in (a 1 dp ledge, 2 dp lower) and a deeper yellow.<br>• One `Slab` titled with the full section name (the Summary's titles, `SECTION_TITLE` exported from `BriefSummary.tsx`).<br>• "Next: Method" and so on through the parts, then "Read the summary" on the last |
-| One player at a time | Five `useVideoPlayer` instances on one page would load five videos. There is one player instead, keyed by part, so a new part starts from its poster. It is the overview's `Player` (now exported from `VideoTab.tsx`): ink rim, yellow play button |
-| Motion | Changing part slides the slab out and the new one in, in the direction travelled (`useTabSwap` over `BRIEF_SECTION_ORDER`), both ways. The Next button rises in like the Video tab's |
-| No auto-advance | When a part ends, the next one does not start on its own. Switching parts remounts the player, which would close full screen in the middle of watching. Next is one tap |
-| Coming soon | A part without a video shows "Coming soon · 30–40 sec" with the film slate glyph, as the Video tab does |
-| Language | All five parts come from one card: the reader's if it has any Breakdown video, else English, else Bangla (`PaperScreen`'s `sectionVideos`). Mixing cards part by part would switch the narration's language mid-walk (code review, 20 Dec 2026). The overview picks its card the same way |
+| Layout | `brief/BreakdownTab.tsx`, one page from top to bottom: Problem, Method, Data, Results, Limits, then "Read the summary". Each part has:<br>• its section title, centred in the brief's display face (the Summary's titles, `SECTION_TITLE` exported from `BriefSummary.tsx`);<br>• its video in a thin plain frame: a 1 dp line in the `edge` grey and small corners, with no ledge, shadow or back layer. The frame hugs the video's own width, so a portrait video doesn't sit in black side bars |
+| Between parts | A hairline in `edge` grey with a small brief-yellow diamond in its middle. The line draws out from the centre as the page comes in, and the diamond grows with it. Both are still with reduce motion. There is also one rule before the summary button |
+| Five videos, one player | Five `useVideoPlayer` instances would load five videos together. So each part shows its poster with the player's yellow play button, in exactly the player's box. A tap mounts `LessonVideo` with the new `autoPlay` prop, and it starts as soon as it is ready. One plays at a time: tapping another part puts the previous one back to its poster |
+| `autoPlay` (`LessonVideo`) | The player starts on its first `readyToPlay` status, or at once if it was ready before the listener attached. A `play()` in the player's setup was lost on web, because the `<video>` element doesn't exist yet. Headless Chrome confirmed the tapped video was playing (3.9 s in after 4 s) |
+| No auto-advance | When a part ends, the next one doesn't start on its own. The page is read at the reader's own pace, and the next part is one scroll and one tap away |
+| Coming soon | A part without a video shows "Coming soon · 30–40 sec" with the film slate glyph, in the same thin frame |
+| Language | All five parts come from one card: the reader's if it has any Breakdown video, else English, else Bangla (`PaperScreen`'s `sectionVideos`). Mixing cards part by part would switch the narration's language mid-page (code review, 20 Dec 2026). The overview picks its card the same way |
 | Data | `CardContent.section_videos` (`api/types.ts`), from `GET /papers/:id`. `usePaperDetail` carries it over from the server, like `explainer`. Backend: Prototype 2 notes §2.24 |
-| Dark | The part blocks follow the slab: white faces with ink text, deeper yellow when selected, on the dark theme's yellow rims |
+| Video tab | Unchanged: the overview keeps its yellow card. The owner's "no 3D frame" was about the Breakdown videos. If it should apply to the overview too, swap the overview's `Slab` for the same thin frame |
 
-- **Checked:** typecheck and lint are clean. Headless Chrome at 390 px, on the running dev servers, captured the tab in light and dark with every part "coming soon", and with a real portrait video temporarily linked to Problem (removed afterwards). Breakdown and Limits were tapped, and the last part's button reads "Read the summary".
+- **Checked:** typecheck and lint are clean. Headless Chrome at 390 px, on the running dev servers, captured the whole page in light and dark, with every part "coming soon" and with a real portrait video temporarily linked to Problem (removed afterwards). Tapping its poster started the video.
+- **Dev setup, 20 Dec 2026:** the running dev API built its media links with `192.168.0.101`, the machine's Wi-Fi address when it started (`lanAddress()` in `src/config/env.ts`). The address is now `192.168.0.102`, so no video loaded in the app, the overview included. Restarting the API picks up the new address. The screenshots rerouted those requests to localhost.
 - **The videos:** the prompt for the student dropout set is `docs/video-prompts/breakdown-studentdropout.md`. Adding them: Prototype 2 notes §2.24, "To add the five videos".
+- **Student dropout set in (21 Dec 2026):** all five parts show their posters, with no "coming soon". Checked in light and dark at 390 px after the API restart, which also fixed the address: Problem starts on tap and was 3.8 s in after 4 s.
 - **Follow-ups:**
   - InstructGPT's five videos need a copy of the prompt with its facts.
   - `docs/schema-guide.html` has not been regenerated for `…017`. It needs `/schema-guide:update`, and a line for `paper_section_videos` in `.schema-guide/guide.json`.

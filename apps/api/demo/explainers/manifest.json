@@ -24,5 +24,66 @@
       "size_bytes": 48347894
     }
   ],
-  "sections": []
+  "sections": [
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "section": "problem",
+      "title": "Student dropout: the problem and the questions",
+      "video": "studentdropout-problem.mp4",
+      "poster": "studentdropout-problem-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 37790,
+      "size_bytes": 8623998
+    },
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "section": "method",
+      "title": "Student dropout: how it works",
+      "video": "studentdropout-method.mp4",
+      "poster": "studentdropout-method-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 39769,
+      "size_bytes": 8939671
+    },
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "section": "data",
+      "title": "Student dropout: data and experiments",
+      "video": "studentdropout-data.mp4",
+      "poster": "studentdropout-data-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 38500,
+      "size_bytes": 10620874
+    },
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "section": "results",
+      "title": "Student dropout: key results",
+      "video": "studentdropout-results.mp4",
+      "poster": "studentdropout-results-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 39757,
+      "size_bytes": 13482654
+    },
+    {
+      "paper": "f1f0684a-179a-4c49-9214-429e91782ca6",
+      "lang": "en",
+      "section": "limits",
+      "title": "Student dropout: limitations and future work",
+      "video": "studentdropout-limits.mp4",
+      "poster": "studentdropout-limits-poster.png",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 39390,
+      "size_bytes": 9458595
+    }
+  ]
 }

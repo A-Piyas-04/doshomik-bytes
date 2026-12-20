@@ -44,12 +44,15 @@ export function LessonVideo({
   poster,
   aspect,
   tint,
+  autoPlay = false,
 }: {
   uri: string;
   poster: string | null;
   aspect: number;
   /** The play button and progress colour, and the glyph colour on it. Default: the app accent. */
   tint?: { fill: string; on: string };
+  /** Start playing as soon as it mounts: for a player put in place of a poster the reader just tapped. */
+  autoPlay?: boolean;
 }) {
   const t = useT();
   const theme = useColors();
@@ -65,7 +68,7 @@ export function LessonVideo({
     p.timeUpdateEventInterval = 0.25;
   });
 
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(autoPlay);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -85,7 +88,22 @@ export function LessonVideo({
     setPlaying(isPlaying);
     if (isPlaying) setEnded(false);
   });
-  useEventListener(player, 'statusChange', ({ status }) => setLoading(status === 'loading'));
+  // autoPlay starts it once it is ready: on web a play() before then is lost (the <video> isn't there yet).
+  const autoStart = useRef(autoPlay);
+  useEventListener(player, 'statusChange', ({ status }) => {
+    setLoading(status === 'loading');
+    if (status === 'readyToPlay' && autoStart.current) {
+      autoStart.current = false;
+      player.play();
+    }
+  });
+  // A source already loaded before the listener above was attached (a cached file) gets no status change.
+  useEffect(() => {
+    if (autoStart.current && player.status === 'readyToPlay') {
+      autoStart.current = false;
+      player.play();
+    }
+  }, [player]);
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     if (!scrubbing) setTime(currentTime);
     if (player.duration > 0) setDuration(player.duration);

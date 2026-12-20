@@ -58,9 +58,8 @@ export function VideoTab({ video, explainer, onReadSummary }: { video: BriefVide
 /**
  * The explainer, framed in the card's ink rim. Its own component so it reads the card's palette:
  * inside the white dark-theme card too, the play button is brief yellow with ink on it, not teal.
- * The Breakdown tab plays its section videos in it too.
  */
-export function Player({ media }: { media: MediaView & { url: string } }) {
+function Player({ media }: { media: MediaView & { url: string } }) {
   const colors = useColors();
   const aspect = media.width && media.height ? media.width / media.height : 9 / 16;
   return (
