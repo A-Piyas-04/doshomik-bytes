@@ -52,8 +52,9 @@ files, restart it with `--clear`.
 
 ## Seeing it on a phone
 
-Expo Go is not an option for SDK 58 (the matching Expo Go is not in the stores
-yet), so a **development build** is needed. Build it once, then every code
+The dependable path is a **development build**: Expo Go only works when the
+installed Expo Go supports SDK 58 and the screen uses no native module outside
+Expo Go's bundled set (see "Using Expo Go instead" below). Build it once, then every code
 change reloads over Wi-Fi without rebuilding. All native modules the app uses
 are already installed, so one build covers everything built so far; rebuild
 only after adding a native dependency.
@@ -66,6 +67,12 @@ npx eas-cli@latest build --platform android --profile development    # ~10-20 mi
 
 Install the resulting APK on the phone, then `pnpm start` and scan the QR code.
 The phone and this computer must be on the same Wi-Fi.
+
+**Using Expo Go instead:** run `pnpm start:go` (or press `s` in Metro to switch
+modes). Because `expo-dev-client` is installed, plain `pnpm start` serves a
+development-build link that Expo Go rejects with "no app on this device can
+handle it". Expo Go must be the SDK 58 version, and it only has its own bundled
+native modules, so anything outside that set needs the development build.
 
 A local build instead of the cloud needs the Android SDK platform 36 and the
 NDK (several GB) plus `ANDROID_HOME`. This machine has only platform 35 and no

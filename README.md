@@ -29,8 +29,14 @@ pnpm dev        # API on http://localhost:3000
 
 ```powershell
 cd E:\Projects\money\doshomik-bytes\apps\mobile
-pnpm start      # then scan the QR code with Expo Go
+pnpm start:go   # Expo Go: scan the QR code with the Expo Go app
+pnpm start      # development build: scan with the "Doshomik Bytes (Dev)" app instead
 ```
+
+`expo-dev-client` is installed, so plain `pnpm start` serves a development-build QR code
+(`exp+doshomik-bytes://expo-development-client/…`). Expo Go cannot open that link and says "no app
+on this device can handle it". Use `pnpm start:go` for Expo Go, or press `s` in the running Metro
+terminal to switch between the two modes.
 
 **Terminal 3 — worker**, only when testing media uploads, notifications or paper ingestion:
 
