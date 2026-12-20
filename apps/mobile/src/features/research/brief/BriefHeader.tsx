@@ -144,7 +144,8 @@ export function BriefTabs<T extends string>({ options, value, onChange }: { opti
           const tint = selected ? colors.onAccent : colors.text;
           return (
             <Tap key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} hitSlop={TAB_SLOP} style={styles.tab}>
-              <AppText variant="caption" weight={selected ? 'bold' : 'semibold'} style={{ color: tint }}>
+              {/* Four tabs since 20 Dec 2026 (Breakdown): a long label shrinks a little rather than wrap. */}
+              <AppText variant="caption" weight={selected ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: tint }}>
                 {option.label}
               </AppText>
             </Tap>

@@ -5,7 +5,8 @@ import { layout, space } from '@/theme/tokens';
 import { BlockView } from './blocks';
 import { Slab } from './parts';
 
-const TITLE: Record<BriefSectionKey, MessageKey> = {
+/** Each section's title, shared with the Breakdown tab's slabs. */
+export const SECTION_TITLE: Record<BriefSectionKey, MessageKey> = {
   problem: 'brief.problem',
   method: 'brief.method',
   data: 'brief.data',
@@ -20,7 +21,7 @@ const TITLE: Record<BriefSectionKey, MessageKey> = {
 export function BriefSectionView({ section, order, pdfUrl }: { section: BriefSection; order: number; pdfUrl: string | null }) {
   const t = useT();
   return (
-    <Slab title={t(TITLE[section.key])} order={order}>
+    <Slab title={t(SECTION_TITLE[section.key])} order={order}>
       {section.blocks.map((block, index) => (
         <BlockView key={`${block.kind}-${index}`} block={block} pdfUrl={pdfUrl} />
       ))}

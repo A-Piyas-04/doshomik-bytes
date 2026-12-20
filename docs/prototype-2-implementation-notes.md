@@ -433,6 +433,31 @@ The owner supplied the InstructGPT explainer (1080×1920 H.264/AAC, 2:30, 76 MB,
 - **App:** the Video tab plays it with the lesson player, tinted brief yellow, under the heading "Quick Overview" (English in both UIs, by the owner's choice). Without a video it falls back to the "coming soon" card.
 - **Why not bundled:** a 76 MB file in the app binary would bloat every Play Store download for one paper.
 
+### 2.24 Breakdown videos: one per brief section (migration `…017`, 20 Dec 2026)
+
+The owner asked for a fourth tab on a brief paper: five short portrait videos, 30–40 s each, one for each section of the brief (problem, method, data, results, limits). The owner makes the videos in a separate chat from the prompt in `docs/video-prompts/breakdown-studentdropout.md`. Until they arrive, each part shows "coming soon".
+
+- **Schema:** `paper_section_videos (paper_id, lang, section, media_id)`.
+  - The key is `(paper_id, lang, section)`, and it references `paper_cards (paper_id, lang)` `ON DELETE CASCADE`, because a video is narrated in one language and belongs to that card, as the overview does.
+  - `section` is checked against `PAPER_BRIEF_SECTIONS` in `packages/shared` (the brief's `BRIEF_SECTION_ORDER` now derives from it, and a test compares the check with the list).
+  - `media_id` is `UNIQUE` and `ON DELETE CASCADE`: a deleted asset removes the row, so that part goes back to "coming soon".
+  - Addition only.
+- **Why a table, not five columns on `paper_cards`:** only the few brief papers have any, and the sections are a value list that may change.
+- **Files and seeding:**
+  - Same folder and script as the overview: the videos go in `apps/api/demo/explainers/`, listed under the manifest's new `sections` array (`paper`, `lang`, `section`, `title`, `video`, `poster`, `width`, `height`, `duration_ms`, `size_bytes`).
+  - `src/scripts/paper-explainers.ts` (run by `db:seed` and `db:seed-demo`) now handles both lists with one asset upsert. Re-runs match on `provider_asset_id` `section-video:<paper>/<lang>/<section>`.
+  - `poster` is optional for a section video: without one, ffmpeg takes the frame at 2 s.
+  - If ffmpeg cannot take that frame (for example, it is not installed on the server), that one video is skipped with a warning. The rest of the seed goes on. Its files are placed before any row is written, so a skipped video leaves nothing behind.
+  - A section video the manifest no longer lists is removed on the next seed: its asset, its files, and (by cascade) its row. This covers a video that was taken out or moved to another section or language. Nothing is removed when the manifest can't be read. Checked by hand on the dev database (20 Dec 2026): seeding a 3 s test clip with no poster, re-seeding (no change), then removing it from the manifest.
+  - The manifest's `sections` is empty until the owner sends the files.
+- **API:** `GET /papers/:id` adds `cards[lang].section_videos`, a map from section to `MediaView` (ready videos only; a section without one is left out).
+- **App:** the Breakdown tab (frontend notes §44).
+- **Test:** `test/research.test.ts`, "Breakdown videos": served per card; the section check and the card foreign key refuse bad rows; a deleted asset drops its section; the check matches the shared list.
+- **To add the five videos:**
+  1. Copy the MP4s (and posters, if any) into `apps/api/demo/explainers/`.
+  2. Add one `sections` entry each to the manifest; `ffprobe` gives the width, height and duration, and the file's size in bytes must match.
+  3. Run `pnpm db:seed`.
+
 ## 3. Deferred work: install later
 
 ### 3.1 Redis

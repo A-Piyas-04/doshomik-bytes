@@ -42,7 +42,7 @@ function card(paper: LibraryPaper, lang: 'en' | 'bn'): CardContent | undefined {
   const sections = paper.cards[lang];
   if (!sections) return undefined;
   // Explainer videos are media in storage, so only the API's copy of a paper has one.
-  return { sections, figures: figures(paper, lang), explainer: null, source: 'staff', updated_at: '' };
+  return { sections, figures: figures(paper, lang), explainer: null, section_videos: {}, source: 'staff', updated_at: '' };
 }
 
 /** A library paper as the paper page reads it, before the student's own state is added. */
@@ -103,9 +103,12 @@ export function usePaperDetail(id: string) {
       saved_by_me: account.saved_by_me,
       my_step: account.my_step,
       my_reading: account.my_reading,
-      // The text is the library's; each card's explainer video exists only on the server.
+      // The text is the library's; each card's videos exist only on the server.
       cards: Object.fromEntries(
-        Object.entries(local.cards).map(([lang, card]) => [lang, card && { ...card, explainer: account.cards[lang as ContentLang]?.explainer ?? null }]),
+        Object.entries(local.cards).map(([lang, card]) => {
+          const served = account.cards[lang as ContentLang];
+          return [lang, card && { ...card, explainer: served?.explainer ?? null, section_videos: served?.section_videos ?? {} }];
+        }),
       ),
     };
   }, [local, account]);

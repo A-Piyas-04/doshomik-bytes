@@ -4,6 +4,7 @@ import type {
   MediaKind,
   MediaStatus,
   NotificationType,
+  PaperBriefSection,
   PaperEdgeIntent,
   PostStatus,
   PostType,
@@ -316,6 +317,8 @@ export interface CardContent {
   figures: PaperFigure[];
   /** The card's explainer video, narrated in the card's language; null when it has none yet. */
   explainer: MediaView | null;
+  /** The card's Breakdown videos, one per brief section that has one (problem, method, data, results, limits). */
+  section_videos: Partial<Record<PaperBriefSection, MediaView>>;
   source: 'staff' | 'ai';
   updated_at: string;
 }

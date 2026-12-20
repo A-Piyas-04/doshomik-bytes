@@ -1,4 +1,5 @@
-import { PAPER_SUMMARY_SECTIONS } from '@doshomik/shared';
+import { PAPER_BRIEF_SECTIONS, PAPER_SUMMARY_SECTIONS } from '@doshomik/shared';
+import { sql } from 'kysely';
 import pino from 'pino';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -543,5 +544,77 @@ describe('the paper in 11 parts: sections and figures (migration 013)', () => {
       ((await listFigures([attention.id], { includeDemo })).get(attention.id) ?? []).map((f) => f.label);
     expect(await labels(true)).toEqual(['Figure 1', 'Figure 2']);
     expect(await labels(false)).toEqual(['Figure 1']);
+  });
+});
+
+describe('Breakdown videos: one per brief section (migration 017)', () => {
+  /** A ready 'learn' video, as the seed makes them (src/scripts/paper-explainers.ts). */
+  async function readyVideo(ownerId: number, marker: string) {
+    const prefix = `public/learn/${marker}/`;
+    return (
+      await db
+        .insertInto('media_assets')
+        .values({
+          kind: 'video',
+          purpose: 'learn',
+          status: 'ready',
+          provider: 'self',
+          provider_asset_id: marker,
+          mime_type: 'video/mp4',
+          playback_key: `${prefix}video.mp4`,
+          thumbnail_key: `${prefix}poster.jpg`,
+          width: 1080,
+          height: 1920,
+          duration_ms: 35_000,
+          size_bytes: 1000,
+          owner_id: ownerId,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow()
+    ).id;
+  }
+
+  it('serves each card its section videos, and drops one whose asset is deleted', async () => {
+    const { admin, attention } = await seedCollection();
+    const user = await createUser(ctx.app, 'ali');
+    await ok(admin, 'PUT', `/v1/admin/papers/${attention.id}/cards/en`, { sections: { key_idea: ['Attention only.'] } });
+    const paperRow = await db.selectFrom('papers').select('id').where('public_id', '=', attention.id).executeTakeFirstOrThrow();
+    const adminRow = await db.selectFrom('users').select('id').where('username', '=', 'boss').executeTakeFirstOrThrow();
+
+    const problem = await readyVideo(adminRow.id, 'problem');
+    const results = await readyVideo(adminRow.id, 'results');
+    await db
+      .insertInto('paper_section_videos')
+      .values([
+        { paper_id: paperRow.id, lang: 'en', section: 'problem', media_id: problem },
+        { paper_id: paperRow.id, lang: 'en', section: 'results', media_id: results },
+      ])
+      .execute();
+
+    const paper = await ok(user, 'GET', `/v1/papers/${attention.id}`);
+    expect(Object.keys(paper.cards.en.section_videos).sort()).toEqual(['problem', 'results']);
+    expect(paper.cards.en.section_videos.problem).toMatchObject({ kind: 'video', status: 'ready', width: 1080, height: 1920, duration_seconds: 35 });
+    expect(paper.cards.en.section_videos.problem.url).toMatch(/video\.mp4$/);
+
+    // Not a brief section, or a card that does not exist: refused by the database.
+    await expect(
+      db.insertInto('paper_section_videos').values({ paper_id: paperRow.id, lang: 'en', section: 'findings', media_id: await readyVideo(adminRow.id, 'x') }).execute(),
+    ).rejects.toThrow(/check/i);
+    await expect(
+      db.insertInto('paper_section_videos').values({ paper_id: paperRow.id, lang: 'bn', section: 'data', media_id: await readyVideo(adminRow.id, 'y') }).execute(),
+    ).rejects.toThrow(/foreign key/i);
+
+    // The asset goes, the section goes back to "coming soon".
+    await db.deleteFrom('media_assets').where('id', '=', results).execute();
+    const after = await ok(user, 'GET', `/v1/papers/${attention.id}`);
+    expect(Object.keys(after.cards.en.section_videos)).toEqual(['problem']);
+  });
+
+  it('keeps the section check in step with the shared list', async () => {
+    const { rows } = await sql<{ def: string }>`
+      SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
+      WHERE conrelid = 'paper_section_videos'::regclass AND contype = 'c'`.execute(db);
+    const listed = [...rows[0]!.def.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
+    expect(listed).toEqual([...PAPER_BRIEF_SECTIONS]);
   });
 });

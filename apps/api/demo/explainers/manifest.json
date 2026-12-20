@@ -1,5 +1,5 @@
 {
-  "note": "Explainer videos for paper pages, placed into storage by `pnpm db:seed` and `pnpm db:seed-demo` (src/scripts/paper-explainers.ts). Paths are relative to this folder. `paper` is the paper's public id; `lang` is the Paper Card the video belongs to (the language it is narrated in).",
+  "note": "Paper videos, placed into storage by `pnpm db:seed` and `pnpm db:seed-demo` (src/scripts/paper-explainers.ts). Paths are relative to this folder. `paper` is the paper's public id; `lang` is the Paper Card the video belongs to (the language it is narrated in). `explainers` are the overview videos (Video tab); `sections` are the Breakdown videos (Breakdown tab), one per brief section: `section` is problem, method, data, results or limits. A section video's `poster` is optional (without one, ffmpeg takes a frame). `size_bytes` must match the file.",
   "explainers": [
     {
       "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
@@ -23,5 +23,6 @@
       "duration_ms": 114500,
       "size_bytes": 48347894
     }
-  ]
+  ],
+  "sections": []
 }

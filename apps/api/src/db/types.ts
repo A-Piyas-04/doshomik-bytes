@@ -324,6 +324,15 @@ export interface PaperSearchDocs {
   paper_id: number;
 }
 
+export interface PaperSectionVideos {
+  created_at: Generated<Timestamp>;
+  lang: string;
+  media_id: number;
+  paper_id: number;
+  section: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface PaperSync {
   paper_id: number;
   sync_error: string | null;
@@ -645,6 +654,7 @@ export interface DB {
   paper_prerequisites: PaperPrerequisites;
   paper_saves: PaperSaves;
   paper_search_docs: PaperSearchDocs;
+  paper_section_videos: PaperSectionVideos;
   paper_sync: PaperSync;
   papers: Papers;
   post_likes: PostLikes;

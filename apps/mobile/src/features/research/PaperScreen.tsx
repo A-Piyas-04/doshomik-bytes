@@ -25,6 +25,7 @@ import { go } from '@/shell/nav';
 import { HeroAreaPill } from '../fields';
 import { useArea, type ColorBlock } from '@/theme/area';
 import { BLOCK, RaisedTap } from '@/ui/Raised';
+import { BreakdownTab, type SectionVideos } from './brief/BreakdownTab';
 import { BriefHero, BriefTabs } from './brief/BriefHeader';
 import { BriefSummary } from './brief/BriefSummary';
 import { DiscussionPanel } from './brief/DiscussionPanel';
@@ -37,9 +38,9 @@ import { ConnectionsTab, DiscussionTab, SummaryTab } from './PaperSections';
 import { NoteSheet } from './NoteSheet';
 import { SmoothHeight } from '@/ui/Reveal';
 
-type Tab = 'video' | 'summary' | 'connections' | 'discussion';
+type Tab = 'video' | 'breakdown' | 'summary' | 'connections' | 'discussion';
 
-const BRIEF_TABS: readonly Tab[] = ['video', 'summary', 'connections'];
+const BRIEF_TABS: readonly Tab[] = ['video', 'breakdown', 'summary', 'connections'];
 const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
 
 /**
@@ -53,8 +54,9 @@ const CARD_TABS: readonly Tab[] = ['summary', 'connections', 'discussion'];
  * removed on 13 Dec 2026; the private note moved to the options menu.)
  *
  * A paper with a brief (the five-section summary, `@doshomik/shared/papers` briefs) opens on Video
- * instead, with Video | Summary | Connections: the Summary is its five sections, all open, with the
- * discussion at the end. Every other paper keeps the tabs and the tree above. On every paper the tab
+ * instead, with Video | Breakdown | Summary | Connections: Video is one overview of the paper,
+ * Breakdown a short video for each of the five sections (§44), and the Summary is those five
+ * sections, all open, with the discussion at the end. Every other paper keeps the tabs and the tree above. On every paper the tab
  * content slides out and in on each change (§27.1; all papers since 14 Dec 2026). §27.
  */
 export function PaperScreen({ id }: { id: string }) {
@@ -86,6 +88,7 @@ export function PaperScreen({ id }: { id: string }) {
     if (brief) {
       return [
         { value: 'video' as const, label: t('paper.tabVideo') },
+        { value: 'breakdown' as const, label: t('paper.tabBreakdown') },
         { value: 'summary' as const, label: t('paper.tabSummary') },
         { value: 'connections' as const, label: t('paper.tabConnections') },
       ];
@@ -122,6 +125,15 @@ export function PaperScreen({ id }: { id: string }) {
 
   const card = picked?.card ?? null;
   const both = !!data.cards.en && !!data.cards.bn;
+  // The card in the reader's language first, then whichever card has a video. Breakdown takes all
+  // five parts from one card, so the narration never switches language from one part to the next.
+  const cardOrder = [data.cards[cardLang ?? lang], data.cards.en, data.cards.bn];
+  const explainer = cardOrder.find((c) => c?.explainer)?.explainer ?? null;
+  const sectionVideos: SectionVideos = cardOrder.find((c) => c && Object.keys(c.section_videos).length)?.section_videos ?? {};
+  const readSummary = () => {
+    swap.change('summary');
+    if (scrollY.get() > tabsY) scrollRef.current?.scrollTo({ y: tabsY, animated: true });
+  };
 
   const openMenu = () =>
     showActions({
@@ -225,15 +237,12 @@ export function PaperScreen({ id }: { id: string }) {
             <Animated.View style={swap.style}>
               {tab === 'video' ? (
                 <View style={styles.briefPage}>
-                  <VideoTab
-                    video={brief.video}
-                    // The card in the reader's language if it has a video, else whichever card does.
-                    explainer={data.cards[cardLang ?? lang]?.explainer ?? data.cards.en?.explainer ?? data.cards.bn?.explainer ?? null}
-                    onReadSummary={() => {
-                      swap.change('summary');
-                      if (scrollY.get() > tabsY) scrollRef.current?.scrollTo({ y: tabsY, animated: true });
-                    }}
-                  />
+                  <VideoTab video={brief.video} explainer={explainer} onReadSummary={readSummary} />
+                </View>
+              ) : null}
+              {tab === 'breakdown' ? (
+                <View style={styles.briefPage}>
+                  <BreakdownTab videos={sectionVideos} onReadSummary={readSummary} />
                 </View>
               ) : null}
               {tab === 'summary' ? (

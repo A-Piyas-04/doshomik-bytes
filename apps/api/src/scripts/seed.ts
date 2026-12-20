@@ -368,7 +368,8 @@ async function main() {
   // Our own explainer videos for paper pages: not demo material, so production gets them too.
   const explainers = await db.transaction().execute((trx) => seedPaperExplainers(trx, adminId));
   if (explainers.videos > 0) console.log(`Paper explainers: ${explainers.videos} added or refreshed.`);
-  if (explainers.skipped.length) console.warn(`Paper explainers skipped (no such card): ${explainers.skipped.join(', ')}.`);
+  if (explainers.removed) console.log(`Paper section videos no longer in the manifest: ${explainers.removed} removed.`);
+  if (explainers.skipped.length) console.warn(`Paper videos skipped: ${explainers.skipped.join('; ')}.`);
 
   // Safe to repeat, so it also runs on a database seeded before the demo content existed.
   if (!isProduction) {

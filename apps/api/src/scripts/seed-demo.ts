@@ -28,7 +28,8 @@ async function main() {
   console.log(figures.figures === 0 ? 'Demo paper figures are already up to date.' : `Demo papers: ${figures.figures} figures added or refreshed.`);
   const explainers = await db.transaction().execute((trx) => seedPaperExplainers(trx, admin.id));
   console.log(explainers.videos === 0 ? 'Paper explainer videos are already up to date.' : `Paper explainers: ${explainers.videos} added or refreshed.`);
-  if (explainers.skipped.length) console.warn(`Paper explainers skipped (no such card): ${explainers.skipped.join(', ')}.`);
+  if (explainers.removed) console.log(`Paper section videos no longer in the manifest: ${explainers.removed} removed.`);
+  if (explainers.skipped.length) console.warn(`Paper videos skipped: ${explainers.skipped.join('; ')}.`);
 }
 
 try {

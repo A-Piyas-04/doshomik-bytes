@@ -1242,3 +1242,26 @@ Files:
   - In dark, the tile's rim and ledge are a muted warm beige (`#3D372D` / `#7A6B52`), because the teal read green on black. Light keeps the teal ("it's good").
   - The beige only ever draws an edge on a black tile, never a surface, so the no-cream rule for pages and cards still holds.
 - **Smaller area label (owner, same day: "as big as the title… looks so bad"):** a tile's area badge is now `Tag size="small"` (`ui/Bits.tsx`). Its text uses the new `tiny` type, 9/11 semibold (down from 11), in a 15 dp chip (down from 22), well under the 15 pt headline. Badges elsewhere keep the regular size.
+
+## 44. Breakdown: one short video per section of a brief (20 Dec 2026)
+
+**Owner, 20 Dec 2026:** a brief paper gets a new tab between Video and Summary. It holds five videos, one for each of the five Summary sections, each 30–40 s, portrait. The tab needs its own name: not "Video" (the overview already uses it) and not "Summary". The owner makes the videos in a separate chat. The app has the placeholders and everything needed to play them, end to end.
+
+| What | Decision |
+|---|---|
+| Name | **Breakdown** (Bangla UI: "ভাগে ভাগে", "part by part"). It says what the tab is: the paper broken into its parts, as opposed to the one overview. Rejected: "Clips" (sounds like highlights), "Chapters" (Learn's chapters), "Deep dive" (two words, too long for a quarter-width tab) |
+| Tabs | Video \| Breakdown \| Summary \| Connections (`PaperScreen.tsx`, `BRIEF_TABS`). The tabs still slide in their order. With four tabs a label is about 80 dp wide at 390 px, so `BriefTabs` labels are one line with `adjustsFontSizeToFit` (down to 85%). At 390 px everything fits at full size |
+| Layout | `brief/BreakdownTab.tsx`, from top to bottom:<br>• A row of five parts with short names (Problem, Method, Data, Results, Limits). Each is a small raised block in brief yellow with an ink rim and a 3 dp ledge. The selected part is pressed in (a 1 dp ledge, 2 dp lower) and a deeper yellow.<br>• One `Slab` titled with the full section name (the Summary's titles, `SECTION_TITLE` exported from `BriefSummary.tsx`).<br>• "Next: Method" and so on through the parts, then "Read the summary" on the last |
+| One player at a time | Five `useVideoPlayer` instances on one page would load five videos. There is one player instead, keyed by part, so a new part starts from its poster. It is the overview's `Player` (now exported from `VideoTab.tsx`): ink rim, yellow play button |
+| Motion | Changing part slides the slab out and the new one in, in the direction travelled (`useTabSwap` over `BRIEF_SECTION_ORDER`), both ways. The Next button rises in like the Video tab's |
+| No auto-advance | When a part ends, the next one does not start on its own. Switching parts remounts the player, which would close full screen in the middle of watching. Next is one tap |
+| Coming soon | A part without a video shows "Coming soon · 30–40 sec" with the film slate glyph, as the Video tab does |
+| Language | All five parts come from one card: the reader's if it has any Breakdown video, else English, else Bangla (`PaperScreen`'s `sectionVideos`). Mixing cards part by part would switch the narration's language mid-walk (code review, 20 Dec 2026). The overview picks its card the same way |
+| Data | `CardContent.section_videos` (`api/types.ts`), from `GET /papers/:id`. `usePaperDetail` carries it over from the server, like `explainer`. Backend: Prototype 2 notes §2.24 |
+| Dark | The part blocks follow the slab: white faces with ink text, deeper yellow when selected, on the dark theme's yellow rims |
+
+- **Checked:** typecheck and lint are clean. Headless Chrome at 390 px, on the running dev servers, captured the tab in light and dark with every part "coming soon", and with a real portrait video temporarily linked to Problem (removed afterwards). Breakdown and Limits were tapped, and the last part's button reads "Read the summary".
+- **The videos:** the prompt for the student dropout set is `docs/video-prompts/breakdown-studentdropout.md`. Adding them: Prototype 2 notes §2.24, "To add the five videos".
+- **Follow-ups:**
+  - InstructGPT's five videos need a copy of the prompt with its facts.
+  - `docs/schema-guide.html` has not been regenerated for `…017`. It needs `/schema-guide:update`, and a line for `paper_section_videos` in `.schema-guide/guide.json`.

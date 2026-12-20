@@ -107,6 +107,11 @@ export const PAPER_SUMMARY_SECTIONS = [
   { key: 'applications', shape: 'list', maxItems: 12 },
 ] as const;
 export const PAPER_SUMMARY_SECTION_KEYS = PAPER_SUMMARY_SECTIONS.map((section) => section.key) as [PaperSummarySection, ...PaperSummarySection[]];
+/**
+ * The five sections of a paper's brief, in order (`@doshomik/shared/papers` briefs). Also the
+ * sections a Breakdown video can belong to (migration 017's paper_section_videos.section check).
+ */
+export const PAPER_BRIEF_SECTIONS = ['problem', 'method', 'data', 'results', 'limits'] as const;
 /** The longest paragraph or item of a section (the database allows 5,000). */
 export const PAPER_SUMMARY_ENTRY_MAX_LENGTH = 3000;
 /** Why a figure from a paper may be shown. 'demo_only' figures are never served in production. */
@@ -171,6 +176,7 @@ export type ContentLang = (typeof CONTENT_LANGS)[number];
 export type ReadingStep = (typeof READING_STEPS)[number];
 export type PaperCardSource = (typeof PAPER_CARD_SOURCES)[number];
 export type PaperSummarySection = (typeof PAPER_SUMMARY_SECTIONS)[number]['key'];
+export type PaperBriefSection = (typeof PAPER_BRIEF_SECTIONS)[number];
 export type PaperFigureReuseBasis = (typeof PAPER_FIGURE_REUSE_BASES)[number];
 export type PaperEdgeIntent = (typeof PAPER_EDGE_INTENTS)[number];
 export type PaperEdgeSource = (typeof PAPER_EDGE_SOURCES)[number];

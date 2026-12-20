@@ -3,6 +3,7 @@ import {
   PAPER_STATUSES,
   PAPER_TRENDING_DAYS,
   type ContentLang,
+  type PaperBriefSection,
   type PaperStatus,
   type PrerequisiteLinkKind,
   type ReadingStep,
@@ -125,8 +126,9 @@ export function listPapers(
  * The paper screen: the Prototype 2 structured summary (same keys as before, now read from the
  * English card), the Paper Card in each language it exists in, each with its sections and the
  * paper's figures in that language, scholarly metadata, the links to open the original (A10; we
- * never host a PDF), each card's explainer video if it has one, and the viewer's own reading pass
- * with their private note. Three queries; the last two run together.
+ * never host a PDF), each card's explainer video if it has one and its Breakdown videos (one per
+ * brief section that has one), and the viewer's own reading pass with their private note. One
+ * query, then three more that run together.
  */
 export async function getPaper(viewerId: number, paperPublicId: string) {
   const paper = found(
@@ -150,12 +152,17 @@ export async function getPaper(viewerId: number, paperPublicId: string) {
       .executeTakeFirst(),
     'Paper',
   );
-  const [figureMap, explainers] = await Promise.all([listFigures([paper.id]), listExplainers(paper.id)]);
+  const [figureMap, explainers, sectionVideos] = await Promise.all([listFigures([paper.id]), listExplainers(paper.id), listSectionVideos(paper.id)]);
   const figures = figureMap.get(paper.id) ?? [];
   const cards = Object.fromEntries(
     Object.entries(paper.cards).map(([lang, card]) => [
       lang,
-      { ...card, figures: figures.map((figure) => figureIn(figure, lang as ContentLang)), explainer: explainers.get(lang) ?? null },
+      {
+        ...card,
+        figures: figures.map((figure) => figureIn(figure, lang as ContentLang)),
+        explainer: explainers.get(lang) ?? null,
+        section_videos: sectionVideos.get(lang) ?? {},
+      },
     ]),
   );
   return { ...paper, figures: legacyFigures(figures), cards };
@@ -175,6 +182,29 @@ async function listExplainers(paperPublicId: string) {
     .where('m.status', '=', 'ready')
     .execute();
   return new Map(rows.map((row) => [row.lang, mediaView(row, { private: false })]));
+}
+
+/**
+ * The Breakdown videos of each of a paper's cards (paper_section_videos, §2.24): by language, then
+ * by brief section. Only ready videos; a section without one is left out, and the app shows it as
+ * coming soon.
+ */
+async function listSectionVideos(paperPublicId: string) {
+  const rows = await db
+    .selectFrom('paper_section_videos as v')
+    .innerJoin('papers as p', 'p.id', 'v.paper_id')
+    .innerJoin('media_assets as m', 'm.id', 'v.media_id')
+    .select(['v.lang', 'v.section', ...MEDIA_COLUMNS])
+    .where('p.public_id', '=', paperPublicId)
+    .where('m.status', '=', 'ready')
+    .execute();
+  const byLang = new Map<string, Partial<Record<PaperBriefSection, ReturnType<typeof mediaView>>>>();
+  for (const row of rows) {
+    const videos = byLang.get(row.lang) ?? {};
+    videos[row.section as PaperBriefSection] = mediaView(row, { private: false });
+    byLang.set(row.lang, videos);
+  }
+  return byLang;
 }
 
 // ---------- A13: Learn before reading ----------

@@ -1,7 +1,7 @@
 /**
  * The paper brief: a paper told in five sections that are read top to bottom, with no part to open.
  * It sits beside the paper's 11-part card (`LibraryPaper.cards`), which stays as it is. A paper
- * with a brief opens on the redesigned page (Video | Summary | Connections). A paper without one
+ * with a brief opens on the redesigned page (Video | Breakdown | Summary | Connections). A paper without one
  * keeps the 11-part tree. docs/frontend-implementation-notes.md §27 and §27.1.
  *
  * A brief is content only. The app decides how each block looks, so every brief shares one design.
@@ -10,10 +10,12 @@
  * key term or number to set in bold. Use it sparingly.
  */
 
-/** The five sections, always in this order. */
-export type BriefSectionKey = 'problem' | 'method' | 'data' | 'results' | 'limits';
+import { PAPER_BRIEF_SECTIONS, type PaperBriefSection } from '../../index';
 
-export const BRIEF_SECTION_ORDER: readonly BriefSectionKey[] = ['problem', 'method', 'data', 'results', 'limits'];
+/** The five sections, always in this order. Each can also have a short Breakdown video (paper_section_videos). */
+export type BriefSectionKey = PaperBriefSection;
+
+export const BRIEF_SECTION_ORDER: readonly BriefSectionKey[] = PAPER_BRIEF_SECTIONS;
 
 /**
  * Where a redrawn chart or diagram comes from in the paper: its label as the paper prints it
