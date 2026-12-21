@@ -7,3 +7,5 @@ coverage/
 apps/api/demo/.work/
 videoes-archive/
 apps/api/.models/
+# Front-end-only demo: its own git repository (deployed separately), never part of this one.
+/demo/
