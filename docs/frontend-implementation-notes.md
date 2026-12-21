@@ -1272,5 +1272,5 @@ The table describes the second pass.
 - **The videos:** the prompt for the student dropout set is `docs/video-prompts/breakdown-studentdropout.md`. Adding them: Prototype 2 notes §2.24, "To add the five videos".
 - **Student dropout set in (21 Dec 2026):** all five parts show their posters, with no "coming soon". Checked in light and dark at 390 px after the API restart, which also fixed the address: Problem starts on tap and was 3.8 s in after 4 s.
 - **Follow-ups:**
-  - InstructGPT's five videos need a copy of the prompt with its facts.
+  - ~~InstructGPT's five videos need a copy of the prompt with its facts.~~ Done: the owner sent the five videos, in on 21 Dec 2026 (Prototype 2 notes §2.24). Checked in the demo at 390 px: every part shows its poster, and Problem starts on tap (3.9 s in after 4 s).
   - `docs/schema-guide.html` has not been regenerated for `…017`. It needs `/schema-guide:update`, and a line for `paper_section_videos` in `.schema-guide/guide.json`.

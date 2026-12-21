@@ -84,6 +84,61 @@
       "height": 1920,
       "duration_ms": 39390,
       "size_bytes": 9458595
+    },
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "section": "problem",
+      "title": "InstructGPT: the problem and the questions",
+      "video": "instructgpt-problem.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 33947,
+      "size_bytes": 8108296
+    },
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "section": "method",
+      "title": "InstructGPT: how it works",
+      "video": "instructgpt-method.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 36667,
+      "size_bytes": 9375790
+    },
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "section": "data",
+      "title": "InstructGPT: data and experiments",
+      "video": "instructgpt-data.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 38174,
+      "size_bytes": 8512282
+    },
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "section": "results",
+      "title": "InstructGPT: key results",
+      "video": "instructgpt-results.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 39620,
+      "size_bytes": 8746246
+    },
+    {
+      "paper": "2de5fa5f-6c51-47df-87f2-8089c74dfdd1",
+      "lang": "en",
+      "section": "limits",
+      "title": "InstructGPT: limitations and future work",
+      "video": "instructgpt-limits.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_ms": 39133,
+      "size_bytes": 9109613
     }
   ]
 }
