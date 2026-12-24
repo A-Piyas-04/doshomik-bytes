@@ -1372,3 +1372,15 @@ The owner asked for more room for the lists on the Learn tab. Only that page cha
 | Continue and Practice tiles | About 101 dp high instead of 172, still side by side. The course title is 14 dp over two lines at most, and "35% complete" sits beside the bar. The target square is 32 dp and the arrow 28 dp; the whole tile is the button. This replaces the sizes in §15 |
 | Course cards (Courses and External free) | Less padding and tighter lines. "Completed" moved onto the lesson-count line, so a finished course is a line shorter. Type sizes are unchanged |
 | Concepts | A two-column grid (`ConceptCard`, which replaces `ConceptRow`). The name always holds two lines, so every card is the same size. The chevron is gone to give the name the full width. With an odd number, the last card keeps its half |
+
+**Card style, second pass (same day).** The coloured top band is gone from course and concept cards. Each is now a `ListCard` (`rows.tsx`): a white face, a 1 dp slate outline and a solid 3 dp shadow offset right and down. The area's colour is only in the glyph and the area's name. Clear space between cards is 14 dp in Courses and External free, and 12 dp both ways in Concepts. Course cards have a little more padding. In dark the face stays the dark surface with a grey outline. No new colours. `ColorCap` is still used on other pages.
+
+## 50. Every header on its own colour (24 Dec 2026)
+
+The owner asked for the headers to stand out more from the page. They used to share the page's colour.
+
+- **One band for all:** `headerBand` in `ui/ScreenHeader.tsx`: a solid colour that also holds the status bar's inset, with no border. Home, Learn, Explore, Research, Profile, paper search, Edit profile, Create and every `ScreenHeader` page use it. Change the look there or in the tokens.
+- **Colours:** `header` and `headerTrack` in `theme/tokens.ts`. Light: silver. Dark: a neutral grey on the black page. Every hue already means something (an area, Practice, XP), so the header has none. A first try in pale teal with a teal rule was rejected: too close to the ML green, and accent borders are banned.
+- **Text on it is ink.** Amber and teal are under 4:1 on silver, so "Level 6", a session's XP and clock, and Cancel (Explore, Edit profile, Create) are ink. In an exam's last minute the clock icon turns red.
+- **Pages with their own header colour keep it** (`tint`): a paper, a course, a concept, Practice. Reels and videos stay black.
+- **`ScreenHeader` lost `surface` and `divider`:** every untinted header now looks the same.
