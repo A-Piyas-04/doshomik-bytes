@@ -15,10 +15,10 @@ Release builds always show V1 and have no switch (`RESEARCH_V2_ENABLED = __DEV__
 | `sections/` | The four sections. `Explore.tsx` is also V1's Papers sub-tab (below) |
 | `screens/` | Paper, trail and collection pages (routes in `app/(tabs)/(research)/rx/`) |
 | `components.tsx`, `sheets.tsx` | V2's cards, tags, follow chips, trail tiles; note and collection sheets |
-| `data.ts` | One catalog for every V2 screen: real API papers merged with the mock catalog; all actions |
+| `data.ts` | One catalog for every V2 screen: the paper library with the student’s state; all actions |
 | `recommend.ts` | Discover ranking, Explore search and filters, related papers (on the device) |
 | `store.ts` | **Mock persistence**: follows, collections, notes, history, trails |
-| `mock/` | **Editorial drafts**: headlines, difficulty, reading time and plain explanations for the 20 library papers, learning and evolution trails |
+| `mock/` | **Editorial drafts**: learning and evolution trails. Each paper's headline, level and plain explanation are in its library file (`editorial`) |
 | `strings.ts` | V2's own English and Bangla strings |
 
 ## V1 uses V2's Explore
@@ -37,7 +37,7 @@ same ids. There are no sample (device-only) papers any more.
 So V1, which release builds show, now depends on this folder: `sections/Explore.tsx`, `components.tsx`, `data.ts`, `model.ts`,
 `recommend.ts`, `nav.ts`, `store.ts`, `strings.ts`, `sheets.tsx`, `mock/`, `screens/RxPaperScreen.tsx`
 and `screens/RxTrailScreen.tsx` (a paper lists its trails), and the `rx/paper` and `rx/trail`
-routes. The mock catalog reaches release builds through it.
+routes. The draft trails reach release builds through it.
 
 ## Real data and integrations reused
 
@@ -53,8 +53,8 @@ routes. The mock catalog reaches release builds through it.
 
 ## Mock data and mock persistence
 
-- `mock/catalog.ts`: curiosity headlines, difficulty, reading time and plain-language explanations
-  (drafts for testing, not reviewed content) for the 20 library papers, by library key.
+- `editorial` in each paper's library file (`packages/shared/src/papers/content/<key>.ts`): curiosity
+  headline, level and plain-language explanation (drafts for testing, not reviewed content).
 - `mock/trails.ts`: 5 learning trails and 3 evolution trails.
 - Topic follows, collections, notes, reading history and started trails live in one device key, `research-v2:mock:v1`. No database writes, no migrations,
   no new API endpoints, no new dependencies.
@@ -65,7 +65,7 @@ routes. The mock catalog reaches release builds through it.
 `@/features/research/ResearchTab` again, and delete `ResearchV2.tsx`, `ResearchVersions.tsx`,
 `VersionSwitch.tsx`, `version.ts`, the other three sections and the Discover-only pieces. Keep
 everything V1's Papers sub-tab uses (the list above) until Explore's editorial fields are real columns;
-then move those files into `features/research/` and drop the mock catalog. The `leading` prop on
+then move those files into `features/research/`. The `leading` prop on
 `ResearchTab` can stay (unused) or be removed.
 
 **Keep V2:** move the pieces you want out of this folder, replace the mock fields with real columns

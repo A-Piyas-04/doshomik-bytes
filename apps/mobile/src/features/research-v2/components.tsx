@@ -1,4 +1,4 @@
-import { paperBrief } from '@doshomik/shared/papers';
+import { paperBrief, type Difficulty } from '@doshomik/shared/papers';
 import { Image } from 'expo-image';
 import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -20,7 +20,7 @@ import { areaAbbreviation, fieldName } from '../fields';
 import { explainerOf, sectionVideosOf } from '../research/brief/section-videos';
 import { summaryMinutes } from '../research/read-time';
 import { useRxActions } from './data';
-import type { Difficulty, RxPaper, RxTrail } from './model';
+import type { RxPaper, RxTrail } from './model';
 import { useRx } from './store';
 import { useRxT, type RxKey } from './strings';
 import { toast } from '@/ui/Toast';

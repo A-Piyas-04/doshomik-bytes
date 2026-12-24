@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { FPS, frame, H, W } from './draw.mts';
-import { VIDEOS, type Video } from './videos.mts';
+import { VIDEOS, type Video } from './videos/index.mts';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));

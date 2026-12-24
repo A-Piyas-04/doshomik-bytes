@@ -4,17 +4,16 @@
 // the app has real data to show.
 // Usage: pnpm db:seed   (reads SEED_ADMIN_EMAIL, SEED_ADMIN_USERNAME, SEED_ADMIN_PASSWORD)
 
+import { PAPER_LIBRARY } from '@doshomik/shared/papers';
 import argon2 from 'argon2';
 import { sql } from 'kysely';
 import { db, type Db } from '../db';
 import { slugify } from '../lib/validation';
 import { backfillXp } from '../modules/xp/xp.backfill';
-import { seedDemoContent } from './demo-content';
-import { seedDemoFigures } from './demo-figures';
 import { libraryPaperIds, syncPaperLibrary } from './paper-library';
-import { seedPaperExplainers } from './paper-explainers';
 import { ensureChapterQuizzes, ensureCourseExams } from './practice-seed';
 import * as data from './seed-data';
+import { syncContent } from './sync-content';
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -152,7 +151,7 @@ async function seedContent(trx: Db, adminId: number) {
   console.log(
     `Seeded ${data.fields.length} learn areas, ${data.topics.length} topics, ${data.learnItems.length} learn items, ` +
       `${data.courses.length + data.externalCourses.length} courses, ${data.questions.length} questions, ` +
-      `${data.quizzes.length} quizzes and ${data.papers.length} papers.`,
+      `${data.quizzes.length} quizzes and ${PAPER_LIBRARY.length} papers.`,
   );
   return { fieldId, topicId, itemId, questionId, paperId };
 }
@@ -359,31 +358,7 @@ async function main() {
     });
   }
 
-  // The paper library, on a database seeded before it existed or before its latest papers: same
-  // ids as the app, cards as the library has them. Roadmaps are replaced only outside production.
-  const library = await db.transaction().execute((trx) => syncPaperLibrary(trx, adminId, { roadmaps: !isProduction }));
-  const libraryChanges = Object.entries(library).filter(([, count]) => count > 0);
-  if (libraryChanges.length) console.log(`Paper library: ${libraryChanges.map(([what, count]) => `${count} ${what}`).join(', ')}.`);
-
-  // Our own explainer videos for paper pages: not demo material, so production gets them too.
-  const explainers = await db.transaction().execute((trx) => seedPaperExplainers(trx, adminId));
-  if (explainers.videos > 0) console.log(`Paper explainers: ${explainers.videos} added or refreshed.`);
-  if (explainers.removed) console.log(`Paper section videos no longer in the manifest: ${explainers.removed} removed.`);
-  if (explainers.skipped.length) console.warn(`Paper videos skipped: ${explainers.skipped.join('; ')}.`);
-
-  // Safe to repeat, so it also runs on a database seeded before the demo content existed.
-  if (!isProduction) {
-    const demo = await db.transaction().execute((trx) => seedDemoContent(trx, adminId));
-    if (demo.videos + demo.lessons + demo.courses + demo.reels + demo.questions + demo.exams + demo.chapterQuizzes > 0) {
-      console.log(
-        `Demo content: ${demo.videos} videos, ${demo.lessons} lessons and topics, ${demo.courses} courses, ${demo.reels} reels, ${demo.questions} questions, ${demo.exams} exams and ${demo.chapterQuizzes} chapter quizzes added or refreshed.`,
-      );
-    }
-    const figures = await db.transaction().execute((trx) => seedDemoFigures(trx, adminId));
-    if (figures.figures > 0) {
-      console.log(`Demo papers: ${figures.figures} figures added or refreshed.`);
-    }
-  }
+  await syncContent(adminId, { demo: !isProduction });
 }
 
 try {

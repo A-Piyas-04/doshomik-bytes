@@ -1,4 +1,5 @@
 import type { PaperSummarySection } from '../index';
+import type { PaperBrief } from './brief-types';
 
 /**
  * The paper library: every paper the app lists, with its whole Paper Card, kept in the code so the
@@ -46,6 +47,55 @@ export interface LibraryFigure {
   explanation: LibraryText;
 }
 
+export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
+export const DIFFICULTIES: readonly Difficulty[] = ['beginner', 'intermediate', 'advanced'];
+
+/** Where a paper's research is used: the "used for" filter in Explore. */
+export type Application = 'language' | 'images' | 'health' | 'games' | 'everyday';
+export const APPLICATIONS: readonly Application[] = ['language', 'images', 'health', 'games', 'everyday'];
+
+/**
+ * How the app presents the paper in lists: a curiosity headline, its level, what it is used for, and
+ * a plain-language explanation. Drafts written for the UI, not reviewed team content.
+ */
+export interface Editorial {
+  /** How hard the app's explanation is to follow, not the original paper. Null shows no level. */
+  difficulty: Difficulty | null;
+  /** Slugs of Learn topics (`/v1/topics`). */
+  topics: string[];
+  applications: Application[];
+  classic?: boolean;
+  /** "Fascinating discoveries" on Discover. */
+  curious?: boolean;
+  headline: { en: string; bn: string | null };
+  simple: string;
+  why: string;
+  problem: string;
+  idea: string;
+  method: string[];
+  findings: string;
+  limitations: string;
+}
+
+/** A Learn first row: a concept, why it matters, and at most one link (a learn item title or a quiz title). */
+export interface LibraryPrerequisite {
+  /** The topic's name, as the API's seed-data.ts has it. */
+  topic: string;
+  why: string;
+  label?: string;
+  lesson?: string;
+  quiz?: string;
+}
+
+/** An earlier library paper this one cites. */
+export interface LibraryCitation {
+  /** The cited paper's key. */
+  paper: string;
+  intent: 'background' | 'supporting';
+  influential?: boolean;
+}
+
+/** Everything the app and the API know about one paper. Its content is one file, content/<key>.ts. */
 export interface LibraryPaper {
   /** The paper's public id, the same as `papers.public_id` on the server. Never change it. */
   id: string;
@@ -66,4 +116,10 @@ export interface LibraryPaper {
   /** English always; Bangla where written. */
   cards: { en: LibraryCard; bn?: LibraryCard };
   figures: LibraryFigure[];
+  editorial: Editorial;
+  /** Learn first, in order: at least one (paper-library.test checks). */
+  prerequisites: LibraryPrerequisite[];
+  cites: LibraryCitation[];
+  /** The five-section brief (content/<key>.brief.ts). With one, the paper opens on the redesigned page. */
+  brief?: PaperBrief;
 }

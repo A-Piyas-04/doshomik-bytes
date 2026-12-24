@@ -1,11 +1,10 @@
 // Starter content for local testing: the five learn areas, concepts under them, short lessons,
-// courses (ours and free outside ones), practice questions and a quiz, the paper library (twenty-one
-// papers with whole Paper Cards, from @doshomik/shared/papers), Learn first links,
-// lineage and one roadmap per area.
+// courses (ours and free outside ones), practice questions and a quiz, and one roadmap per area.
+// The papers themselves, with their Learn first links and citations, are in @doshomik/shared/papers.
 // `devActivity` is sample social and reading activity for the dev users; it is never seeded in
 // production.
 
-import { LIBRARY_FIELDS, PAPER_LIBRARY, libraryPaperByKey, type LibraryPaper } from '@doshomik/shared/papers';
+import { PAPER_LIBRARY, libraryPaperByKey } from '@doshomik/shared/papers';
 
 /** The learn areas, in chip order. They are `fields`, shared by Research, Learn and Explore. */
 export const fields = [
@@ -308,126 +307,6 @@ export const quizzes = [
   },
 ];
 
-/** A Learn first row: a concept, why it matters, and at most one link (a learn item title or a quiz title). */
-interface PrerequisiteSeed {
-  topic: string;
-  why: string;
-  label?: string;
-  lesson?: string;
-  quiz?: string;
-}
-
-/**
- * The papers are the app's paper library (packages/shared/src/papers): metadata, the whole card in
- * every language written, and the figures described in words, each under a fixed public id that the
- * app uses too. The seed adds what only the server needs: the Learn first rows below.
- */
-export interface PaperSeed extends LibraryPaper {
-  /** The area's name, as `fields` above names it. */
-  field_name: string;
-  prerequisites: PrerequisiteSeed[];
-}
-
-/** Learn first rows, by library key. Every library paper has some (seed-data.test checks). */
-export const prerequisites: Record<string, PrerequisiteSeed[]> = {
-  randomforest: [
-    { topic: 'Overfitting and regularisation', why: 'A single tree overfits; the forest is the cure.', lesson: 'Overfitting, and how to spot it' },
-  ],
-  adam: [{ topic: 'Gradient descent', why: 'Adam is a smarter way to take gradient descent steps.', lesson: 'Gradient descent in one minute' }],
-  xgboost: [
-    { topic: 'Gradient descent', why: 'Each new tree follows the gradient of the loss.', lesson: 'Gradient descent in one minute' },
-    { topic: 'Overfitting and regularisation', why: 'Its objective adds a penalty that keeps trees small.', quiz: 'Overfitting check' },
-  ],
-  studentdropout: [
-    { topic: 'Overfitting and regularisation', why: 'Cross-validation tests the model on students it never saw.', lesson: 'Overfitting, and how to spot it' },
-  ],
-  dqn: [
-    { topic: 'Convolutional neural networks', why: 'The agent sees the screen through a CNN.', lesson: 'Convolutions by hand' },
-    { topic: 'Gradient descent', why: 'Q-values are learned by gradient steps towards their targets.', lesson: 'Gradient descent in one minute' },
-  ],
-  lstm: [
-    { topic: 'Backpropagation', why: 'The paper is about error signals that vanish as they travel back in time.', lesson: 'How backpropagation works' },
-    { topic: 'Neural networks', why: 'A memory cell is a unit with gates around it.', lesson: 'Neural networks as stacked functions' },
-  ],
-  dropout: [
-    { topic: 'Neural networks', why: 'Dropout switches off units inside a network, so know what a unit is.', lesson: 'But what is a neural network? (3Blue1Brown)' },
-    { topic: 'Overfitting and regularisation', why: 'Overfitting is the problem this paper solves.', lesson: 'Overfitting, and how to spot it' },
-  ],
-  batchnorm: [
-    { topic: 'Neural networks', why: 'It normalises the inputs of each layer.', lesson: 'Neural networks as stacked functions' },
-    { topic: 'Gradient descent', why: 'Its point is faster, steadier gradient descent.', lesson: 'Gradient descent in one minute' },
-  ],
-  gan: [
-    { topic: 'Neural networks', why: 'Both players are ordinary neural networks.', lesson: 'But what is a neural network? (3Blue1Brown)' },
-    { topic: 'Backpropagation', why: 'The generator learns from gradients passed back through the discriminator.', lesson: 'How backpropagation works' },
-  ],
-  lenet: [
-    { topic: 'Convolutional neural networks', why: 'This is the paper that made them work.', lesson: 'Convolutions by hand' },
-    { topic: 'Backpropagation', why: 'Every layer is trained end to end with it.', lesson: 'How backpropagation works' },
-  ],
-  alexnet: [
-    { topic: 'Convolutional neural networks', why: 'AlexNet is a much bigger CNN.', lesson: 'Convolutions by hand' },
-    { topic: 'Overfitting and regularisation', why: 'Dropout and augmentation keep its 60 million weights from overfitting.', lesson: 'Overfitting, and how to spot it' },
-  ],
-  resnet: [
-    { topic: 'Convolutional neural networks', why: 'ResNet is built from stacks of convolutions.', lesson: 'Convolutions by hand' },
-    { topic: 'Backpropagation', why: 'The paper is about gradients that fail to flow through deep stacks.', lesson: 'How backpropagation works' },
-    { topic: 'Residual connections', why: 'The one idea the whole paper rests on.', lesson: 'Why residual connections help' },
-  ],
-  vit: [
-    { topic: 'Transformers', why: 'ViT uses the Transformer encoder unchanged.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
-    { topic: 'Attention mechanism', why: 'Every patch attends to every other patch.', quiz: 'Attention basics' },
-    { topic: 'Convolutional neural networks', why: 'The paper is measured against CNNs, so know what it replaces.', lesson: 'Convolutions by hand' },
-  ],
-  bahdanau: [
-    { topic: 'Word embeddings', why: 'Words enter the translator as vectors.', lesson: 'Word vectors and analogies' },
-    { topic: 'Softmax', why: 'The attention weights are a softmax over alignment scores.', lesson: 'Softmax, step by step' },
-  ],
-  attention: [
-    { topic: 'Softmax', why: 'Attention weights are a softmax over similarity scores.', lesson: 'Softmax, step by step' },
-    { topic: 'Attention mechanism', why: 'The paper builds the whole model out of it.', quiz: 'Attention basics' },
-    { topic: 'Word embeddings', why: 'Tokens enter the model as vectors.' },
-    { topic: 'Positional encoding', why: 'Explains how the model knows word order without recurrence.', lesson: 'Positional encoding in plain words' },
-    { topic: 'Residual connections', why: 'Every sub-layer is wrapped in one.', lesson: 'Why residual connections help' },
-  ],
-  t5: [
-    { topic: 'Transformers', why: 'T5 is a Transformer encoder-decoder.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
-    { topic: 'Pre-training and fine-tuning', why: 'The paper is a study of exactly this recipe.', lesson: 'Pre-training, then fine-tuning' },
-    { topic: 'Tokenisation', why: 'Every task goes in and comes out as tokens.', lesson: 'What a token is' },
-  ],
-  flashattention: [
-    { topic: 'Attention mechanism', why: 'It computes the same attention, only faster.', lesson: 'What attention does' },
-    { topic: 'Softmax', why: 'The trick is computing the softmax block by block.', lesson: 'Softmax, step by step' },
-  ],
-  word2vec: [
-    { topic: 'Word embeddings', why: 'The paper is a fast way to learn them.', lesson: 'Word vectors and analogies' },
-    { topic: 'Neural networks', why: 'CBOW and Skip-gram are tiny neural networks.', lesson: 'But what is a neural network? (3Blue1Brown)' },
-  ],
-  bert: [
-    { topic: 'Transformers', why: 'BERT is the encoder half of a Transformer.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
-    { topic: 'Attention mechanism', why: 'Bidirectional context comes from self-attention.', lesson: 'What attention does' },
-    { topic: 'Pre-training and fine-tuning', why: 'The two-stage recipe the paper made standard.', lesson: 'Pre-training, then fine-tuning' },
-    { topic: 'Tokenisation', why: 'BERT reads WordPiece tokens.', lesson: 'What a token is' },
-  ],
-  gpt3: [
-    { topic: 'Transformers', why: 'GPT-3 is a very large Transformer decoder.', lesson: 'Attention in transformers, step by step (3Blue1Brown)' },
-    { topic: 'Pre-training and fine-tuning', why: 'The paper asks whether the fine-tuning step can be skipped.', lesson: 'Pre-training, then fine-tuning' },
-    { topic: 'In-context learning', why: "The paper's main claim is about learning from the prompt." },
-  ],
-  instructgpt: [
-    { topic: 'Pre-training and fine-tuning', why: 'It fine-tunes a pre-trained GPT-3, twice.', lesson: 'Pre-training, then fine-tuning' },
-    { topic: 'In-context learning', why: 'It starts from what prompting GPT-3 could and could not do.' },
-  ],
-};
-
-const FIELD_NAME = new Map(LIBRARY_FIELDS.map((field) => [field.slug, field.name]));
-
-export const papers: PaperSeed[] = PAPER_LIBRARY.map((paper) => ({
-  ...paper,
-  field_name: FIELD_NAME.get(paper.field)!,
-  prerequisites: prerequisites[paper.key] ?? [],
-}));
-
 /** A library paper's title by its key, for the lists below. */
 const T = (key: string): string => {
   const paper = libraryPaperByKey(key);
@@ -435,41 +314,8 @@ const T = (key: string): string => {
   return paper.title;
 };
 
-
-/** Citations between papers in the library: citing → cited, with the citation's intent. */
-export const edges: { citing: string; cited: string; intent: 'background' | 'supporting'; influential?: boolean }[] = [
-  { citing: T('xgboost'), cited: T('randomforest'), intent: 'background' },
-  { citing: T('dqn'), cited: T('alexnet'), intent: 'background' },
-  { citing: T('dqn'), cited: T('lenet'), intent: 'background' },
-  { citing: T('dropout'), cited: T('alexnet'), intent: 'background' },
-  { citing: T('batchnorm'), cited: T('dropout'), intent: 'background' },
-  { citing: T('gan'), cited: T('alexnet'), intent: 'background' },
-  { citing: T('alexnet'), cited: T('lenet'), intent: 'supporting', influential: true },
-  { citing: T('resnet'), cited: T('batchnorm'), intent: 'supporting', influential: true },
-  { citing: T('resnet'), cited: T('alexnet'), intent: 'background' },
-  { citing: T('bahdanau'), cited: T('lstm'), intent: 'background' },
-  { citing: T('attention'), cited: T('bahdanau'), intent: 'supporting', influential: true },
-  { citing: T('attention'), cited: T('lstm'), intent: 'background' },
-  { citing: T('attention'), cited: T('resnet'), intent: 'supporting' },
-  { citing: T('attention'), cited: T('adam'), intent: 'supporting' },
-  { citing: T('bert'), cited: T('attention'), intent: 'supporting', influential: true },
-  { citing: T('bert'), cited: T('word2vec'), intent: 'background' },
-  { citing: T('bert'), cited: T('adam'), intent: 'supporting' },
-  { citing: T('vit'), cited: T('attention'), intent: 'supporting', influential: true },
-  { citing: T('vit'), cited: T('resnet'), intent: 'background' },
-  { citing: T('vit'), cited: T('bert'), intent: 'background' },
-  { citing: T('t5'), cited: T('attention'), intent: 'supporting', influential: true },
-  { citing: T('t5'), cited: T('bert'), intent: 'supporting' },
-  { citing: T('gpt3'), cited: T('attention'), intent: 'supporting', influential: true },
-  { citing: T('gpt3'), cited: T('bert'), intent: 'background' },
-  { citing: T('gpt3'), cited: T('t5'), intent: 'background' },
-  { citing: T('flashattention'), cited: T('attention'), intent: 'supporting', influential: true },
-  { citing: T('flashattention'), cited: T('bert'), intent: 'background' },
-  { citing: T('flashattention'), cited: T('gpt3'), intent: 'background' },
-  { citing: T('instructgpt'), cited: T('gpt3'), intent: 'supporting', influential: true },
-  { citing: T('studentdropout'), cited: T('randomforest'), intent: 'supporting', influential: true },
-  { citing: T('studentdropout'), cited: T('xgboost'), intent: 'background' },
-];
+/** Citations between library papers, citing → cited, by title. Each paper lists its own (`cites`). */
+export const edges = PAPER_LIBRARY.flatMap((paper) => paper.cites.map(({ paper: cited, ...cite }) => ({ citing: paper.title, cited: T(cited), ...cite })));
 
 /** One starting roadmap per area, in reading order. A roadmap may use papers from other areas. */
 export const roadmaps: Record<string, { paper: string; note: string }[]> = {

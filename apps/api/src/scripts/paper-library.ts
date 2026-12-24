@@ -9,11 +9,12 @@
 // replaced roadmap steps.
 
 import { PAPER_SUMMARY_SECTION_KEYS } from '@doshomik/shared';
+import { PAPER_LIBRARY, type LibraryPrerequisite } from '@doshomik/shared/papers';
 import { sql } from 'kysely';
 import type { Db } from '../db';
 import { writeCardSections } from '../modules/research/cards';
 import { createPaperCompanions } from '../modules/research/research.service';
-import { edges, papers, roadmaps, type PaperSeed } from './seed-data';
+import { edges, roadmaps } from './seed-data';
 
 export interface PaperLibraryResult {
   added: number;
@@ -55,7 +56,7 @@ export async function syncPaperLibrary(trx: Db, adminId: number, options: { road
   const itemByTitle = new Map(items.map((row) => [row.title, row.id]));
   const firstLesson = new Map<number, number>();
   for (const row of items) if (row.status === 'published' && row.topic_id !== null && !firstLesson.has(row.topic_id)) firstLesson.set(row.topic_id, row.id);
-  const link = (pre: PaperSeed['prerequisites'][number], topicId: number) => {
+  const link = (pre: LibraryPrerequisite, topicId: number) => {
     const quizId = pre.quiz ? quizzes.get(pre.quiz) : undefined;
     if (quizId !== undefined) return { learn_item_id: null, quiz_id: quizId };
     const itemId = (pre.lesson ? itemByTitle.get(pre.lesson) : undefined) ?? firstLesson.get(topicId) ?? null;
@@ -63,7 +64,7 @@ export async function syncPaperLibrary(trx: Db, adminId: number, options: { road
   };
 
   const paperIds = new Map<string, number>(); // title → id
-  for (const paper of papers) {
+  for (const paper of PAPER_LIBRARY) {
     const values = {
       field_id: fieldBySlug(paper.field),
       title: paper.title,
@@ -203,7 +204,7 @@ export async function libraryPaperIds(trx: Db): Promise<(title: string) => numbe
     .where(
       'public_id',
       'in',
-      papers.map((paper) => paper.id),
+      PAPER_LIBRARY.map((paper) => paper.id),
     )
     .execute();
   const ids = new Map(rows.map((row) => [row.title, row.id]));

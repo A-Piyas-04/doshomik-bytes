@@ -1301,3 +1301,25 @@ The table describes the second pass.
 - **Web stack:** a card as large as the window only got a minimum height, so a paper's page grew instead of scrolling. `stackOptions` now sets the height (`shell/AppStack.tsx`).
 - **Checked in the demo, in headless Chrome:** 390 × 844 and 360 × 640, light and dark, English and Bangla. Back restored 3092, 1500 and 700 px exactly. Also: missing section videos and overview, a paper without a brief, bookmark, Open paper, posting a comment. Types and lint are clean in the app and the demo, the API's types and its research and paper-library tests pass, and the demo builds.
 - **Not checked:** a real phone (iOS or Android). The tab bar, the swipe and Back should be tried there.
+
+## 46. One file per paper, one place for the structure (24 Dec 2026)
+
+**Owner, 24 Dec 2026:** changing the structure should mean one file, for every paper; changing one paper's content should mean that paper's file. Behaviour and content are unchanged. Paths in earlier sections (`papers/briefs/`, `mock/catalog.ts`, `PAPER_BRIEFS`, `demo/videos.mts`) are the old ones.
+
+| To change | Go to |
+|---|---|
+| One paper: its card, figures, headline and level, Learn first, citations | `packages/shared/src/papers/content/<key>.ts` |
+| One paper's five-section brief | `packages/shared/src/papers/content/<key>.brief.ts` |
+| What every paper has | `packages/shared/src/papers/types.ts`, `brief-types.ts` |
+| How every paper page looks | `apps/mobile/src/features/research/PaperScreen.tsx`; its blocks in `brief/`, the 11 parts in `summary/` |
+| The order of papers | `PAPER_LIBRARY` in `packages/shared/src/papers/index.ts` |
+| An area's roadmap (it spans papers) | `roadmaps` in `apps/api/src/scripts/seed-data.ts` |
+| Paper videos | `apps/api/demo/explainers/manifest.json` |
+| Courses and their steps | `apps/api/src/scripts/demo-data.ts` |
+| One lesson video | `apps/api/demo/videos/<slug>.mts`; shared drawing helpers in `kit.mts` |
+| One worked-example board | `apps/api/demo/boards/src/<name>.html`; the shared look in `kit.css` and `kit.js` |
+
+- **Before:** one paper was spread over its card, `briefs/`, the app's `mock/catalog.ts`, and two lists in the API's `seed-data.ts`. The type check now fails if a paper misses a part.
+- **Seeding:** `db:seed` and `db:seed-demo` share `sync-content.ts`; before, each repeated the steps and messages.
+- **Left alone on purpose:** the two paper page layouts (with and without a brief) stay together in `PaperScreen.tsx` until every paper has a brief. The interactive and diagram lesson pages keep their own CSS, because each must open as a single file.
+- **`demo/` (its own repository) still has the old layout.** It works as it is. At the next copy, take `types.ts`, `brief-types.ts` and the two papers' files from `content/`, and update its `shared/src/papers/index.ts` to match.

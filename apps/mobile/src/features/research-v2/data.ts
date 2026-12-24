@@ -9,9 +9,8 @@ import type { PaperCard, PaperDetail, Roadmap } from '@/api/types';
 import { translate } from '@/i18n';
 import { success, tick } from '@/lib/haptics';
 import { toast } from '@/ui/Toast';
-import { CATALOG } from './mock/catalog';
 import { MOCK_TRAILS } from './mock/trails';
-import type { CatalogEntry, RxPaper, RxStatus, RxTrail, TrailDef } from './model';
+import type { RxPaper, RxStatus, RxTrail, TrailDef } from './model';
 import { useRx } from './store';
 import { translateRx } from './strings';
 
@@ -19,26 +18,19 @@ import { translateRx } from './strings';
  * Research V2's data layer: one catalog of papers for every V2 screen (and V1's Papers pane), so a
  * save, a status change or a note shows up everywhere at once.
  *
- * The papers are the app's library (@doshomik/shared/papers): title, authors, area and links come
- * from the code, never from a request, so the list is complete offline. Editorial fields come from
- * mock/catalog.ts. Only the student's state (saved, reading step) comes from the server, from the
+ * The papers are the app's library (@doshomik/shared/papers): title, authors, area, links
+ * and editorial fields come from the code, never from a request, so the list is complete offline. Only the student's state (saved, reading step) comes from the server, from the
  * same `/v1/papers` query V1 uses (one shared cache), and V2 writes saves and steps back through
  * the same endpoints.
  */
 
 const MAX_PAGES = 5;
 const FIELD_NAME = new Map(LIBRARY_FIELDS.map((field) => [field.slug, field.name]));
-const EDITORIAL = new Map(CATALOG.map((entry) => [entry.key, entry]));
 
 function statusFromStep(step: number): RxStatus {
   if (step >= 2) return 'completed';
   if (step === 1) return 'reading';
   return 'none';
-}
-
-function editorialOf(entry: CatalogEntry) {
-  const { headline, simple, why, problem, idea, method, findings, limitations } = entry;
-  return { headline, simple, why, problem, idea, method, findings, limitations };
 }
 
 export function useRxCatalog() {
@@ -59,7 +51,7 @@ export function useRxCatalog() {
   const papers = useMemo(() => {
     const mine = new Map(state.items.map((card) => [card.id, card]));
     return PAPER_LIBRARY.map((paper): RxPaper => {
-      const entry = EDITORIAL.get(paper.key);
+      const { editorial } = paper;
       const card = mine.get(paper.id);
       const step = card?.my_step ?? 0;
       return {
@@ -72,12 +64,12 @@ export function useRxCatalog() {
         venue: paper.venue,
         domain: paper.field,
         domainName: FIELD_NAME.get(paper.field) ?? null,
-        difficulty: entry?.difficulty ?? null,
-        topics: entry?.topics ?? [],
-        applications: entry?.applications ?? [],
-        classic: entry ? !!entry.classic : paper.year <= 2015,
-        curious: !!entry?.curious,
-        editorial: entry ? editorialOf(entry) : null,
+        difficulty: editorial.difficulty,
+        topics: editorial.topics,
+        applications: editorial.applications,
+        classic: !!editorial.classic,
+        curious: !!editorial.curious,
+        editorial,
         citations: null,
         url: paper.paper_url,
         code: paper.code_url,

@@ -2,7 +2,7 @@
 
 The prompt the owner gives a separate Claude chat, with the paper's PDF attached, to make the five
 Breakdown videos for the student dropout paper (frontend notes §44). The facts in it are the brief's
-(`packages/shared/src/papers/briefs/studentdropout.ts`), which were checked against the published
+(`packages/shared/src/papers/content/studentdropout.brief.ts`), which were checked against the published
 paper on 14 Dec 2026 (frontend notes §39). For another paper, copy this file and swap the facts.
 
 When the five videos come back, put them in `apps/api/demo/explainers/` and list them under

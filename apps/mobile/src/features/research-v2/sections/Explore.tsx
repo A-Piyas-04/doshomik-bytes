@@ -1,3 +1,4 @@
+import { APPLICATIONS, DIFFICULTIES, type Application, type Difficulty } from '@doshomik/shared/papers';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { RefreshControl, StyleSheet, TextInput, View } from 'react-native';
@@ -19,7 +20,7 @@ import { EmptyState } from '@/ui/States';
 import { AreaGlyph } from '../../fields';
 import { FollowChip, LevelLegend, RxPaperCard, Shelf, useDomainName, useTopicNames } from '../components';
 import { useRxCatalog } from '../data';
-import { APPLICATIONS, DIFFICULTIES, DOMAINS, type Application, type Difficulty, type Domain, type RxPaper } from '../model';
+import { DOMAINS, type Domain, type RxPaper } from '../model';
 import { rxGo } from '../nav';
 import { explore, related } from '../recommend';
 import { useRx } from '../store';

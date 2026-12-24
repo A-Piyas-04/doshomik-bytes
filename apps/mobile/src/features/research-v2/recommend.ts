@@ -1,4 +1,5 @@
-import type { Application, Difficulty, RxPaper } from './model';
+import type { Application, Difficulty } from '@doshomik/shared/papers';
+import type { RxPaper } from './model';
 
 /**
  * Discover's ranking (experimental, on the device). Deliberately not citation-driven: a paper rises

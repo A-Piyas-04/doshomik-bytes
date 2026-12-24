@@ -1,7 +1,7 @@
 import { PAPER_SUMMARY_ENTRY_MAX_LENGTH, PAPER_SUMMARY_SECTIONS } from '@doshomik/shared';
 import { LIBRARY_FIELDS, PAPER_LIBRARY } from '@doshomik/shared/papers';
 import { describe, expect, it } from 'vitest';
-import { edges, papers, prerequisites, roadmaps, topics } from '../src/scripts/seed-data';
+import { edges, roadmaps, topics } from '../src/scripts/seed-data';
 
 // The app shows every paper from this library, so each must have the whole card: all 11 parts.
 describe('paper library', () => {
@@ -46,8 +46,7 @@ describe('paper library', () => {
 
   it('seeds Learn first for every paper, from topics the seed has', () => {
     const topicNames = new Set(topics.map((topic) => topic.name));
-    expect(Object.keys(prerequisites).sort()).toEqual(PAPER_LIBRARY.map((paper) => paper.key).sort());
-    for (const paper of papers) {
+    for (const paper of PAPER_LIBRARY) {
       expect(paper.prerequisites.length, paper.key).toBeGreaterThan(0);
       for (const pre of paper.prerequisites) expect(topicNames.has(pre.topic), `${paper.key}: ${pre.topic}`).toBe(true);
     }
