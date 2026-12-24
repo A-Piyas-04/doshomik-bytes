@@ -1323,3 +1323,25 @@ The table describes the second pass.
 - **Seeding:** `db:seed` and `db:seed-demo` share `sync-content.ts`; before, each repeated the steps and messages.
 - **Left alone on purpose:** the two paper page layouts (with and without a brief) stay together in `PaperScreen.tsx` until every paper has a brief. The interactive and diagram lesson pages keep their own CSS, because each must open as a single file.
 - **`demo/` (its own repository) still has the old layout.** It works as it is. At the next copy, take `types.ts`, `brief-types.ts` and the two papers' files from `content/`, and update its `shared/src/papers/index.ts` to match.
+
+## 47. Dataset and Experiments: the five sections reordered (24 Dec 2026)
+
+**Owner, 24 Dec 2026, with six mobile references:** the five sections become Problem & Research Questions, Dataset, Experiments, Key Results, Limitations & Future Work. Dataset holds only the data; every method and test moves to Experiments. The section videos follow the same order. The content of the references goes on the student dropout paper first.
+
+| What | Decision |
+|---|---|
+| Order | Set once, by `PAPER_BRIEF_SECTIONS` (`packages/shared/src/index.ts`). The Summary, the reading progress, the video viewer and its swipe all read it |
+| Keys | `data` is Dataset and `method` is Experiments. The keys stay, because each names its content and is what ties a section to its video. So no migration, no new video rows, and old `?section=` links still open the right video |
+| Card layout | Titles start at the left. Blocks sit straight on the card with a hairline between them; the sunken wells and the research-questions panel are gone. The only inner boxes are a diagram's nodes and a figure's frame. This applies to every brief |
+| New blocks | `lead`, `stat`, `split`, `notes`, `fork`, `testing`, `gain`, `top`, `figure`, `gaps` (`brief-types.ts`, drawn in `brief/blocks.tsx`). All are components that adapt to the width |
+| Second results card | "Key Results · Risk factors" is `more` on the results section: same progress segment, no video button. There are still five sections |
+| Sources | One line of links at the foot of each card (`sources`), instead of a chip on each chart |
+| Survival curves | The paper's own Fig. 5, unchanged, because its licence (CC BY-NC-ND) forbids adapted versions. Bundled in `apps/mobile/assets/papers/` and listed in `brief/figures.ts` |
+| InstructGPT | Same words and numbers. Its Models, Baselines and Evaluation rows moved from Dataset to Experiments |
+
+- **Source corrected:** the reference cites §3.4 for the models' accuracy. The brief cites §4, pp. 9–10, where the 14 Dec check found the numbers.
+- **To check against the PDF:** the paper could not be opened on 24 Dec. These lines come from the references and were not in the earlier check: the data-availability wording (p. 20), "Prediction does not establish causes" with its next step, and "not to label students". `checkedOn` is still 14 Dec.
+- **Before release:** the licence is non-commercial. If the app earns money, get permission for Fig. 5 or remove it (delete its line in `figures.ts` and the words still stand). The bundled copy was cut from the reference image (673 × 533); swap in the publisher's file for a sharper one.
+- **No longer shown for the dropout paper:** the 777 / 66 / 42 counts, the 5% per year of age, and the Contribution text. The references leave them out. The 11-part card still has them.
+- **Videos:** untouched. The dropout "data" video was made for the old "Data & Experiments" section, so it also mentions the models and testing.
+- **Checked in the demo, in headless Chrome:** 390 × 844 and 360 × 640, light, dark and Bangla. Each button opened its own video, the swipe goes Dataset to Experiments and back, and Back returned to the same position, on both papers.

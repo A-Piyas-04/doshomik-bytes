@@ -615,6 +615,7 @@ describe('Breakdown videos: one per brief section (migration 017)', () => {
       SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
       WHERE conrelid = 'paper_section_videos'::regclass AND contype = 'c'`.execute(db);
     const listed = [...rows[0]!.def.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
-    expect(listed).toEqual([...PAPER_BRIEF_SECTIONS]);
+    // The same keys; the shared list also sets the reading order, which the check has no say in.
+    expect(listed.sort()).toEqual([...PAPER_BRIEF_SECTIONS].sort());
   });
 });
