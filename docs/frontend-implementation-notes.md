@@ -1333,8 +1333,8 @@ The table describes the second pass.
 | Order | Set once, by `PAPER_BRIEF_SECTIONS` (`packages/shared/src/index.ts`). The Summary, the reading progress, the video viewer and its swipe all read it |
 | Keys | `data` is Dataset and `method` is Experiments. The keys stay, because each names its content and is what ties a section to its video. So no migration, no new video rows, and old `?section=` links still open the right video |
 | Card layout | Titles start at the left. Blocks sit straight on the card with a hairline between them; the sunken wells and the research-questions panel are gone. The only inner boxes are a diagram's nodes and a figure's frame. This applies to every brief |
-| New blocks | `lead`, `stat`, `split`, `notes`, `fork`, `testing`, `gain`, `top`, `figure`, `gaps` (`brief-types.ts`, drawn in `brief/blocks.tsx`). All are components that adapt to the width |
-| Second results card | "Key Results · Risk factors" is `more` on the results section: same progress segment, no video button. There are still five sections |
+| New blocks | `lead`, `stat`, `split`, `notes`, `fork`, `testing`, `top`, `figure`, `gaps` (`brief-types.ts`, drawn in `brief/blocks.tsx`). All are components that adapt to the width |
+| Key Results (second reference, same day) | One card, one video button, three questions: which model predicted best, what helped it predict, who dropped out earlier. It replaced a separate "Risk factors" card, whose code is gone. The reference cites §4.1–4.3 from p. 10; the brief says §4–4.3 from p. 9, where two of the four accuracies are printed. Fig. 5 is still the original image, as the reference says ("unmodified"); everything else is native |
 | Sources | One line of links at the foot of each card (`sources`), instead of a chip on each chart |
 | Survival curves | The paper's own Fig. 5, unchanged, because its licence (CC BY-NC-ND) forbids adapted versions. Bundled in `apps/mobile/assets/papers/` and listed in `brief/figures.ts` |
 | InstructGPT | Same words and numbers. Its Models, Baselines and Evaluation rows moved from Dataset to Experiments |
@@ -1345,3 +1345,30 @@ The table describes the second pass.
 - **No longer shown for the dropout paper:** the 777 / 66 / 42 counts, the 5% per year of age, and the Contribution text. The references leave them out. The 11-part card still has them.
 - **Videos:** untouched. The dropout "data" video was made for the old "Data & Experiments" section, so it also mentions the models and testing.
 - **Checked in the demo, in headless Chrome:** 390 × 844 and 360 × 640, light, dark and Bangla. Each button opened its own video, the swipe goes Dataset to Experiments and back, and Back returned to the same position, on both papers.
+
+## 48. Roadmaps redesigned: topic chips, joined paper cards, a collapsing progress head (24 Dec 2026)
+
+**Owner, 24 Dec 2026, with three references:** compact topic navigation, connected paper cards, progress, completed states, the next paper highlighted, and a sticky head that collapses. UI only: the papers, their order, the data and the progress rule (`pathProgress`) are unchanged, and so is the Papers sub-tab.
+
+| Part | Now |
+|---|---|
+| One view | `features/research/RoadmapView.tsx`, used by the Research tab's pane and the Roadmaps screen. `ResearchHome.tsx` is gone; `CardGap` has its own file |
+| Topics | `FieldTabs.tsx`: a row of chips that stays on top, in place of the hologram ring. A sideways swipe also changes topic (`FieldSwipe.tsx`), and a new topic starts from the top |
+| Head | Name, description, Library, progress. As it scrolls away, a compact bar with the name, "2/6 read" and the progress takes over, driven by the scroll position, so it reverses the same way |
+| Papers | `Timeline.tsx`: a check on a read paper, a filled number and coloured outline on the next ("Start here", then "Next paper"), an outlined number after that. The rail is coloured between two read papers |
+| Colours | `roadmapPaint` in `theme/areaColors.ts`, made only from each area's existing colours |
+
+- **Kept beyond the references:** the save button on library papers, because saving from a roadmap already worked. "New" and "Trending" moved into the line under the title. The area tag on each paper is gone: the head already names the area.
+- **Supersedes** the 14 Dec decision to have no "Next" label (§41).
+- **Left in the tree, unused:** the hologram (`features/research/holo/`). Follow-up: delete it, and `three` with it if nothing else uses it, once the owner is sure it is not coming back.
+- **Checked** in the demo with headless Chrome: 390 and 320 dp wide, light, dark and Bangla; none, some and all papers read. Not yet run on a phone, or in `apps/mobile` against the API (typecheck and lint only).
+
+## 49. The Learn tab, more compact (24 Dec 2026)
+
+The owner asked for more room for the lists on the Learn tab. Only that page changed.
+
+| Part | Now |
+| --- | --- |
+| Continue and Practice tiles | About 101 dp high instead of 172, still side by side. The course title is 14 dp over two lines at most, and "35% complete" sits beside the bar. The target square is 32 dp and the arrow 28 dp; the whole tile is the button. This replaces the sizes in §15 |
+| Course cards (Courses and External free) | Less padding and tighter lines. "Completed" moved onto the lesson-count line, so a finished course is a line shorter. Type sizes are unchanged |
+| Concepts | A two-column grid (`ConceptCard`, which replaces `ConceptRow`). The name always holds two lines, so every card is the same size. The chevron is gone to give the name the full width. With an odd number, the last card keeps its half |
