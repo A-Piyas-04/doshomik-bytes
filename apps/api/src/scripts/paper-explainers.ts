@@ -3,7 +3,7 @@
 //   - `explainers`: the overview video of a card (paper_cards.explainer_media_id, migration …016),
 //     played by the paper's Video tab;
 //   - `sections`: the short video of one section of the card's brief (paper_section_videos,
-//     migration …017), played by the paper's Breakdown tab.
+//     migration …017), played by the paper's Breakdown viewer.
 //
 // Each video becomes a ready 'learn' media asset: the MP4 as made (it is already H.264/AAC at a
 // phone-friendly bitrate, so it is not re-encoded) and its poster as a JPEG, under

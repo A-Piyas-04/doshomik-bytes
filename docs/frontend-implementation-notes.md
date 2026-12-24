@@ -1245,6 +1245,8 @@ Files:
 
 ## 44. Breakdown: one short video per section of a brief (20 Dec 2026)
 
+> The tab described here was replaced on 24 Dec 2026 by a play button on each Summary section (§45). The data, the names and the language rule still hold.
+
 **Owner, 20 Dec 2026:** a brief paper gets a new tab between Video and Summary. It holds five videos, one for each of the five Summary sections, each 30–40 s, portrait. The tab needs its own name: not "Video" (the overview already uses it) and not "Summary". The owner makes the videos in a separate chat. The app has the placeholders and everything needed to play them, end to end.
 
 **Second pass, the same day:** the first version had a row of five part buttons with one video showing at a time, in the brief's 3D yellow card. The owner asked for:
@@ -1274,3 +1276,28 @@ The table describes the second pass.
 - **Follow-ups:**
   - ~~InstructGPT's five videos need a copy of the prompt with its facts.~~ Done: the owner sent the five videos, in on 21 Dec 2026 (Prototype 2 notes §2.24). Checked in the demo at 390 px: every part shows its poster, and Problem starts on tap (3.9 s in after 4 s).
   - `docs/schema-guide.html` has not been regenerated for `…017`. It needs `/schema-guide:update`, and a line for `paper_section_videos` in `.schema-guide/guide.json`.
+
+## 45. Reading a paper: more room, clearer results, section videos from the Summary (24 Dec 2026)
+
+**Owner, 24 Dec 2026:** improve the paper journey (discovery, header, Summary, videos) without redesigning the cards or changing the database. The five sections, the overview video, bookmarks, discussion and page references stay.
+
+| What | Decision |
+|---|---|
+| Tab bar | On a paper it slides away after 20 px of scrolling down and returns after 12 px up. It always shows within 32 px of the top, and stays put on phones with a screen reader on (`shell/tabBarScroll.ts`). There it floats over the page, so hiding it never resizes the content |
+| Open paper | The pinned bar is gone. An icon sits in the header, and a full-width button ends the summary |
+| Tabs | Video \| Summary \| Connections. The Breakdown tab is gone (`BreakdownTab.tsx` deleted) |
+| Main takeaway | One figure and one sentence with its page reference, above the five sections (`takeaway` in the brief). It is taken from the paper and doesn't repeat a section's opening line |
+| Reading progress | Five segments under the tabs (`SectionProgress.tsx`), filled up to the section on screen. Tap one to go there. No labels or percentages |
+| Section videos | A play button in a section's header, only when that video exists. It opens `/breakdown/[id]?section=` (`BreakdownViewer.tsx`): one video at a time, swipe or use the arrows, title and "3/5", no loop and no auto-advance. The swipe hint shows once (`seenSwipeHint`). Back returns to the same tab, section and scroll position |
+| Key concepts | "Before you read" is now one quiet "Key concepts · optional" line under the title, so the title has the full width |
+| Key Results | A new `compare` block (two values, bars, one line of meaning); bar charts take a `meaning` and a `note`. Numbers, margins of error, conditions and page references are the paper's |
+| Discovery tile | Headline, area, year, reading time, the video's poster with a play mark, level, bookmark. Reading time is counted from our summary's own words at 180 a minute (`read-time.ts`). Posters come from the paper's own query, for brief papers only, so no API or database change |
+
+- **What a level means:** the difficulty of our explanation, not of the original paper, since our explanation is what the reader opens. A paper without a level now shows none; it used to be called "intermediate". No level is worked out automatically.
+- **For the owner to check:** InstructGPT is marked "advanced". That level probably predates its five-section brief, which reads easier. It was left as it is.
+- **Two web bugs found by testing Back:**
+  - On a phone's browser, a page sliding in from the right counted as overflow. The browser doubled the layout for about 100 ms, which cut off the scroll position of the page below. The app's root now clips (`app/_layout.tsx`).
+  - A covered page is hidden and measures 0 by 0. `Reveal` and `SmoothHeight` took that as a new height and shifted the page by 20 px on return. They now ignore it.
+- **Web stack:** a card as large as the window only got a minimum height, so a paper's page grew instead of scrolling. `stackOptions` now sets the height (`shell/AppStack.tsx`).
+- **Checked in the demo, in headless Chrome:** 390 × 844 and 360 × 640, light and dark, English and Bangla. Back restored 3092, 1500 and 700 px exactly. Also: missing section videos and overview, a paper without a brief, bookmark, Open paper, posting a comment. Types and lint are clean in the app and the demo, the API's types and its research and paper-library tests pass, and the demo builds.
+- **Not checked:** a real phone (iOS or Android). The tab bar, the swipe and Back should be tried there.
