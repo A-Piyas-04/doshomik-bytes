@@ -1384,3 +1384,24 @@ The owner asked for the headers to stand out more from the page. They used to sh
 - **Text on it is ink.** Amber and teal are under 4:1 on silver, so "Level 6", a session's XP and clock, and Cancel (Explore, Edit profile, Create) are ink. In an exam's last minute the clock icon turns red.
 - **Pages with their own header colour keep it** (`tint`): a paper, a course, a concept, Practice. Reels and videos stay black.
 - **`ScreenHeader` lost `surface` and `divider`:** every untinted header now looks the same.
+
+## 51. Progress as an achievement page (26 Dec 2026)
+
+The owner asked for XP, Progress, the level collection, the alias sheet, XP history and the level-up to feel like a premium achievement system instead of a settings or activity page. It was built in `demo/` first, then copied here unchanged (`features/xp/` is byte-identical in both). Only the look changed: no XP rule, threshold, alias eligibility, API call or schema.
+
+| Part | Now |
+| --- | --- |
+| Order | One scroll, no tabs: level card, profile alias, level collection, ways to earn, recent XP. Section heads are tighter than Learn's (`SectionHead`: 20 dp above, 10 under) |
+| Level card (`LevelCard.tsx`) | The banner's dark face in a layered frame: 2 dp rim, 5 dp ledge, XP's amber back layer offset 6 dp (`PROGRESS_PAINT.heroBack`). A 96 dp emblem in depth, the level, the alias in amber and the XP total. Under a groove: the next alias with its small emblem, "Level 7 at 1400 XP", a sunken track with an embossed amber fill that fills on open, then "270 XP to go" and "1130 / 1400". At the top level an amber "Every level collected" plate replaces the bar and the total stays |
+| Emblems in depth | `Emblem` takes `depth` (a 4-unit side in a deeper shade of the rim, extruded down and right) and `cast` (a solid shadow beyond it). `locked` is now a greyscale crest from `PROGRESS_PAINT.lockedEmblem` instead of an outline. Notifications passes neither, so it is unchanged |
+| Level collection (`LevelCollection.tsx`) | A three-column grid of equal tiles, 12 dp apart. Each tile: level, emblem, name (room for two lines, so nothing truncates), XP, status. Earned: white, ledge, check. Current: raised 3 dp on a teal rim and ledge, a "Current" tag. Next: the `highlight` tone block with the XP to go. Locked: flat (no ledge), grey face, diagonal hatching, greyscale emblem, padlock plate, "Locked" |
+| Profile alias | A raised card: the alias shown on the profile, then "Follows your level" or "Your level: 6 · Pathfinder", so the shown alias never passes for the earned level |
+| Ways to earn (`EarnRules`) | Every rule in three raised panels (Learning teal, Practice and Quizzes & exams in Practice's yellow), XP right-aligned, daily limits kept. A rule is grouped by its code, so a rule added later still shows |
+| Recent XP | The latest three. The activity (lesson, course, question, quiz) is the main line and the reason sits under it, with an activity glyph and the amount in gold. No XP yet: "Start learning" (`go.learn`, new) and "Practise" |
+| Alias sheet | "Your level's alias" in a full-width card, then a two-column grid of equal cards. The picked card is raised on teal with a check. Team aliases sit under "Special aliases" on amber. The subtitle says the earned level and the alias shown. Still one tap to pick |
+| XP history | Day heads with the day's total, no per-row time. A day's awards are one raised panel; a level reached breaks it as an amber achievement card with its emblem |
+| Level-up | The emblem rises from below in depth while 12 solid amber rays open and turn a little behind it, with a "New alias unlocked" tag. Confetti went from 32 pieces to 22. Still a dialog that any tap closes |
+
+- **Colours:** all new block colours are in `PROGRESS_PAINT` (`theme/areaColors.ts`) plus `depth` on each emblem paint (`emblems.ts`). Nothing is translucent. Dark stays pure black: the brief said "dark navy", but navy is banned (§40).
+- **Next tile in dark** keeps its solid amber, like the Practice tile keeps its yellow.
+- **Checked** in headless Chrome at 390 dp in light, dark and Bangla, in the demo and here against the local API. Also checked: the top level, no XP and the level-up, each forced with temporary hooks since removed. Not yet run on a phone.
